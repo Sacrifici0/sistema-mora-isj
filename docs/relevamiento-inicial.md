@@ -6,7 +6,7 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, en el marco del
 
 ## Estado del documento
 
-Este documento reune la informacion del documento inicial del proyecto y de la primera reunion con el cliente. El alcance todavia esta en etapa de descubrimiento.
+Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente y la [reunion del 04/09/2026](reuniones/2026-09-04.md). El alcance todavia esta en etapa de descubrimiento.
 
 Para evitar tomar interpretaciones como requisitos definitivos, se utilizan las siguientes categorias:
 
@@ -30,40 +30,38 @@ El sistema debera ayudar a los funcionarios a determinar a quien gestionar, que 
 
 ## Conceptos del dominio
 
-- **Padron/persona:** el cliente utilizo el termino "padron" para referirse a la persona o contribuyente. La relacion exacta entre padron y persona esta pendiente de confirmacion.
-- **Tributo:** concepto por el que se genera una obligacion. El administrador podra gestionar los tributos disponibles.
+- **Contribuyente:** persona o entidad con un codigo unico a la que se asocian padrones. La cardinalidad exacta entre contribuyente y padron esta pendiente de confirmacion.
+- **Padron:** registro identificado por un CM y asociado a un contribuyente.
+- **CM:** Codigo Municipal que identifica al padron del deudor.
+- **Tipo de deuda o tributo:** concepto por el que se genera una obligacion. Durante la reunion del 04/09/2026 tambien se utilizo la expresion "tipo de deudor" con este significado.
 - **Factura:** documento con fecha de vencimiento que representa una obligacion.
 - **Deuda vencida:** factura cuyo vencimiento ya ocurrio y que mantiene un importe pendiente.
-- **Mora:** clasificacion de la deuda segun su antiguedad y, posiblemente, su importe.
+- **Mora:** clasificacion de la deuda segun su antiguedad, con rangos configurables por tipo de deuda o tributo.
+- **Contacto:** telefono o correo asociado a un contribuyente. Puede pertenecer al contribuyente o a un tercero relacionado.
+- **Tipo de accion:** gestion que puede realizarse sobre una deuda y que se administra desde el panel de configuracion.
+- **Convenio:** acuerdo vinculado con deudas que modifica temporalmente su situacion de cumplimiento. Su cardinalidad esta pendiente de confirmacion.
 - **SUCIVE:** fuente de algunas deudas, por ejemplo multas de transito. Su informacion se actualiza aproximadamente una vez al mes.
 - **Intendencia:** fuente de otras deudas, con una frecuencia de actualizacion mayor que SUCIVE.
-- **Replica:** base de datos transaccional que contiene informacion de las deudas y a la cual se preve acceder en una etapa posterior.
 
 El cliente indico que aproximadamente el 95 % de las deudas corresponden a patente urbana y rural.
 
 ## Fuentes e ingreso de datos
 
-### Etapa inicial
+**Confirmado:** la Intendencia no proporcionara archivos Excel ni acceso directo a Replica. La aplicacion consumira una API institucional para obtener la informacion. Si los endpoints disponibles no cubren una necesidad, se podra solicitar la creacion de endpoints adicionales.
 
-**Confirmado:** la informacion de las deudas se recibira mediante archivos Excel exportados desde otro sistema.
+La integracion debera conservar la trazabilidad de la fuente y de cada sincronizacion. Estan pendientes de definicion:
 
-El proceso de importacion deberia permitir:
+- Documentacion y contrato de la API.
+- Autenticacion y ambientes disponibles.
+- Endpoints, campos e identificadores.
+- Frecuencia y estrategia de sincronizacion.
+- Volumen de datos y paginacion.
+- Manejo de altas, modificaciones, anulaciones y errores.
+- Resolucion de conflictos entre datos remotos y cambios realizados en la aplicacion.
 
-- Identificar el archivo y la fecha de cada carga.
-- Validar su estructura y contenido.
-- Informar registros aceptados, rechazados o con advertencias.
-- Evitar duplicaciones al volver a procesar informacion.
-- Conservar trazabilidad del origen de los datos.
+Los contactos podran obtenerse desde distintas aplicaciones a las que tendra acceso el equipo. El mecanismo concreto de carga o integracion esta pendiente. Cada contacto debera conservar como minimo:
 
-El formato, las columnas, los identificadores y las reglas de actualizacion del archivo estan pendientes de definicion.
-
-### Integracion futura
-
-**Futuro:** la Intendencia proporcionaria un `connectionString` y las consultas necesarias para obtener la informacion desde Replica. Las consultas serian preparadas por la institucion debido a la sensibilidad de los datos.
-
-Tambien se preve obtener o complementar datos de contacto desde otros sistemas. Cada direccion, telefono o correo deberia conservar como minimo:
-
-- Sistema o archivo de origen.
+- Aplicacion de origen.
 - Fecha en la que fue obtenido.
 - Valor recibido.
 - Estado de validez, si corresponde.
@@ -74,29 +72,29 @@ Tambien se preve obtener o complementar datos de contacto desde otros sistemas. 
 
 No todas las personas cuentan con direccion, telefono o correo electronico. La aplicacion debera permitir identificar y filtrar a los deudores que no tengan informacion de contacto suficiente.
 
-Una persona podria tener informacion proveniente de diferentes sistemas. Por este motivo, la procedencia de cada dato es parte fundamental de la trazabilidad.
+Un contribuyente puede tener varios telefonos y correos electronicos provenientes de diferentes aplicaciones. Para cada contacto se debera registrar y mostrar su procedencia.
+
+Se debera poder seleccionar un contacto principal, modificar los contactos y realizar su baja logica. Un contacto puede pertenecer a un tercero, por ejemplo a una persona que pago la deuda, y no necesariamente al contribuyente.
 
 Estan pendientes de definir:
 
-- El identificador unico de una persona.
-- La relacion entre persona, contribuyente y padron.
-- Las reglas para detectar personas duplicadas.
-- La posibilidad de tener varios domicilios, telefonos o correos.
-- La forma de marcar datos incorrectos o desactualizados.
+- Las cardinalidades entre contribuyentes y padrones.
+- El formato y alcance de unicidad del codigo de contribuyente y del CM.
+- Las reglas para detectar contribuyentes duplicados.
+- Si existe un contacto principal global o uno por canal.
+- Como se identifica y relaciona al titular de un contacto cuando es un tercero.
+- La prioridad entre fuentes y la conservacion de versiones anteriores.
+- La forma de marcar datos incorrectos o desactualizados, ademas de la baja logica.
 
 ## Deudas y clasificacion de mora
 
 El alcance inicial se concentra en facturas vencidas. La notificacion previa al vencimiento no forma parte del alcance actual, principalmente por los costos asociados a los canales de mensajeria.
 
-La clasificacion mencionada por el cliente es:
+**Confirmado:** cada tipo de deuda o tributo tendra sus propios rangos de mora configurables desde el panel de configuracion.
 
-- Mora temprana: menos de 90 dias.
-- Mora intermedia: mas de 90 dias y menos de un anio.
-- Mora tardia: mas de un anio.
+Durante la reunion del 04/09/2026 se utilizaron valores diferentes para multas y contribucion con el unico fin de explicar la configuracion. Los valores mencionados no constituyen rangos definitivos.
 
-**Confirmado:** los rangos deberan ser configurables por un administrador desde un panel de configuracion.
-
-**Pendiente:** los rangos expresados dejan sin resolver exactamente el dia 90 y exactamente el anio. Tambien debe definirse como participa el importe de la deuda, ya que el cliente indico que en la mora cuentan tanto los dias como el importe.
+**Pendiente:** definir las categorias, sus limites inclusivos, el significado del dia 0, el ultimo rango abierto, la unidad sobre la que se calcula la mora y las validaciones que eviten espacios o solapamientos.
 
 La aplicacion debera permitir filtrar al menos por:
 
@@ -106,26 +104,24 @@ La aplicacion debera permitir filtrar al menos por:
 - Estado de la deuda.
 - Disponibilidad de datos de contacto.
 
-Otros filtros, como rango de importe, estan pendientes de validacion.
+Tambien debera poder filtrarse por rango de importe. Los demas filtros y sus combinaciones estan pendientes de validacion.
 
 ## Reglas y priorizacion de cobranza
 
-La Intendencia esta elaborando un documento con las reglas que indican como actuar segun el estado de una deuda.
+Para cada tipo de deuda o tributo se configuraran los rangos de mora y las acciones o canales que se pueden utilizar. Esta configuracion delimitara las gestiones disponibles para cada deuda.
 
-El sistema debera utilizar esas reglas para identificar y priorizar la gestion a realizar con cada deudor.
+Al ingresar a la aplicacion se mostrara una lista de deudores con este orden predeterminado:
 
-Estan pendientes de definir:
+1. Mayor antiguedad de mora.
+2. Mayor monto de deuda, para deudas con igual antiguedad.
 
-- Las reglas concretas.
-- Si las reglas se aplican por factura, deuda, tributo, persona o una combinacion.
-- Si seran configurables desde la aplicacion.
-- Como intervienen la antiguedad y el importe.
-- Como se resuelven reglas que producen resultados contradictorios.
-- Si una recomendacion genera automaticamente una tarea para un usuario.
+El usuario podra aplicar filtros y cambiar el criterio de orden.
+
+Estan pendientes de definir las reglas concretas de cobranza, si generan recomendaciones o tareas, como se resuelven resultados contradictorios y que ocurre con las gestiones abiertas cuando cambia una configuracion.
 
 ## Acciones de cobranza y notificaciones
 
-Los medios posibles incluyen:
+Los canales mencionados incluyen:
 
 - SMS.
 - WhatsApp.
@@ -135,16 +131,28 @@ Los medios posibles incluyen:
 
 La Intendencia cuenta con un gateway para el envio de SMS.
 
+**Confirmado:** los tipos de accion aplicables a las deudas tendran operaciones de alta, consulta, modificacion y baja desde el panel de configuracion. Cada tipo de deuda o tributo tendra configuradas las acciones o canales habilitados.
+
 Por cada accion realizada debera registrarse, como minimo:
 
-- Persona o deuda gestionada.
+- Deuda gestionada.
 - Tipo de accion y medio utilizado.
 - Fecha y hora.
 - Usuario responsable.
 - Si hubo respuesta.
-- Observaciones.
+- Texto descriptivo de lo ocurrido.
 
-**Pendiente:** definir si el sistema enviara efectivamente las notificaciones o si inicialmente solo registrara acciones realizadas por fuera de la aplicacion. Tambien debe definirse el ciclo de vida de cada canal, por ejemplo entrega, error, respuesta o devolucion de una carta.
+Una misma accion podra ejecutarse varias veces sobre una deuda. Cada ejecucion se conservara como un registro independiente dentro de su historial.
+
+**Pendiente:** diferenciar formalmente tipo de accion y canal; definir la baja de tipos ya utilizados; determinar si el sistema enviara las notificaciones o registrara acciones externas; y definir estados, resultados, evidencias, reintentos y limites por canal.
+
+## Convenios
+
+Las deudas pueden estar relacionadas con convenios. La aplicacion tendra una seccion especifica para gestionarlos y permitira navegar desde una deuda a su convenio y desde un convenio a sus deudas.
+
+Mientras el convenio se encuentre al dia, la deuda se considerara al dia. Si el convenio se incumple, la deuda volvera al estado que tenia antes del convenio.
+
+Estan pendientes de definir las cardinalidades, los estados del convenio, las condiciones de incumplimiento, el tratamiento de pagos parciales y la forma de restaurar el estado anterior sin perder los cambios ocurridos durante su vigencia.
 
 ## Roles y permisos
 
@@ -171,25 +179,25 @@ Aunque una accion sea observada, su registro original no deberia eliminarse ni m
 
 ## Pagos
 
-### Etapa inicial
+**Confirmado:** la API dispondra de una consulta que informa las facturas pagadas dentro de un intervalo de fechas. En la etapa actual se consumira ese endpoint, pero todavia no se definio como procesara la aplicacion los datos recibidos.
 
-La verificacion del pago sera manual:
+La Intendencia establecio la siguiente regla de negocio: cuando la consulta informe como pagada una factura posterior dentro de una secuencia de deuda, se consideraran pagadas tambien las facturas anteriores de esa secuencia.
 
-1. Un usuario consulta otra aplicacion.
-2. Verifica si el deudor pago.
-3. Registra en este sistema el cambio al estado correspondiente.
+El ejemplo utilizado fue que, si la tercera factura aparece pagada, tambien se consideran pagadas la primera y la segunda. La numeracion fue solamente ilustrativa: no se conoce todavia que dato determina el orden entre facturas.
 
-Esta operacion debe quedar auditada. Esta pendiente definir quien puede realizarla, que evidencia debe registrar y como se corrigen errores.
+Estan pendientes de definir:
 
-### Integracion futura
-
-Se espera integrar el sistema con la aplicacion que informa los pagos para actualizar las deudas automaticamente y reducir errores humanos.
+- El campo o criterio que establece el orden entre facturas.
+- Si el sistema actualizara estados automaticamente o requerira intervencion de un usuario.
+- La frecuencia y el intervalo de consulta.
+- El tratamiento de pagos parciales, reversiones, anulaciones y conflictos con convenios.
+- Los datos de respaldo y auditoria que deberan conservarse.
 
 ## Reportes y analisis
 
-**Confirmado:** la aplicacion debera generar reportes exportables a Excel.
+**Futuro:** los reportes exportables a Excel se implementaran cuando la aplicacion tenga mayor definicion. La Intendencia todavia no determino que datos, indicadores, agrupaciones o formatos necesitara.
 
-Los reportes, indicadores, agrupaciones y formatos concretos estan pendientes de definicion. El objetivo general es medir la cartera, las gestiones realizadas, sus resultados y la eficiencia de la recaudacion.
+El objetivo general de medir la cartera, las gestiones y la eficiencia de la recaudacion se mantiene, pero el alcance analitico de la etapa inicial esta pendiente de definicion.
 
 ## Auditoria y trazabilidad
 
@@ -204,12 +212,16 @@ La trazabilidad es un requisito central. Toda accion realizada en la aplicacion 
 
 La auditoria deberia cubrir como minimo:
 
-- Importaciones y sincronizaciones.
+- Consultas y sincronizaciones con la API.
 - Altas y cambios de personas, contactos, tributos, facturas y deudas.
+- Cambios de contacto principal y bajas logicas de contactos.
 - Cambios de configuracion y reglas.
-- Acciones de cobranza y notificaciones.
+- Altas, cambios y bajas de tipos de accion.
+- Cambios de rangos de mora y acciones habilitadas por tipo de deuda o tributo.
+- Acciones de cobranza repetidas y notificaciones.
+- Cambios de estado de convenios y de las deudas relacionadas.
 - Revisiones del aprobador.
-- Cambios manuales de estado y registro de pagos.
+- Cambios de estado y pagos identificados mediante la API.
 - Exportaciones de informacion sensible, si la institucion lo requiere.
 
 El periodo de conservacion, acceso y nivel de detalle de la auditoria estan pendientes de definicion.
@@ -224,30 +236,33 @@ El periodo de conservacion, acceso y nivel de detalle de la auditoria estan pend
 
 ## Alcance inicial tentativo
 
-La siguiente lista es una propuesta de MVP y requiere validacion:
+La siguiente lista incorpora los requisitos confirmados, pero todavia requiere validar el limite completo del MVP:
 
-- Importacion de cartera mediante Excel.
-- Registro y validacion de importaciones.
-- Gestion de personas, contactos, tributos, facturas y deudas.
+- Consumo de la API institucional para obtener la cartera.
+- Registro y trazabilidad de las consultas y sincronizaciones.
+- Gestion de contribuyentes, padrones, contactos, tributos, facturas y deudas.
 - Identificacion de deudores sin datos de contacto.
-- Filtros y busquedas de cartera.
-- Clasificacion configurable de mora.
+- Registro de la procedencia, seleccion del principal, modificacion y baja logica de contactos.
+- Lista inicial ordenada por antiguedad de mora y luego por monto.
+- Filtros, busquedas y ordenamiento de la cartera.
+- Rangos de mora configurables por tipo de deuda o tributo.
 - Aplicacion de las reglas iniciales de cobranza.
-- Asignacion y registro de acciones.
+- Configuracion de acciones habilitadas por tipo de deuda o tributo.
+- CRUD de tipos de accion.
+- Registro e historial de acciones por deuda.
+- Gestion y consulta de convenios relacionados con deudas.
+- Consulta de facturas pagadas mediante API.
 - Revision posterior de acciones, si se confirma ese flujo.
 - Registro manual de notificaciones.
-- Verificacion y registro manual de pagos.
 - Roles y permisos.
 - Auditoria completa.
-- Reportes exportables a Excel.
 - Interfaz web responsive.
 
 ## Funcionalidades previstas para etapas posteriores
 
-- Conexion directa con Replica.
-- Integracion automatica con el sistema de pagos.
-- Obtencion de contactos desde otros sistemas.
+- Procesamiento automatico de los datos del endpoint de pagos, si no se incluye en el MVP.
 - Envio automatico por diferentes canales.
 - Recordatorios previos al vencimiento.
+- Reportes exportables a Excel.
 
 La inclusion del gateway de SMS en el MVP esta pendiente de confirmacion.
