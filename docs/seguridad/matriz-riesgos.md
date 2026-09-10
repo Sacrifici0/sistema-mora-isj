@@ -1,0 +1,138 @@
+# Matriz de riesgos de seguridad
+
+## Estado del documento
+
+- Version: 0.1
+- Fecha: 10/09/2026
+- Estado: evaluacion inicial cualitativa y cuantitativa
+
+Los valores de esta matriz son preliminares. Se basan en el relevamiento actual y
+deberan validarse con la Intendencia cuando se definan arquitectura, usuarios,
+volumen, autenticacion, integraciones y despliegue.
+
+Documentos relacionados:
+
+- [Plan SSDLC](plan-ssdlc.md).
+- [Modelo de amenazas](modelo-amenazas.md).
+- [Preguntas pendientes](../preguntas-proxima-reunion.md).
+
+## Metodo de evaluacion
+
+Cada riesgo recibe una puntuacion de probabilidad y otra de impacto. El riesgo
+inherente representa la exposicion antes de implementar controles.
+
+### Probabilidad
+
+| Valor | Descripcion |
+| --- | --- |
+| 1 | Rara: requeriria condiciones excepcionales. |
+| 2 | Poco probable: existen barreras naturales o acceso muy limitado. |
+| 3 | Posible: puede ocurrir durante la operacion normal o ante un ataque viable. |
+| 4 | Probable: existen multiples oportunidades o antecedentes comparables. |
+| 5 | Casi segura: se espera que ocurra repetidamente sin controles. |
+
+### Impacto
+
+| Valor | Descripcion |
+| --- | --- |
+| 1 | Menor: efecto local, reversible y sin datos sensibles. |
+| 2 | Bajo: interrupcion o exposicion limitada. |
+| 3 | Moderado: afecta un proceso o conjunto acotado de registros. |
+| 4 | Alto: afecta numerosos registros, operacion institucional o reputacion. |
+| 5 | Muy alto: afecta datos sensibles, integridad financiera o continuidad general. |
+
+### Nivel
+
+El nivel se calcula como `probabilidad x impacto`.
+
+| Resultado | Nivel |
+| --- | --- |
+| 1 a 4 | Bajo |
+| 5 a 9 | Medio |
+| 10 a 16 | Alto |
+| 17 a 25 | Critico |
+
+La puntuacion orienta la prioridad, pero no sustituye el analisis del contexto ni
+las obligaciones institucionales.
+
+## Criterios de tratamiento
+
+| Nivel | Tratamiento inicial |
+| --- | --- |
+| Critico | No iniciar o liberar la actividad afectada hasta reducir o aceptar formalmente el riesgo. |
+| Alto | Definir controles, responsable y fecha antes de la entrega afectada. |
+| Medio | Tratar dentro del incremento o aceptar con justificacion y seguimiento. |
+| Bajo | Registrar y revisar periodicamente. |
+
+Tratamientos posibles:
+
+- Mitigar: reducir probabilidad o impacto mediante controles.
+- Evitar: eliminar la actividad que origina el riesgo.
+- Transferir: asignar contractualmente parte del riesgo a un tercero, sin eliminar la responsabilidad propia.
+- Aceptar: asumirlo de manera explicita, temporal y aprobada.
+
+## Registro inicial
+
+`Residual` permanece pendiente hasta que los controles se implementen y prueben.
+
+| ID | Riesgo | Prob. | Impacto | Inherente | Nivel | Tratamiento y controles previstos | Responsable inicial | Estado | Residual |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |
+| R-01 | Acceso o divulgacion no autorizada de datos personales y financieros. | 3 | 5 | 15 | Alto | Autenticacion institucional, MFA para privilegios, TLS, minimo de datos, redaccion de logs y pruebas de acceso. | Equipo y responsable funcional | Abierto | Pendiente |
+| R-02 | Un usuario accede a recursos o funciones fuera de su rol o alcance. | 3 | 5 | 15 | Alto | Matriz de permisos, autorizacion server-side, denegacion por defecto y pruebas IDOR horizontales y verticales. | Equipo y responsable funcional | Abierto | Pendiente |
+| R-03 | Privilegios excesivos o falta de separacion permiten cambios sensibles sin control. | 3 | 4 | 12 | Alto | Separar administracion, operacion y aprobacion; auditar cambios y revisar cuentas privilegiadas. | Responsable funcional | Abierto | Pendiente |
+| R-04 | Datos duplicados, incompletos o fuera de orden corrompen una sincronizacion. | 4 | 4 | 16 | Alto | Contrato de API, validacion de esquema, idempotencia, transacciones, reconciliacion, alertas y evidencia de origen. | Equipo de desarrollo | Abierto | Pendiente |
+| R-05 | Pagos o convenios actualizan incorrectamente el estado de una deuda. | 3 | 5 | 15 | Alto | Definir secuencia y estados, probar parciales y reversiones, conservar historial y habilitar correccion autorizada. | Responsable funcional y equipo | Abierto | Pendiente |
+| R-06 | La auditoria es insuficiente, alterada o eliminada y no permite atribuir acciones. | 3 | 4 | 12 | Alto | Eventos append-only, permisos restringidos, actor, fecha confiable, correlacion, retencion y monitoreo. | Equipo y responsable de seguridad | Abierto | Pendiente |
+| R-07 | Entradas maliciosas explotan inyeccion, XSS u otras vulnerabilidades de aplicacion. | 3 | 4 | 12 | Alto | Validacion server-side, consultas parametrizadas, codificacion de salida, SAST, revision y DAST. | Equipo de desarrollo | Abierto | Pendiente |
+| R-08 | Una notificacion se envia al destinatario incorrecto, revela datos o se repite masivamente. | 3 | 4 | 12 | Alto | Confirmar titularidad, minimizar contenido, autorizar plantillas, limitar frecuencia y deduplicar envios. | Responsable funcional y equipo | Abierto | Pendiente |
+| R-09 | La indisponibilidad de integraciones interrumpe procesos o deja informacion desactualizada sin advertencia. | 4 | 4 | 16 | Alto | Timeouts, reintentos con limite, monitoreo, fecha de ultima sincronizacion y procedimiento de recuperacion. | Equipo de desarrollo y operacion | Abierto | Pendiente |
+| R-10 | Secretos, dependencias o artefactos comprometidos permiten atacar el sistema. | 3 | 4 | 12 | Alto | Gestor de secretos, Gitleaks, SCA, SBOM, versiones fijadas y escaneo de artefactos e imagenes. | Equipo y responsable de despliegue | Abierto | Pendiente |
+| R-11 | Una configuracion insegura de produccion expone servicios o funciones de diagnostico. | 3 | 5 | 15 | Alto | Hardening, minimo privilegio, revision de infraestructura, segmentacion y escaneo de configuracion. | Responsable de despliegue | Abierto | Pendiente |
+| R-12 | Perdida de datos o respaldos inutilizables impiden recuperar la operacion y la auditoria. | 2 | 5 | 10 | Alto | Backups cifrados, acceso restringido, retencion acordada y pruebas periodicas de restauracion. | Responsable de despliegue | Abierto | Pendiente |
+
+## Priorizacion actual
+
+Los siguientes riesgos bloquean decisiones de diseño y deben tratarse primero:
+
+1. `R-01` y `R-02`: autenticacion, roles, permisos y alcance de acceso.
+2. `R-04` y `R-05`: integridad de sincronizaciones, pagos y convenios.
+3. `R-06`: diseño de auditoria y retencion.
+4. `R-08`: titularidad de contactos y contenido de notificaciones.
+5. `R-09`: comportamiento ante indisponibilidad de la API institucional.
+
+Los riesgos `R-07`, `R-10`, `R-11` y `R-12` deberan concretarse cuando se
+seleccionen el stack y la plataforma, sin esperar al final del desarrollo.
+
+## Condiciones para aceptar un riesgo
+
+Una aceptacion debera indicar:
+
+- Riesgo y alcance exacto.
+- Motivo por el que no se mitiga en ese momento.
+- Consecuencias conocidas.
+- Medidas compensatorias.
+- Responsable que lo acepta.
+- Fecha de vencimiento y condicion de revision.
+
+Los riesgos altos o criticos no se consideraran aceptados por el solo hecho de
+estar documentados.
+
+## Seguimiento
+
+La matriz se revisara:
+
+- Cuando se confirme una respuesta relevante del cliente.
+- Cuando se defina o cambie la arquitectura.
+- Cuando se incorpore una funcionalidad, integracion o dato sensible.
+- Al encontrar una vulnerabilidad o incidente.
+- Antes de cada entrega relevante.
+
+Al implementar y probar los controles se agregaran la probabilidad, el impacto y
+el nivel residual. Un riesgo solo pasara a `Cerrado` cuando la causa haya dejado
+de existir; si permanece controlado, su estado sera `Mitigado`.
+
+## Historial de revisiones
+
+| Fecha | Version | Cambio | Responsable |
+| --- | --- | --- | --- |
+| 10/09/2026 | 0.1 | Creacion de la matriz inicial a partir del relevamiento. | Equipo del proyecto |
