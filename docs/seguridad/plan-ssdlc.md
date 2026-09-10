@@ -2,7 +2,7 @@
 
 ## Estado del documento
 
-- Version: 0.1
+- Version: 0.2
 - Fecha: 10/09/2026
 - Estado: inicial, sujeto a revision durante el relevamiento
 - Alcance: Sistema de Gestion de Morosidad de la Intendencia de San Jose
@@ -16,6 +16,7 @@ controles implementados.
 Este plan se complementa con:
 
 - [Relevamiento inicial](../relevamiento-inicial.md).
+- [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md).
 - [Preguntas pendientes](../preguntas-proxima-reunion.md).
 - [Modelo de amenazas](modelo-amenazas.md).
 - [Matriz de riesgos](matriz-riesgos.md).
@@ -40,6 +41,10 @@ El plan alcanza a:
 - Integracion con la API institucional.
 - Integraciones con fuentes de contactos.
 - Gateway de SMS y otros canales que se incorporen.
+- Integracion institucional con WhatsApp.
+- Clearing de Informes y procesos de rectificacion asociados.
+- Derivaciones al area o sistema juridico, ejecuciones y medidas cautelares.
+- Informacion o integraciones de pagos en linea y debito automatico.
 - Infraestructura, imagenes, configuracion y proceso de despliegue.
 - Dependencias de terceros y herramientas utilizadas para construir el sistema.
 
@@ -99,24 +104,30 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 | SEG-AUT-03 | Las sesiones deberan expirar y poder revocarse. | Se prueban expiracion, cierre de sesion, revocacion y cookies seguras, si corresponden. | Propuesto | R-01 |
 | SEG-AUTZ-01 | La autorizacion se aplicara en el backend y denegara por defecto. | Cada endpoint y operacion protegida verifica identidad, rol y alcance. | Propuesto | R-01, R-02 |
 | SEG-AUTZ-02 | Se definira una matriz de permisos por rol, recurso y accion. | La matriz es aprobada y posee pruebas positivas y negativas. | Pendiente | R-02, R-03 |
-| SEG-AUTZ-03 | Las operaciones incompatibles deberan separarse cuando el proceso de aprobacion lo requiera. | Se impide que una misma identidad ejecute y apruebe cuando la regla lo prohiba. | Pendiente | R-03, R-05 |
+| SEG-AUTZ-03 | Las operaciones incompatibles deberan separarse cuando el proceso de aprobacion lo requiera. | Se impide que una misma identidad ejecute y apruebe cuando la regla lo prohiba. | Pendiente | R-03, R-05, R-15 |
 | SEG-VAL-01 | Toda entrada de usuario o integracion debera validarse en el servidor. | Se rechazan tipos, formatos, longitudes y valores fuera de las reglas definidas. | Propuesto | R-04, R-07 |
 | SEG-VAL-02 | El acceso a datos utilizara consultas parametrizadas o mecanismos equivalentes. | Las pruebas y la revision no detectan concatenacion insegura de entradas en consultas. | Propuesto | R-07 |
 | SEG-VAL-03 | El contenido mostrado o enviado se codificara para su contexto. | Las pruebas no permiten ejecutar contenido ingresado en observaciones, contactos o mensajes. | Propuesto | R-07 |
-| SEG-CIF-01 | Las comunicaciones utilizaran TLS y validaran los certificados. | Los ambientes publicados no aceptan transporte sin cifrar. | Propuesto | R-01, R-04 |
+| SEG-CIF-01 | Las comunicaciones utilizaran TLS y validaran los certificados. | Los ambientes publicados no aceptan transporte sin cifrar. | Propuesto | R-01, R-04, R-17 |
 | SEG-CIF-02 | Los secretos no se almacenaran en el repositorio ni dentro de las imagenes. | El escaneo de secretos no encuentra credenciales validas versionadas. | Propuesto | R-01, R-10 |
 | SEG-CIF-03 | Se definira el cifrado en reposo de datos y respaldos segun la plataforma elegida. | La configuracion y una prueba de restauracion demuestran la proteccion aplicada. | Pendiente | R-01, R-12 |
-| SEG-DAT-01 | Los datos personales y financieros se limitaran a los necesarios para cada funcion. | La respuesta de cada operacion contiene solamente los campos autorizados para el rol. | Propuesto | R-01, R-08 |
+| SEG-DAT-01 | Los datos personales y financieros se limitaran a los necesarios para cada funcion. | La respuesta de cada operacion contiene solamente los campos autorizados para el rol. | Propuesto | R-01, R-08, R-18 |
 | SEG-DAT-02 | Se definiran retencion, baja y eliminacion de datos y auditorias. | Existe una politica aprobada y verificable para cada categoria de datos. | Pendiente | R-01, R-06 |
 | SEG-DAT-03 | Logs y mensajes de error no expondran secretos ni datos personales innecesarios. | Las pruebas y revisiones verifican redaccion y mensajes genericos hacia el usuario. | Propuesto | R-01 |
-| SEG-AUD-01 | Las operaciones sensibles generaran eventos de auditoria. | Se registra actor, fecha, operacion, registro, origen y valores relevantes antes y despues. | Confirmado | R-03, R-05, R-06 |
+| SEG-AUD-01 | Las operaciones sensibles generaran eventos de auditoria. | Se registra actor, fecha, operacion, registro, origen y valores relevantes antes y despues. | Confirmado | R-03, R-05, R-06, R-13, R-14, R-15, R-16 |
 | SEG-AUD-02 | Los usuarios operativos no podran modificar ni eliminar la auditoria. | Los permisos y pruebas impiden la alteracion por roles funcionales. | Propuesto | R-06 |
 | SEG-AUD-03 | Los eventos tendran fecha confiable e identificador de correlacion. | Una operacion puede seguirse entre solicitud, cambios e integraciones. | Propuesto | R-04, R-05, R-06 |
-| SEG-INT-01 | Las sincronizaciones deberan ser idempotentes y trazables. | Repetir el mismo lote no duplica registros ni produce estados diferentes. | Propuesto | R-04, R-05 |
+| SEG-INT-01 | Las sincronizaciones deberan ser idempotentes y trazables. | Repetir el mismo lote no duplica registros ni produce estados diferentes. | Propuesto | R-04, R-05, R-09 |
 | SEG-INT-02 | Los datos recibidos de APIs se validaran antes de aplicarse. | Respuestas incompletas, invalidas o fuera de rango no modifican datos validos. | Propuesto | R-04, R-05 |
 | SEG-INT-03 | Los cambios de pago y convenio conservaran origen e historial. | Se puede explicar y, mediante un proceso autorizado, corregir cada cambio de estado. | Propuesto | R-05 |
 | SEG-NOT-01 | Las notificaciones tendran autorizacion, limites y prevencion de duplicados. | No se pueden realizar envios no autorizados, ilimitados o repetidos accidentalmente. | Pendiente | R-08 |
 | SEG-NOT-02 | El contenido de notificaciones minimizara informacion sensible. | Las plantillas aprobadas no revelan detalles innecesarios de deuda a terceros. | Pendiente | R-01, R-08 |
+| SEG-CLA-01 | La clasificacion validara `PADTIPO` y tributo antes de asignar la clase, y la antiguedad antes de asignar el segmento. | Combinaciones desconocidas, datos incompletos o antiguedades invalidas quedan observados y no disparan acciones automaticas. | Propuesto | R-04, R-13 |
+| SEG-LEG-01 | Los reportes al Clearing requeriran autorizacion, evidencia y un procedimiento de rectificacion. | Ningun reporte se envia sin cumplir las condiciones aprobadas y toda correccion conserva el historial. | Pendiente | R-06, R-14 |
+| SEG-LEG-02 | Las derivaciones judiciales, embargos y medidas cautelares requeriran control reforzado y separacion de funciones. | Se prueba que solamente roles autorizados pueden preparar, aprobar y registrar cada actuacion. | Pendiente | R-03, R-15 |
+| SEG-PRE-01 | La prescripcion cambiara el estado o la visibilidad operativa sin eliminar la deuda ni su auditoria. | Una deuda prescripta conserva fundamento, fecha, responsable, valores previos y posibilidad de correccion autorizada. | Propuesto | R-06, R-16 |
+| SEG-PAG-01 | Los enlaces o integraciones de pago utilizaran destinos institucionales verificados. | El sistema no permite redirecciones arbitrarias y registra el origen del enlace mostrado o enviado. | Pendiente | R-01, R-17 |
+| SEG-PER-01 | El futuro analisis de voluntad y capacidad de pago utilizara datos autorizados, criterios explicables y revision humana. | Puede justificarse cada clasificacion, corregir sus datos y demostrar que no dispara automaticamente una accion legal. | Pendiente | R-01, R-13, R-18 |
 | SEG-DISP-01 | Las integraciones utilizaran timeout, reintentos controlados y monitoreo. | Una falla externa no bloquea indefinidamente ni se interpreta como una operacion exitosa. | Propuesto | R-09 |
 | SEG-OPS-01 | Produccion utilizara configuracion segura y minimo privilegio. | Se completa y revisa el checklist de hardening previo a cada entrega. | Propuesto | R-01, R-10, R-11 |
 | SEG-OPS-02 | Los respaldos deberan estar protegidos y su restauracion se probara. | Existe evidencia de una restauracion exitosa con los permisos requeridos. | Pendiente | R-12 |
@@ -135,6 +146,8 @@ Actividades:
 - Mantener el modelo de amenazas y la matriz de riesgos.
 - Definir requisitos de autenticacion, autorizacion, auditoria y retencion.
 - Solicitar contrato y ejemplos anonimizados de la API institucional.
+- Documentar la base juridica y el flujo de autorizacion de Clearing, ejecuciones y prescripcion.
+- Definir los datos permitidos para WhatsApp, pagos y el futuro perfilado de contribuyentes.
 - Registrar decisiones de arquitectura que afecten la seguridad.
 - Definir criterios de aceptacion de seguridad para las funcionalidades del MVP.
 
@@ -213,6 +226,7 @@ Criterio para desplegar:
 Actividades previstas:
 
 - Monitorear accesos, fallas de integracion y acciones administrativas.
+- Monitorear envios de WhatsApp, reportes al Clearing y actuaciones judiciales.
 - Revisar periodicamente dependencias y configuraciones.
 - Revocar accesos que ya no sean necesarios.
 - Mantener respaldos y probar restauraciones.
@@ -326,6 +340,11 @@ hasta que:
 - Herramientas definitivas de CI/CD, SAST, SCA y DAST.
 - Estrategia de secretos, cifrado, backup y recuperacion.
 - Alcance del gateway de SMS y demas canales.
+- Proveedor, plantillas, consentimiento y limites de WhatsApp.
+- Base juridica, autorizaciones, evidencias y rectificacion para Clearing y acciones judiciales.
+- Regla de prescripcion y tratamiento operativo de las deudas prescriptas.
+- Alcance y proveedor de pagos en linea y debito automatico.
+- Datos, finalidad y controles del futuro analisis de voluntad y capacidad de pago.
 
 Estas decisiones deberan actualizarse tambien en las
 [preguntas pendientes](../preguntas-proxima-reunion.md) y en el registro de

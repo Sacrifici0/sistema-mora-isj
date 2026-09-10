@@ -6,7 +6,7 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, en el marco del
 
 ## Estado del documento
 
-Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente y la [reunion del 04/09/2026](reuniones/2026-09-04.md). El alcance todavia esta en etapa de descubrimiento.
+Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente, la [reunion del 04/09/2026](reuniones/2026-09-04.md) y la [Politica de gestion de la morosidad](fuentes/politica-gestion-morosidad-2026-09-10.md). La politica fue confirmada por el cliente, es la fuente funcional autoritativa y prevalece ante diferencias con documentos anteriores. El alcance tecnico todavia esta en etapa de descubrimiento.
 
 Para evitar tomar interpretaciones como requisitos definitivos, se utilizan las siguientes categorias:
 
@@ -14,6 +14,9 @@ Para evitar tomar interpretaciones como requisitos definitivos, se utilizan las 
 - **Hipotesis:** interpretacion que debe validarse con el cliente.
 - **Pendiente:** aspecto que todavia no fue definido.
 - **Futuro:** necesidad prevista para una etapa posterior.
+
+La informacion confirmada por la politica no se mantiene como hipotesis ni como
+alternativa a criterios anteriores.
 
 ## Problema a resolver
 
@@ -28,15 +31,20 @@ Actualmente, la gestion de morosidad tiene procesos dispersos y un componente ma
 
 El sistema debera ayudar a los funcionarios a determinar a quien gestionar, que accion realizar, registrar lo realizado y medir los resultados.
 
+La politica establece como objetivos reducir la morosidad, mejorar la recaudacion,
+regularizar la situacion de los contribuyentes y generar criterios claros y justos.
+
 ## Conceptos del dominio
 
 - **Contribuyente:** persona o entidad con un codigo unico a la que se asocian padrones. La cardinalidad exacta entre contribuyente y padron esta pendiente de confirmacion.
 - **Padron:** registro identificado por un CM y asociado a un contribuyente.
 - **CM:** Codigo Municipal que identifica al padron del deudor.
-- **Tipo de deuda o tributo:** concepto por el que se genera una obligacion. Durante la reunion del 04/09/2026 tambien se utilizo la expresion "tipo de deudor" con este significado.
+- **Tipo de deuda o tributo:** concepto por el que se genera una obligacion.
+- **PADTIPO:** codigo de la fuente que, combinado con el codigo de tributo, determina la clase de deudor.
+- **Clase de deudor:** clasificacion de cartera definida por la combinacion de `PADTIPO` y tributo.
 - **Factura:** documento con fecha de vencimiento que representa una obligacion.
 - **Deuda vencida:** factura cuyo vencimiento ya ocurrio y que mantiene un importe pendiente.
-- **Mora:** clasificacion de la deuda segun su antiguedad, con rangos configurables por tipo de deuda o tributo.
+- **Mora:** segmentacion de la deuda segun su antiguedad. Inicialmente utiliza rangos comunes para todas las clases de deudor.
 - **Contacto:** telefono o correo asociado a un contribuyente. Puede pertenecer al contribuyente o a un tercero relacionado.
 - **Tipo de accion:** gestion que puede realizarse sobre una deuda y que se administra desde el panel de configuracion.
 - **Convenio:** acuerdo vinculado con deudas que modifica temporalmente su situacion de cumplimiento. Su cardinalidad esta pendiente de confirmacion.
@@ -90,11 +98,34 @@ Estan pendientes de definir:
 
 El alcance inicial se concentra en facturas vencidas. La notificacion previa al vencimiento no forma parte del alcance actual, principalmente por los costos asociados a los canales de mensajeria.
 
-**Confirmado:** cada tipo de deuda o tributo tendra sus propios rangos de mora configurables desde el panel de configuracion.
+**Confirmado:** la clase de deudor se determina mediante las siguientes reglas:
 
-Durante la reunion del 04/09/2026 se utilizaron valores diferentes para multas y contribucion con el unico fin de explicar la configuracion. Los valores mencionados no constituyen rangos definitivos.
+| Clase | PADTIPO | Tributos o regla |
+| --- | --- | --- |
+| CIU | `CIU` | `201`, `301`, `2401`, `3101`, `3801` |
+| CIR | `CIR` | `101`, `3802` |
+| Convenios | `CNV` | Consulta separada pendiente de recibir. |
+| Impuesto Ley 12.700 | `SEM` | `35701`, `801`, `802` |
+| Concesiones | `FAC` | Todos los codigos devueltos excepto `10206`, `7502` y `7503`. |
+| Instituciones Piscina Fraternidad | `FAC` | `10206` |
+| Hogar estudiantil | `FAC` | `7502`, `7503` |
 
-**Pendiente:** definir las categorias, sus limites inclusivos, el significado del dia 0, el ultimo rango abierto, la unidad sobre la que se calcula la mora y las validaciones que eviten espacios o solapamientos.
+La segmentacion inicial se basa exclusivamente en la antiguedad y utiliza los
+mismos rangos para todas las clases:
+
+| Segmento | Antiguedad indicada por la politica |
+| --- | --- |
+| Mora temprana | 0 a 90 dias |
+| Mora inicial | 90 dias a 1 anio |
+| Mora tardia | Mas de 1 anio |
+
+Los rangos podran modificarse despues de analizar los resultados de las primeras
+gestiones. La configuracion debera conservar el historial de los valores aplicados.
+
+**Pendiente:** el documento declara cuatro segmentos, pero desarrolla tres. Tambien
+deben precisarse la pertenencia del dia 90, el limite exacto de un anio, la fecha
+desde la que se calcula la antiguedad y las validaciones que eviten espacios o
+solapamientos.
 
 La aplicacion debera permitir filtrar al menos por:
 
@@ -108,16 +139,22 @@ Tambien debera poder filtrarse por rango de importe. Los demas filtros y sus com
 
 ## Reglas y priorizacion de cobranza
 
-Para cada tipo de deuda o tributo se configuraran los rangos de mora y las acciones o canales que se pueden utilizar. Esta configuracion delimitara las gestiones disponibles para cada deuda.
+Las lineas de accion dependen del segmento de mora y se aplican de igual manera a
+todas las clases de deudor dentro de ese segmento.
 
-Al ingresar a la aplicacion se mostrara una lista de deudores con este orden predeterminado:
+| Segmento | Lineas de accion confirmadas |
+| --- | --- |
+| Mora temprana | Recordatorios automaticos por WhatsApp; promocion de pagos en linea y debito automatico. |
+| Mora inicial | Intimaciones formales; convenios de refinanciacion; contacto telefonico o personalizado; campanias por tributo; alertas administrativas y judiciales; priorizacion de grandes deudores recurrentes. |
+| Mora tardia | Clearing de Informes; derivacion a ejecucion judicial; embargos y medidas cautelares; depuracion por prescripcion; estrategias diferenciadas para grandes deudores. |
 
-1. Mayor antiguedad de mora.
-2. Mayor monto de deuda, para deudas con igual antiguedad.
+La segmentacion inicial utiliza solamente la antiguedad. La definicion de gran
+deudor recurrente y la forma de ordenar o separar esos casos estan pendientes.
+Luego de las primeras gestiones se evaluaran la voluntad y la capacidad de pago
+para decidir ajustes a las lineas de accion.
 
-El usuario podra aplicar filtros y cambiar el criterio de orden.
-
-Estan pendientes de definir las reglas concretas de cobranza, si generan recomendaciones o tareas, como se resuelven resultados contradictorios y que ocurre con las gestiones abiertas cuando cambia una configuracion.
+Tambien debe definirse si cada linea genera una recomendacion, una tarea o un flujo
+operativo, y que ocurre con las gestiones abiertas cuando cambia una configuracion.
 
 ## Acciones de cobranza y notificaciones
 
@@ -131,7 +168,11 @@ Los canales mencionados incluyen:
 
 La Intendencia cuenta con un gateway para el envio de SMS.
 
-**Confirmado:** los tipos de accion aplicables a las deudas tendran operaciones de alta, consulta, modificacion y baja desde el panel de configuracion. Cada tipo de deuda o tributo tendra configuradas las acciones o canales habilitados.
+**Confirmado:** el sistema realizara recordatorios automaticos por WhatsApp para
+la mora temprana. Las plantillas, frecuencia, proveedor, consentimiento, estados
+de entrega, respuestas y reintentos estan pendientes de definicion.
+
+**Confirmado:** los tipos de accion aplicables a las deudas tendran operaciones de alta, consulta, modificacion y baja desde el panel de configuracion. La configuracion respetara las lineas de accion establecidas para cada segmento de mora.
 
 Por cada accion realizada debera registrarse, como minimo:
 
@@ -144,9 +185,12 @@ Por cada accion realizada debera registrarse, como minimo:
 
 Una misma accion podra ejecutarse varias veces sobre una deuda. Cada ejecucion se conservara como un registro independiente dentro de su historial.
 
-**Pendiente:** diferenciar formalmente tipo de accion y canal; definir la baja de tipos ya utilizados; determinar si el sistema enviara las notificaciones o registrara acciones externas; y definir estados, resultados, evidencias, reintentos y limites por canal.
+**Pendiente:** diferenciar formalmente tipo de accion y canal; definir la baja de tipos ya utilizados; determinar cuales acciones, ademas de WhatsApp, ejecutara el sistema y cuales registrara como externas; y definir estados, resultados, evidencias, reintentos y limites por canal.
 
 ## Convenios
+
+Los convenios forman una clase propia identificada mediante `PADTIPO=CNV`. La
+Intendencia proporcionara una consulta separada para obtenerlos.
 
 Las deudas pueden estar relacionadas con convenios. La aplicacion tendra una seccion especifica para gestionarlos y permitira navegar desde una deuda a su convenio y desde un convenio a sus deudas.
 
@@ -177,7 +221,16 @@ Un flujo posible, aun no confirmado, seria:
 
 Aunque una accion sea observada, su registro original no deberia eliminarse ni modificarse de forma que se pierda la historia.
 
+Las intimaciones formales, el reporte al Clearing, la derivacion judicial, los
+embargos, las medidas cautelares y la depuracion por prescripcion requeriran roles,
+autorizaciones y evidencias acordes con su impacto. El flujo exacto esta pendiente.
+
 ## Pagos
+
+La mora temprana incluye la promocion de medios de pago en linea y del debito
+automatico. Esta necesidad no implica que el sistema procese pagos o adhesiones:
+debe definirse si mostrara informacion o enlaces institucionales, o si se integrara
+con un proveedor.
 
 **Confirmado:** la API dispondra de una consulta que informa las facturas pagadas dentro de un intervalo de fechas. En la etapa actual se consumira ese endpoint, pero todavia no se definio como procesara la aplicacion los datos recibidos.
 
@@ -197,7 +250,9 @@ Estan pendientes de definir:
 
 **Futuro:** los reportes exportables a Excel se implementaran cuando la aplicacion tenga mayor definicion. La Intendencia todavia no determino que datos, indicadores, agrupaciones o formatos necesitara.
 
-El objetivo general de medir la cartera, las gestiones y la eficiencia de la recaudacion se mantiene, pero el alcance analitico de la etapa inicial esta pendiente de definicion.
+El objetivo general es medir la reduccion de la mora, la regularizacion, la
+recaudacion y la efectividad de las gestiones. Los indicadores y el alcance
+analitico de la etapa inicial estan pendientes de definicion.
 
 ## Auditoria y trazabilidad
 
@@ -217,8 +272,11 @@ La auditoria deberia cubrir como minimo:
 - Cambios de contacto principal y bajas logicas de contactos.
 - Cambios de configuracion y reglas.
 - Altas, cambios y bajas de tipos de accion.
-- Cambios de rangos de mora y acciones habilitadas por tipo de deuda o tributo.
+- Cambios de rangos de mora y acciones aplicables por segmento.
 - Acciones de cobranza repetidas y notificaciones.
+- Reportes al Clearing y sus correcciones.
+- Derivaciones judiciales, embargos y medidas cautelares.
+- Cambios de estado por prescripcion, sin eliminar el historial de la deuda.
 - Cambios de estado de convenios y de las deudas relacionadas.
 - Revisiones del aprobador.
 - Cambios de estado y pagos identificados mediante la API.
@@ -243,17 +301,18 @@ La siguiente lista incorpora los requisitos confirmados, pero todavia requiere v
 - Gestion de contribuyentes, padrones, contactos, tributos, facturas y deudas.
 - Identificacion de deudores sin datos de contacto.
 - Registro de la procedencia, seleccion del principal, modificacion y baja logica de contactos.
-- Lista inicial ordenada por antiguedad de mora y luego por monto.
 - Filtros, busquedas y ordenamiento de la cartera.
-- Rangos de mora configurables por tipo de deuda o tributo.
-- Aplicacion de las reglas iniciales de cobranza.
-- Configuracion de acciones habilitadas por tipo de deuda o tributo.
+- Clasificacion por `PADTIPO` y tributo.
+- Segmentacion inicial comun basada en antiguedad.
+- Aplicacion de las lineas de accion confirmadas para cada segmento.
+- Configuracion de rangos y acciones aplicables por segmento.
 - CRUD de tipos de accion.
 - Registro e historial de acciones por deuda.
 - Gestion y consulta de convenios relacionados con deudas.
 - Consulta de facturas pagadas mediante API.
 - Revision posterior de acciones, si se confirma ese flujo.
-- Registro manual de notificaciones.
+- Recordatorios automaticos por WhatsApp para la mora temprana.
+- Registro manual o integrado de las demas acciones de cobranza.
 - Roles y permisos.
 - Auditoria completa.
 - Interfaz web responsive.
@@ -261,7 +320,7 @@ La siguiente lista incorpora los requisitos confirmados, pero todavia requiere v
 ## Funcionalidades previstas para etapas posteriores
 
 - Procesamiento automatico de los datos del endpoint de pagos, si no se incluye en el MVP.
-- Envio automatico por diferentes canales.
+- Automatizacion de otros canales distintos de WhatsApp.
 - Recordatorios previos al vencimiento.
 - Reportes exportables a Excel.
 

@@ -4,6 +4,7 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, desarrollado en
 
 ## Documentacion
 
+- [Politica de gestion de la morosidad (fuente funcional autoritativa)](docs/fuentes/politica-gestion-morosidad-2026-09-10.md)
 - [Relevamiento consolidado](docs/relevamiento-inicial.md)
 - [Preguntas pendientes](docs/preguntas-proxima-reunion.md)
 - [Minuta de la reunion del 04/09/2026](docs/reuniones/2026-09-04.md)

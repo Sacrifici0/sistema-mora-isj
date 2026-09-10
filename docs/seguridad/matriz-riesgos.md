@@ -2,7 +2,7 @@
 
 ## Estado del documento
 
-- Version: 0.1
+- Version: 0.2
 - Fecha: 10/09/2026
 - Estado: evaluacion inicial cualitativa y cuantitativa
 
@@ -89,6 +89,12 @@ Tratamientos posibles:
 | R-10 | Secretos, dependencias o artefactos comprometidos permiten atacar el sistema. | 3 | 4 | 12 | Alto | Gestor de secretos, Gitleaks, SCA, SBOM, versiones fijadas y escaneo de artefactos e imagenes. | Equipo y responsable de despliegue | Abierto | Pendiente |
 | R-11 | Una configuracion insegura de produccion expone servicios o funciones de diagnostico. | 3 | 5 | 15 | Alto | Hardening, minimo privilegio, revision de infraestructura, segmentacion y escaneo de configuracion. | Responsable de despliegue | Abierto | Pendiente |
 | R-12 | Perdida de datos o respaldos inutilizables impiden recuperar la operacion y la auditoria. | 2 | 5 | 10 | Alto | Backups cifrados, acceso restringido, retencion acordada y pruebas periodicas de restauracion. | Responsable de despliegue | Abierto | Pendiente |
+| R-13 | Una clasificacion incorrecta por `PADTIPO`, tributo o antiguedad dispara acciones de cobranza desproporcionadas. | 3 | 5 | 15 | Alto | Validar reglas y combinaciones, detener casos desconocidos, probar limites y auditar clasificacion y cambios. | Responsable funcional y equipo | Abierto | Pendiente |
+| R-14 | Se reporta al Clearing una deuda incorrecta o no se procesa oportunamente su rectificacion. | 3 | 5 | 15 | Alto | Base juridica, datos minimos, aprobacion, idempotencia, evidencia, conciliacion y procedimiento de rectificacion. | Responsable funcional y juridico | Abierto | Pendiente |
+| R-15 | Una derivacion judicial, embargo o medida cautelar se inicia sin condiciones o autorizacion suficientes. | 3 | 5 | 15 | Alto | Separacion de funciones, autorizacion reforzada, checklist documental, auditoria y correccion formal. | Responsable funcional y juridico | Abierto | Pendiente |
+| R-16 | Una regla de prescripcion elimina evidencia, excluye deuda vigente o conserva deuda que debe depurarse. | 3 | 5 | 15 | Alto | Regla juridica versionada, cambio de estado sin eliminacion, doble control, evidencia y reversa autorizada. | Responsable funcional y juridico | Abierto | Pendiente |
+| R-17 | Un enlace o destino de pago falso o alterado perjudica al contribuyente y a la Intendencia. | 3 | 5 | 15 | Alto | Destinos institucionales permitidos, TLS, configuracion protegida, referencias verificables y conciliacion autoritativa. | Equipo y responsable funcional | Abierto | Pendiente |
+| R-18 | El analisis de voluntad o capacidad de pago utiliza datos no autorizados, sesgados o no explicables. | 3 | 5 | 15 | Alto | Finalidad y datos aprobados, minimizacion, calidad, explicabilidad, revision humana y mecanismo de correccion. | Responsable funcional y seguridad | Abierto | Pendiente |
 
 ## Priorizacion actual
 
@@ -98,7 +104,10 @@ Los siguientes riesgos bloquean decisiones de diseño y deben tratarse primero:
 2. `R-04` y `R-05`: integridad de sincronizaciones, pagos y convenios.
 3. `R-06`: diseño de auditoria y retencion.
 4. `R-08`: titularidad de contactos y contenido de notificaciones.
-5. `R-09`: comportamiento ante indisponibilidad de la API institucional.
+5. `R-13`: exactitud de la clasificacion antes de automatizar acciones.
+6. `R-14`, `R-15` y `R-16`: controles juridicos, autorizacion y rectificacion.
+7. `R-17`: autenticidad de medios y enlaces de pago.
+8. `R-09`: comportamiento ante indisponibilidad de la API institucional.
 
 Los riesgos `R-07`, `R-10`, `R-11` y `R-12` deberan concretarse cuando se
 seleccionen el stack y la plataforma, sin esperar al final del desarrollo.
@@ -136,3 +145,4 @@ de existir; si permanece controlado, su estado sera `Mitigado`.
 | Fecha | Version | Cambio | Responsable |
 | --- | --- | --- | --- |
 | 10/09/2026 | 0.1 | Creacion de la matriz inicial a partir del relevamiento. | Equipo del proyecto |
+| 10/09/2026 | 0.2 | Incorporacion de riesgos de clasificacion, Clearing, acciones judiciales, prescripcion, pagos y perfilado. | Equipo del proyecto |

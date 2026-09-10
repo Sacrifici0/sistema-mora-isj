@@ -2,7 +2,7 @@
 
 ## Estado del documento
 
-- Version: 0.1
+- Version: 0.2
 - Fecha: 10/09/2026
 - Estado: modelo inicial basado en el relevamiento funcional
 - Metodo: identificacion de activos, limites de confianza y categorias STRIDE
@@ -16,6 +16,7 @@ Documentos relacionados:
 - [Plan SSDLC](plan-ssdlc.md).
 - [Matriz de riesgos](matriz-riesgos.md).
 - [Relevamiento inicial](../relevamiento-inicial.md).
+- [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md).
 
 ## Objetivo y alcance
 
@@ -29,6 +30,10 @@ El alcance inicial incluye:
 - Configuracion de mora y acciones de cobranza.
 - Sincronizacion con la API institucional.
 - Registro manual o automatico de notificaciones.
+- Recordatorios automaticos mediante WhatsApp.
+- Reportes al Clearing de Informes y su rectificacion.
+- Derivaciones judiciales, embargos, medidas cautelares y prescripcion.
+- Promocion o integracion de pagos en linea y debito automatico.
 - Auditoria y futura generacion de reportes.
 
 ## Arquitectura conceptual
@@ -42,7 +47,11 @@ flowchart LR
     B --> L[(Auditoria y logs)]
     B -->|API autenticada| I[API institucional]
     B -->|Integracion pendiente| C[Fuentes de contactos]
-    B -.->|Envio futuro| S[Gateway SMS y otros canales]
+    B -->|Recordatorios| WA[WhatsApp institucional]
+    B -.->|Otros envios| S[Gateway SMS y otros canales]
+    B -.->|Reporte autorizado| CL[Clearing de Informes]
+    B -.->|Derivacion autorizada| J[Area o sistema juridico]
+    B -.->|Enlace o integracion| P[Medios de pago]
 ```
 
 El diagrama no define tecnologias ni indica que las integraciones ya esten
@@ -59,6 +68,10 @@ implementadas.
 | API institucional | Proporciona cartera y pagos. | Autenticacion, contrato, integridad y manejo de errores. |
 | Fuente de contactos | Proporciona telefonos o correos. | Mecanismo, confianza, precedencia y calidad de datos. |
 | Gateway de notificaciones | Recibe mensajes y destinatarios. | Autenticacion, limites, estados y datos permitidos. |
+| Proveedor de WhatsApp | Recibe destinatarios, plantillas y mensajes automaticos. | Cuenta institucional, consentimiento, estados, retencion y respuestas. |
+| Clearing de Informes | Recibe reportes de deudores autorizados. | Base juridica, datos minimos, evidencia y rectificacion. |
+| Area o sistema juridico | Recibe casos para ejecucion y medidas cautelares. | Autorizacion, documentos, estados y devolucion de resultados. |
+| Portal o proveedor de pagos | Permite pagar o adherirse al debito automatico. | Alcance, autenticidad de enlaces, conciliacion y datos compartidos. |
 | Operador de infraestructura | Administra ambientes y secretos. | Plataforma, controles y registro de sus acciones. |
 
 ## Activos a proteger
@@ -70,6 +83,10 @@ implementadas.
 | Convenios y sus estados | Alta | Muy alta | Alta |
 | Reglas de mora y cobranza | Media | Muy alta | Alta |
 | Acciones y notificaciones | Alta | Alta | Media |
+| Reportes al Clearing | Alta | Muy alta | Alta |
+| Expedientes y actuaciones judiciales | Muy alta | Muy alta | Alta |
+| Estados y fundamentos de prescripcion | Alta | Muy alta | Alta |
+| Enlaces e instrucciones de pago | Alta | Muy alta | Alta |
 | Credenciales, tokens y claves | Muy alta | Muy alta | Alta |
 | Auditoria e historial | Alta | Muy alta | Alta |
 | Configuracion y artefactos | Media | Muy alta | Alta |
@@ -108,6 +125,19 @@ Los datos enviados mediante SMS, correo o WhatsApp salen del control directo del
 sistema. Deberan minimizarse, validarse y enviarse solamente a contactos y
 canales autorizados.
 
+### Aplicacion, Clearing y procesos juridicos
+
+Una clasificacion incorrecta o una accion sin autorizacion puede afectar el credito,
+el patrimonio y los derechos del contribuyente. Los reportes y derivaciones deberan
+utilizar datos validados, aprobacion reforzada, evidencia completa y mecanismos de
+rectificacion sin eliminar el historial.
+
+### Aplicacion y medios de pago
+
+Los enlaces y destinos de pago deberan provenir de una configuracion institucional
+protegida. La aplicacion no debera aceptar destinos arbitrarios ni presentar como
+confirmado un pago que el sistema autoritativo no haya informado.
+
 ## Catalogo inicial de amenazas
 
 | ID | Categoria | Escenario | Activo afectado | Riesgo | Requisitos relacionados |
@@ -127,6 +157,12 @@ canales autorizados.
 | AM-13 | Manipulacion | Una dependencia, imagen o proceso de construccion comprometido altera la aplicacion. | Codigo y artefactos | R-10 | SEG-SDL-01, SEG-SDL-02, SEG-OPS-01 |
 | AM-14 | Divulgacion y manipulacion | Una configuracion de produccion expone servicios, diagnosticos o almacenamiento. | Sistema completo | R-11 | SEG-OPS-01 |
 | AM-15 | Denegacion de servicio | Se pierden datos y los respaldos no existen, estan expuestos o no pueden restaurarse. | Datos operativos y auditoria | R-12 | SEG-CIF-03, SEG-OPS-02 |
+| AM-16 | Manipulacion | Una combinacion incorrecta de `PADTIPO` y tributo asigna una clase equivocada, o una antiguedad incorrecta asigna un segmento equivocado, y se disparan acciones desproporcionadas. | Clasificacion, deudas y acciones | R-13 | SEG-CLA-01, SEG-AUD-01 |
+| AM-17 | Manipulacion y divulgacion | Se reporta al Clearing una deuda incorrecta, prescripta o sin autorizacion, o no se procesa su rectificacion. | Datos personales, deuda y reputacion | R-14 | SEG-LEG-01, SEG-AUD-01 |
+| AM-18 | Elevacion de privilegios y repudio | Se deriva una ejecucion, embargo o medida cautelar sin aprobacion suficiente. | Patrimonio, expedientes y auditoria | R-15 | SEG-AUTZ-03, SEG-LEG-02, SEG-AUD-01 |
+| AM-19 | Manipulacion | Una regla de prescripcion elimina evidencia o excluye una deuda vigente. | Deudas y auditoria | R-16 | SEG-PRE-01, SEG-AUD-01 |
+| AM-20 | Suplantacion y manipulacion | Un enlace de pago falso o alterado redirige al contribuyente o asocia el pago a una deuda incorrecta. | Pagos, datos financieros y reputacion | R-17 | SEG-PAG-01, SEG-CIF-01 |
+| AM-21 | Divulgacion y manipulacion | Datos inadecuados o sesgados clasifican voluntad o capacidad de pago sin explicacion ni revision. | Datos personales y acciones | R-18 | SEG-DAT-01, SEG-PER-01 |
 
 ## Casos de abuso prioritarios
 
@@ -181,14 +217,41 @@ Verificaciones futuras:
 - Tratamiento de gestiones abiertas ante un cambio.
 - Revision o aprobacion adicional si el riesgo lo requiere.
 
+### Accion legal o reporte incorrecto
+
+Una clasificacion o deuda incorrecta provoca un reporte al Clearing, una derivacion
+judicial o una medida cautelar sin cumplir las condiciones institucionales.
+
+Verificaciones futuras:
+
+- Validacion de `PADTIPO`, tributo, estado, saldo y antiguedad.
+- Separacion entre preparacion, aprobacion y ejecucion.
+- Evidencia de la base juridica y de las comunicaciones previas.
+- Idempotencia para evitar reportes o derivaciones duplicados.
+- Rectificacion y correccion autorizada con historial completo.
+
+### Manipulacion de pagos y prescripcion
+
+Un destino de pago alterado perjudica al contribuyente o una regla de prescripcion
+elimina u oculta una deuda de forma incorrecta.
+
+Verificaciones futuras:
+
+- Lista cerrada y protegida de dominios y destinos institucionales de pago.
+- Integridad del vinculo entre contribuyente, deuda y referencia de pago.
+- Confirmacion de pagos exclusivamente desde la fuente autoritativa.
+- Cambio de estado por prescripcion sin eliminacion fisica.
+- Revision de fecha, norma, responsable y evidencia de la prescripcion.
+
 ## Supuestos actuales
 
 - La cartera se obtendra mediante una API institucional.
 - No habra acceso directo a Replica ni importacion mediante Excel en el alcance actual.
 - La aplicacion sera web y tendra roles.
-- Los tipos de accion, rangos de mora y reglas podran cambiar durante la operacion.
+- La segmentacion inicial utiliza antiguedad y las mismas lineas de accion para todas las clases dentro de cada segmento.
+- Los rangos y las lineas de accion podran cambiar despues de analizar los resultados de las gestiones.
 - La auditoria y la trazabilidad son requisitos centrales.
-- El envio automatico mediante canales puede quedar fuera del MVP.
+- Los recordatorios automaticos por WhatsApp forman parte de la politica vigente.
 
 ## Fuera del alcance actual
 
@@ -207,6 +270,10 @@ Verificaciones futuras:
 - Almacenamiento, retencion y acceso a auditorias.
 - Plataforma de secretos, backups, monitoreo y respuesta a incidentes.
 - Flujo definitivo de notificaciones y aprobaciones.
+- Integraciones y contratos de WhatsApp, Clearing, area juridica y medios de pago.
+- Condiciones y autorizaciones para intimaciones, reportes, derivaciones y medidas cautelares.
+- Regla de prescripcion y procedimiento de rectificacion.
+- Datos y controles para el futuro analisis de voluntad y capacidad de pago.
 
 ## Revision
 
