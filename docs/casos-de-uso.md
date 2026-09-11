@@ -52,13 +52,14 @@
 | Flujo Normal | 1-El analista ingresa al módulo de cartera. 2-Selecciona el período de análisis. 3-El sistema calcula las gestiones realizadas. 4-El sistema agrupa las respuestas por canal. 5-El sistema muestra los porcentajes de efectividad. 6-El analista compara los resultados |
 | Postcondiciones | El analista dispone de información para evaluar la efectividad de los canales.  |
 
-| Nombre | Gestionar casos de contacto  |
+| Nombre | Gestionar casos de contacto |
 | :---- | :---- |
-| Actor | Notificador  |
-| Descripción | Gestionar contribuyentes de acuerdo con la información disponible para contactarlos.  |
+| Actor | Notificador |
+| Descripción | Gestionar el contacto con los contribuyentes según la información disponible y los canales habilitados, dejando constancia de las acciones realizadas. |
 | Precondiciones | El notificador debe tener acceso a la cartera. |
-| Flujo Normal | 1-El notificador selecciona un padrón. 2-El sistema consulta los datos de contacto disponibles. 3-El sistema identifica los canales habilitados. 4-El notificador selecciona el canal correspondiente. 5-El sistema permite realizar o registrar la acción. 6-La acción queda registrada en la bitácora. |
-| Flujo Alternativo | 1-El sistema detecta que no existe teléfono ni correo. 2-Deshabilita los canales digitales. 3-Permite utilizar una carta o registro manual. 4-El notificador puede seleccionar Agregar contacto. 5-El sistema registra el nuevo contacto. |
+| Flujo Normal | 1. El notificador selecciona un padrón de su cartera.<br>2. El sistema consulta los datos de contacto disponibles.<br>3. El sistema identifica y muestra los canales habilitados.<br>4. El notificador selecciona el canal correspondiente.<br>5. El notificador realiza o registra la acción de contacto correspondiente.<br>6. El sistema guarda la acción en la bitácora, asociada al padrón seleccionado. |
+| Flujo Alternativo | **2a. No existe teléfono ni correo:** El sistema deshabilita los canales digitales y ofrece utilizar una carta o registrar una gestión manual. El flujo continúa en el paso 4 para seleccionar la opción correspondiente.<br><br>**2a.1. Agregar contacto (opcional):** Antes de continuar con la selección del canal, el notificador puede seleccionar “Agregar contacto” e ingresar los datos. El sistema guarda el nuevo contacto y el flujo retoma el paso 3 para identificar nuevamente los canales habilitados. |
+| Postcondiciones | La acción queda registrada en la bitácora y asociada al padrón seleccionado, independientemente de que se haya logrado contactar al contribuyente. Si se agregó un contacto, sus datos quedan guardados. |
 
 | Nombre | Registrar acción de notificación  |
 | :---- | :---- |
