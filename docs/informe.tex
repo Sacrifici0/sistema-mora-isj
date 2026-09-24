@@ -1,0 +1,664 @@
+% -----------------------------------------------------------------------------
+% Informe generado por la herramienta de documentacion con LLM local.
+% Este archivo es autocontenido: se compila con
+%     pdflatex informe.tex   (dos veces, para el indice)
+% o bien
+%     latexmk -pdf informe.tex
+%
+% Los marcadores de sustitucion (delimitados por doble signo de porcentaje) los
+% completa llm/ensamblar.py. No se los nombra aca literalmente: como la sustitucion
+% es textual, escribirlos en este comentario haria que el contenido del informe se
+% inyecte dentro del comentario, antes del documentclass.
+% No editar a mano esta plantilla esperando ver el resultado: el entregable final
+% es docs/informe.tex.
+% -----------------------------------------------------------------------------
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\usepackage[T1]{fontenc}
+% El soporte de espanol de babel vive en un paquete aparte (texlive-lang-spanish)
+% que no siempre esta instalado. Si falta, el documento igual compila: se pierde la
+% division silabica y los rotulos traducidos, nada mas.
+\IfFileExists{spanish.ldf}
+  {\usepackage[spanish,es-noquoting,es-tabla]{babel}}
+  {\PackageWarningNoLine{informe}{Sin soporte de espanol en babel; instala texlive-lang-spanish}}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% Tablas: columnas de ancho fijo con salto de linea, para las fichas de casos de uso.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Estilo para los diagramas embebidos como fuente de texto (Mermaid).
+\definecolor{fondodiagrama}{gray}{0.96}
+\lstdefinestyle{diagrama}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{fondodiagrama},
+  frame=single,
+  rulecolor=\color{gray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=0pt,
+  framexleftmargin=3pt,
+}
+\lstdefinestyle{codigo}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+}
+% listings no interpreta UTF-8 directamente: convertir letras espanolas en diagramas.
+\lstset{
+  style=codigo,
+  literate=
+    {á}{{\'{a}}}1 {é}{{\'{e}}}1 {í}{{\'{i}}}1 {ó}{{\'{o}}}1 {ú}{{\'{u}}}1
+    {Á}{{\'{A}}}1 {É}{{\'{E}}}1 {Í}{{\'{I}}}1 {Ó}{{\'{O}}}1 {Ú}{{\'{U}}}1
+    {ñ}{{\~{n}}}1 {Ñ}{{\~{N}}}1 {ü}{{\"{u}}}1 {Ü}{{\"{U}}}1,
+}
+
+% Red de seguridad: si el modelo inventa un comando pese a la normalizacion de
+% llm/ensamblar.py, esto evita que un solo error tumbe la compilacion entera.
+\providecommand{\textline}[1]{\textbf{#1}}
+\providecommand{\textbold}[1]{\textbf{#1}}
+\providecommand{\texit}[1]{\textit{#1}}
+
+\title{Sistema de Gestión de la Morosidad — Informe de Fase I y Fase II}
+\author{Intendencia de San José · Proyecto Fin de Carrera 2026}
+\date{2026-09-24}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}\small
+Borrador generado el 2026-09-24 con el modelo \texttt{phi4:14b} ejecutado localmente.\\
+Requiere revision humana antes de ser entregado.
+\end{center}
+
+\tableofcontents
+\newpage
+
+% ---------- requerimientos ----------
+
+% Generado por llm/generar_docs.py el 2026-09-24
+% Modelo: phi4:14b (num_ctx=16384)
+% Fuentes utilizadas:
+%   - G5 - Informe Final.pdf :: 4.1 Análisis del Dominio
+%   - G5 - Informe Final.pdf :: 4.2 Análisis Funcional
+%   - G5_-_Anexos.pdf :: Anexo 7 Modelo de Casos de Uso
+%   - G1 - Anexos.pdf :: Anexo 2 Requerimientos
+%   - casos-de-uso.md :: (documento completo)
+%   - fuentes/politica-gestion-morosidad-2026-09-10.md :: (documento completo)
+%   - relevamiento-inicial.md :: (documento completo)
+
+\section{Requerimientos}
+
+\subsection{Análisis del dominio}
+
+\subsubsection{Descripción del dominio}
+
+El dominio del Sistema de Gestión de Morosidad abarca la administración integral de la información de contribuyentes y deudas, facilitando la clasificación, segmentación y gestión de morosos. El sistema modela entidades como contribuyentes, padrones, deudas, contactos y acciones de cobranza, permitiendo una gestión basada en información consolidada y trazable.
+
+\subsubsection{Actores del sistema}
+
+El sistema identifica los siguientes actores principales, definidos por sus responsabilidades y nivel de acceso:
+
+\begin{itemize}
+    \item \textbf{Administrador:} responsable de la configuración global del sistema, la gestión de usuarios y roles, y el acceso a reportes estratégicos. Este rol garantiza la integridad, seguridad y coherencia de la información.
+    \item \textbf{Notificador:} usuario encargado de gestionar el contacto con los contribuyentes, registrar acciones de notificación y dejar constancia de las gestiones realizadas.
+    \item \textbf{Analista:} rol con permisos de solo lectura destinado a tareas de supervisión y análisis, con acceso a visualizaciones, dashboards y reportes, sin capacidad de modificar información.
+\end{itemize}
+
+\subsubsection{Modelo de dominio}
+
+El modelo de dominio establece que cada contribuyente puede tener múltiples padrones y contactos. Las deudas se clasifican según su antigüedad y tipo de tributo, y se segmentan en categorías de mora. Las acciones de cobranza se gestionan a través de un panel de configuración, permitiendo la alta, consulta, modificación y baja de tipos de acciones.
+
+\begin{lstlisting}[style=diagrama,caption={Modelo de Dominio del Sistema de Gestión de Morosidad}]
+class Contribuyente {
+    String codigoContribuyente;
+    List<Padrón> padrones;
+    List<Contacto> contactos;
+}
+
+class Padrón {
+    String codigoMunicipal;
+    Contribuyente contribuyente;
+    List<Deuda> deudas;
+}
+
+class Deuda {
+    String tipoTributo;
+    Date fechaVencimiento;
+    double importe;
+    String estado;
+}
+
+class Contacto {
+    String tipo; // Ejemplo: "Teléfono", "Correo"
+    String valor;
+    String procedencia;
+}
+
+class AcciónCobranza {
+    String tipo;
+    List<Canal> canalesHabilitados;
+}
+
+class Canal {
+    String nombre; // Ejemplo: "SMS", "WhatsApp"
+}
+\end{lstlisting}
+
+\subsection{Requerimientos funcionales}
+
+\subsubsection{Diagrama integrador}
+
+\begin{lstlisting}[style=diagrama,caption={Diagrama Integrador de Casos de Uso}]
+graph TD;
+    Administrador -->|Gestionar tipos de deuda| Sistema;
+    Administrador -->|Configurar rangos de mora| Sistema;
+    Administrador -->|Configurar acciones y canales| Sistema;
+    Administrador -->|Gestionar usuarios y permisos| Sistema;
+    Notificador -->|Gestionar casos de contacto| Sistema;
+    Notificador -->|Registrar acción de notificación| Sistema;
+    Analista -->|Analizar efectividad de canales| Sistema;
+    Sistema -->|Sincronizar la cartera con la API| FuenteExterna;
+\end{lstlisting}
+
+\subsubsection{Listado de los casos de uso principales}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|L{2.7cm}|L{3cm}|L{2.7cm}|L{5.8cm}|}
+\hline
+\textbf{Identificador} & \textbf{Nombre} & \textbf{Actor} & \textbf{Descripción breve} \\ \hline
+CU-1 & Gestionar tipos de deuda & Administrador & Permitir configurar los tipos de deuda o tributo gestionados por el sistema. \\ \hline
+CU-2 & Configurar rangos de mora & Administrador & Definir los niveles de mora y los días correspondientes a cada nivel. \\ \hline
+CU-3 & Configurar acciones y canales & Administrador & Determinar qué acciones de contacto pueden utilizarse según el nivel de mora. \\ \hline
+CU-4 & Gestionar usuarios y permisos & Administrador & Administrar los usuarios del sistema y los permisos asociados a sus roles. \\ \hline
+CU-5 & Gestionar casos de contacto & Notificador & Gestionar el contacto con los contribuyentes según la información disponible. \\ \hline
+CU-6 & Registrar acción de notificación & Notificador & Registrar una acción realizada sobre un contribuyente. \\ \hline
+CU-7 & Analizar efectividad de canales & Analista & Analizar qué canales de comunicación tienen mayor efectividad en la recuperación de deuda. \\ \hline
+CU-8 & Sincronizar la cartera con la API & Sistema & Obtener desde la API institucional la información de contribuyentes, padrones, facturas y deudas. \\ \hline
+\end{tabular}
+\caption{Casos de uso principales}
+\end{table}
+
+\subsubsection{Especificación formal de casos de uso de mayor impacto arquitectónico}
+
+\begin{longtable}{|L{3.2cm}|L{11.8cm}|}
+\hline
+\textbf{Nombre} & CU-1 \\ \hline
+\textbf{Actor} & Administrador \\ \hline
+\textbf{Descripción} & Permitir configurar los tipos de deuda o tributo gestionados por el sistema. \\ \hline
+\textbf{Precondiciones} & El usuario debe estar autenticado y tener permisos de administrador. \\ \hline
+\textbf{Flujo normal} & 1. El administrador ingresa a Configuración → Tipos de deuda o tributo. 2. El sistema muestra los tipos de deuda configurados. 3. El administrador selecciona un tipo de deuda. 4. El sistema muestra la configuración correspondiente. 5. El administrador modifica los datos necesarios. 6. El administrador presiona Guardar cambios. 7. El sistema valida la información. 8. El sistema guarda la configuración. 9. El sistema confirma que los cambios fueron guardados. \\ \hline
+\textbf{Flujo alternativo} & 7a. Si existen datos inválidos, el sistema informa el error y no guarda los cambios. 7b. Si el administrador selecciona Descartar, se cancelan las modificaciones. \\ \hline
+\textbf{Postcondiciones} & El tipo de deuda queda actualizado con la nueva configuración. \\ \hline
+\noalign{\vskip 10pt}
+\hline
+\textbf{Nombre} & CU-2 \\ \hline
+\textbf{Actor} & Administrador \\ \hline
+\textbf{Descripción} & Definir los niveles de mora y los días correspondientes a cada nivel. \\ \hline
+\textbf{Precondiciones} & El usuario debe tener permisos de administrador. Debe existir un tipo de deuda seleccionado. \\ \hline
+\textbf{Flujo normal} & 1. El administrador accede a la sección Rangos de mora. 2. El sistema muestra los rangos existentes. 3. El administrador selecciona Agregar rango, si necesita crear uno nuevo. 4. El administrador define: Nivel. Día desde. Día hasta. Observación. 5. El administrador configura las acciones y canales habilitados para cada nivel. 6. El administrador presiona Guardar cambios. 7. El sistema valida que los rangos sean coherentes. 8. El sistema guarda la configuración. \\ \hline
+\textbf{Flujo alternativo} & 7a. Los rangos se superponen → el sistema informa el error. 7b. El rango no tiene límites válidos → el sistema solicita corregirlos. 7c. El último rango puede quedar abierto cuando corresponda. \\ \hline
+\textbf{Postcondiciones} & Los niveles de mora quedan configurados. \\ \hline
+\noalign{\vskip 10pt}
+\hline
+\textbf{Nombre} & CU-3 \\ \hline
+\textbf{Actor} & Administrador \\ \hline
+\textbf{Descripción} & Determinar qué acciones de contacto pueden utilizarse según el nivel de mora. \\ \hline
+\textbf{Precondiciones} & Deben existir niveles de mora configurados. El usuario debe ser administrador. \\ \hline
+\textbf{Flujo normal} & 1. El administrador accede a Acciones y canales habilitados por nivel. 2. El sistema muestra los niveles de mora. 3. El sistema muestra las acciones disponibles: SMS, Correo electrónico, WhatsApp, Carta, Llamada telefónica. 4. El administrador habilita o deshabilita acciones para cada nivel. 5. El administrador guarda los cambios. 6. El sistema valida la configuración. 7. El sistema almacena los cambios. \\ \hline
+\textbf{Flujo alternativo} & \\ \hline
+\textbf{Postcondiciones} & Las acciones permitidas para cada nivel de mora quedan configuradas. \\ \hline
+\noalign{\vskip 10pt}
+\hline
+\textbf{Nombre} & CU-5 \\ \hline
+\textbf{Actor} & Notificador \\ \hline
+\textbf{Descripción} & Gestionar el contacto con los contribuyentes según la información disponible. \\ \hline
+\textbf{Precondiciones} & El notificador debe tener acceso a la cartera. \\ \hline
+\textbf{Flujo normal} & 1. El notificador selecciona un padrón de su cartera. 2. El sistema consulta los datos de contacto disponibles. 3. El sistema identifica y muestra los canales habilitados. 4. El notificador selecciona el canal correspondiente. 5. El notificador realiza o registra la acción de contacto correspondiente. 6. El sistema guarda la acción en la bitácora, asociada al padrón seleccionado. \\ \hline
+\textbf{Flujo alternativo} & 2a. No existe teléfono ni correo: El sistema deshabilita los canales digitales y ofrece utilizar una carta o registrar una gestión manual. El flujo continúa en el paso 4 para seleccionar la opción correspondiente. 2a.1. Agregar contacto (opcional): Antes de continuar con la selección del canal, el notificador puede seleccionar “Agregar contacto” e ingresar los datos. El sistema guarda el nuevo contacto y el flujo retoma el paso 3 para identificar nuevamente los canales habilitados. \\ \hline
+\textbf{Postcondiciones} & La acción queda registrada en la bitácora y asociada al padrón seleccionado, independientemente de que se haya logrado contactar al contribuyente. Si se agregó un contacto, sus datos quedan guardados. \\ \hline
+\noalign{\vskip 10pt}
+\hline
+\textbf{Nombre} & CU-8 \\ \hline
+\textbf{Actor} & Sistema \\ \hline
+\textbf{Descripción} & Obtener desde la API institucional la información de contribuyentes, padrones, facturas y deudas. \\ \hline
+\textbf{Precondiciones} & La aplicación debe contar con credenciales válidas para la API institucional. Debe existir una configuración de sincronización vigente. \\ \hline
+\textbf{Flujo normal} & 1. El sistema inicia la sincronización según la frecuencia configurada. 2. El sistema se autentica contra la API institucional. 3. El sistema consulta los datos de cartera. 4. El sistema registra la fuente, la fecha y la hora de la consulta. 5. El sistema compara los datos recibidos con la información almacenada. 6. El sistema da de alta los registros nuevos y actualiza los modificados. 7. El sistema conserva la procedencia de cada dato recibido. 8. El sistema registra el resultado de la sincronización. \\ \hline
+\textbf{Flujo alternativo} & \\ \hline
+\textbf{Postcondiciones} & La cartera se actualiza con la información más reciente de la API institucional. \\ \hline
+\end{longtable}
+
+\subsubsection{Casos de uso sin especificación formal}
+
+Los casos de uso CU-4, CU-6, CU-7 no fueron especificados formalmente debido a su menor impacto arquitectónico en comparación con los casos de uso seleccionados.
+
+\subsection{Requerimientos no funcionales}
+
+\subsubsection{Rendimiento}
+
+\begin{itemize}
+    \item \textbf{RNF-01:} El sistema debe responder en menos de 2 segundos para la mayoría de las consultas de usuarios con permisos de solo lectura.
+    \item \textbf{RNF-02:} La sincronización con la API institucional debe completarse en menos de 5 minutos.
+\end{itemize}
+
+\subsubsection{Seguridad}
+
+\begin{itemize}
+    \item \textbf{RNF-03:} El sistema debe implementar autenticación de dos factores para los roles de Administrador y Notificador.
+    \item \textbf{RNF-04:} Todas las transacciones deben ser auditadas y almacenadas de manera segura.
+\end{itemize}
+
+\subsubsection{Usabilidad}
+
+\begin{itemize}
+    \item \textbf{RNF-05:} La interfaz de usuario debe ser intuitiva y fácil de usar para todos los actores.
+    \item \textbf{RNF-06:} El sistema debe proporcionar mensajes de error claros y útiles.
+\end{itemize}
+
+\subsubsection{Mantenibilidad}
+
+\begin{itemize}
+    \item \textbf{RNF-07:} El código fuente debe seguir las mejores prácticas de programación y estar bien documentado.
+    \item \textbf{RNF-08:} El sistema debe permitir actualizaciones sin tiempo de inactividad.
+\end{itemize}
+
+\subsubsection{Disponibilidad}
+
+\begin{itemize}
+    \item \textbf{RNF-09:} El sistema debe estar disponible al menos el 99.9\% del tiempo.
+\end{itemize}
+
+\subsubsection{Trazabilidad}
+
+\begin{itemize}
+    \item \textbf{RNF-10:} Todas las acciones realizadas en el sistema deben ser trazables y auditable.
+\end{itemize}
+
+\subsubsection{Integración}
+
+\begin{itemize}
+    \item \textbf{RNF-11:} El sistema debe integrarse sin problemas con la API institucional y otras aplicaciones necesarias.
+\end{itemize}
+
+\subsubsection{Cumplimiento normativo}
+
+\begin{itemize}
+    \item \textbf{RNF-12:} El sistema debe cumplir con las normativas locales de protección de datos personales.
+\end{itemize}
+
+\subsection{Supuestos y pendientes}
+
+\begin{itemize}
+    \item \textbf{Supuesto:} La frecuencia de sincronización con la API institucional es de 24 horas, basado en la información actual.
+    \item \textbf{Pendiente:} Definir la frecuencia exacta de sincronización y la estrategia de manejo de errores durante la sincronización.
+    \item \textbf{Pendiente:} Especificar los criterios para identificar contribuyentes duplicados.
+    \item \textbf{Pendiente:} Determinar la prioridad entre fuentes de datos y la conservación de versiones anteriores.
+    \item \textbf{Pendiente:} Definir la forma de marcar datos incorrectos o desactualizados, además de la baja lógica.
+    \item \textbf{Pendiente:} Especificar los filtros adicionales y sus combinaciones para la consulta de deudas.
+\end{itemize}
+
+
+% ---------- alcance ----------
+
+% Generado por llm/generar_docs.py el 2026-09-24
+% Modelo: phi4:14b (num_ctx=16384)
+% Fuentes utilizadas:
+%   - G5 - Informe Final.pdf :: 1.1 Contexto del Proyecto
+%   - G5 - Informe Final.pdf :: 1.2 Problema Identificado
+%   - G5 - Informe Final.pdf :: 1.3 Estado Actual vs. Estado Deseado
+%   - G5 - Informe Final.pdf :: 1.4 Solución Propuesta
+%   - G5 - Informe Final.pdf :: 1.5 Justificación del Proyecto
+%   - G5 - Informe Final.pdf :: 1.6 Impacto Esperado
+%   - G5 - Informe Final.pdf :: 2.1 Objetivo General
+%   - G5 - Informe Final.pdf :: 2.2 Objetivos Específicos
+%   - G5 - Informe Final.pdf :: 2.3 Resultados Esperados
+%   - G5_-_Anexos.pdf :: Anexo 3 MITIGACIÓN DE RIESGOS
+%   - fuentes/politica-gestion-morosidad-2026-09-10.md :: (documento completo)
+%   - preguntas-proxima-reunion.md :: (documento completo)
+%   - relevamiento-inicial.md :: (documento completo)
+
+\section{Alcance}
+
+\subsection{Objetivo del sistema}
+El objetivo general del sistema es desarrollar e implementar un Sistema de Gestión de Morosidad (SGM) integral que centralice y automatice los procesos de gestión de deudas, contribuyentes y contactos, mediante una plataforma web con capacidades de análisis y segmentación avanzadas para la Intendencia de San José.
+
+Los objetivos específicos incluyen:
+\begin{itemize}
+    \item Diseñar e implementar una plataforma web centralizada que unifique todos los procesos de gestión de morosidad en una interfaz accesible para los diferentes roles de usuario (Administrador, Operador, Consulta).
+    \item Desarrollar un módulo de análisis y segmentación que permita la visualización, edición y análisis de deudas, contribuyentes y contactos, integrando capacidades de filtros avanzados.
+    \item Implementar un sistema de gestión de contactos con control de validez, alertas automáticas y trazabilidad completa de datos, incluyendo integración con datos de aplicaciones externas.
+    \item Crear un módulo de acciones de cobranza que facilite el registro, seguimiento y resolución de gestiones, con capacidad de asociar intervenciones y generar historiales completos por deuda.
+    \item Desarrollar capacidades de analítica predictiva mediante machine learning para la detección de patrones de morosidad y generación de alertas inteligentes que apoyen el proceso de cobranza.
+    \item Garantizar la integración con sistemas externos como API institucionales para la obtención de datos de deudas y contactos.
+\end{itemize}
+
+\subsection{Alcance funcional incluido}
+El alcance funcional incluido del sistema se agrupa por módulo o capacidad, referenciando los casos de uso cuando corresponda:
+
+\subsubsection{Módulo de Gestión de Deudas}
+\begin{itemize}
+    \item Importación y sincronización de datos de deudas desde una API institucional.
+    \item Clasificación de deudas según `PADTIPO` y tributo.
+    \item Segmentación de deudas por antigüedad y aplicación de rangos comunes para todas las clases de deudor.
+    \item Registro y seguimiento de acciones de cobranza realizadas sobre las deudas.
+\end{itemize}
+
+\subsubsection{Módulo de Gestión de Contactos}
+\begin{itemize}
+    \item Gestión de contactos (telefonos y correos electrónicos) asociados a contribuyentes.
+    \item Selección de un contacto principal y modificación de contactos.
+    \item Baja lógica de contactos y registro de su procedencia.
+\end{itemize}
+
+\subsubsection{Módulo de Acciones de Cobranza}
+\begin{itemize}
+    \item Registro de acciones de cobranza desde el panel de configuración.
+    \item Notificaciones automáticas por WhatsApp para mora temprana.
+    \item Promoción de pagos en línea y débito automático.
+\end{itemize}
+
+\subsection{Fuera de alcance}
+El alcance de esta fase no incluye:
+\begin{itemize}
+    \item Notificación previa al vencimiento de facturas.
+    \item Integración con aplicaciones externas para la obtención de contactos, pendiente de definición del mecanismo concreto.
+    \item Implementación de reportes Excel, programada para una etapa posterior.
+    \item Gestión de deudas no relacionadas con patente urbana y rural, que representan aproximadamente el 5\% del total.
+\end{itemize}
+
+\subsection{Supuestos y restricciones}
+Las restricciones de plazo y disponibilidad de información incluyen:
+\begin{itemize}
+    \item La definición de requerimientos depende de entregas pendientes del cliente, como la documentación y contrato de la API.
+    \item La demora en la definición de estos elementos compromete el alcance del proyecto.
+\end{itemize}
+
+\subsection{Riesgos del alcance}
+\begin{longtable}{|L{2.6cm}|L{3.2cm}|L{2.7cm}|L{1.8cm}|L{3.4cm}|}
+    \hline
+    \textbf{Identificador} & \textbf{Descripción} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Acción de mitigación} \\
+    \hline
+    R01 & Complejidad en la integración de la API institucional & Media & Alta & Desarrollo de un prototipo rápido (PoC) para validar la integración y el rendimiento del sistema. \\
+    \hline
+    R02 & Problemas en la sincronización de datos & Media & Media & Implementación de un robusto manejo de errores y estrategias de sincronización incremental. \\
+    \hline
+    R03 & Falta de experiencia en tecnologías específicas del stack & Baja & Alta & Capacitación del equipo en las tecnologías necesarias y contratación de consultores si es necesario. \\
+    \hline
+\end{longtable}
+
+\subsection{Validación con el cliente}
+El estado de validación de cada punto del alcance y la evidencia disponible se detalla a continuación:
+
+\begin{itemize}
+    \item La plataforma web centralizada y el módulo de análisis y segmentación han sido validados por el cliente en la reunión del 04/09/2026.
+    \item La integración con la API institucional y el módulo de gestión de contactos están pendientes de validación.
+    \item No hay evidencia registrada de que el cliente haya validado el módulo de acciones de cobranza.
+\end{itemize}
+
+\subsection{Supuestos y pendientes}
+\begin{itemize}
+    \item \textbf{Supuesto:} La clasificación de deudas según `PADTIPO` y tributo es correcta y completa. Debe validarse con el cliente.
+    \item \textbf{Pendiente:} Definir el formato y alcance de unicidad del código de contribuyente y del CM.
+    \item \textbf{Pendiente:} Documentación y contrato de la API, autenticación y ambientes disponibles.
+    \item \textbf{Pendiente:} Estrategia de sincronización y manejo de conflictos entre datos remotos y cambios realizados en la aplicación.
+    \item \textbf{Pendiente:} Definir qué dato prevalece cuando distintas fuentes entregan valores diferentes.
+\end{itemize}
+
+
+% ---------- arquitectura ----------
+
+% Generado por llm/generar_docs.py el 2026-09-24
+% Modelo: phi4:14b (num_ctx=16384)
+% Fuentes utilizadas:
+%   - G5 - Informe Final.pdf :: 4.3 Diseño del Sistema
+%   - G5 - Informe Final.pdf :: 5.1 Stack Tecnológico
+%   - G5 - Informe Final.pdf :: 5.2 Justificación de Selección Tecnológica
+%   - G5_-_Anexos.pdf :: Anexo 1 Diagramas del Sistema
+%   - modelado/api-institucional.md :: (documento completo)
+%   - relevamiento-inicial.md :: (documento completo)
+
+\section{Arquitectura}
+
+\subsection{Arquitectura general}
+
+La arquitectura del sistema se presenta como una estructura desacoplada basada en servicios, diseñada para facilitar la evolución independiente de sus componentes y asegurar la escalabilidad y mantenibilidad a largo plazo. La arquitectura general se compone de una capa de presentación, una capa de aplicación y una capa de datos, cada una con responsabilidades bien definidas. La capa de presentación se encarga de la interfaz de usuario, la capa de aplicación maneja la lógica de negocio, y la capa de datos gestiona el almacenamiento y recuperación de información. Esta separación de responsabilidades permite una mayor flexibilidad en el desarrollo y mantenimiento del sistema.
+
+\begin{lstlisting}[style=diagrama,caption={Arquitectura general del sistema}]
+graph TD;
+    Presentacion[Capa de Presentación] --> Aplicacion[Capa de Aplicación];
+    Aplicacion --> Datos[Capa de Datos];
+    Aplicacion --> Analitica[Servicio de Analítica];
+    Analitica --> Datos;
+\end{lstlisting}
+
+\subsection{Componentes del sistema}
+
+\subsubsection{Capa de Presentación}
+\textbf{Responsabilidad:} Proporcionar la interfaz de usuario a través de una aplicación web.
+\textbf{Tecnología propuesta:} Se sugiere utilizar un framework moderno como React o Angular para el desarrollo de la interfaz.
+\textbf{Interfaces que expone:} RESTful APIs para comunicarse con la capa de aplicación.
+\textbf{Dependencias:} Depende de la capa de aplicación para obtener datos y realizar acciones.
+
+\subsubsection{Capa de Aplicación}
+\textbf{Responsabilidad:} Implementar la lógica de negocio del sistema.
+\textbf{Tecnología propuesta:} Se recomienda utilizar Node.js con Express o Spring Boot para el desarrollo de la capa de aplicación.
+\textbf{Interfaces que expone:} RESTful APIs para la capa de presentación y servicios internos.
+\textbf{Dependencias:} Depende de la capa de datos para el almacenamiento y recuperación de información y del servicio de analítica para procesos avanzados.
+
+\subsubsection{Capa de Datos}
+\textbf{Responsabilidad:} Gestionar el almacenamiento y recuperación de datos del sistema.
+\textbf{Tecnología propuesta:} Se sugiere utilizar PostgreSQL como sistema de gestión de bases de datos.
+\textbf{Interfaces que expone:} APIs para la capa de aplicación.
+\textbf{Dependencias:} Ninguna.
+
+\subsubsection{Servicio de Analítica}
+\textbf{Responsabilidad:} Proveer capacidades de análisis y procesamiento de datos avanzados.
+\textbf{Tecnología propuesta:} Se recomienda utilizar Python con bibliotecas como Pandas y Scikit-learn para el desarrollo del servicio de analítica.
+\textbf{Interfaces que expone:} APIs para la capa de aplicación.
+\textbf{Dependencias:} Depende de la capa de datos para el acceso a los datos necesarios para el análisis.
+
+\subsection{Comunicación e interconexiones}
+
+\begin{table}[h]
+\centering
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|L{2.55cm}|L{2.5cm}|L{2.4cm}|L{1.8cm}|L{2.75cm}|L{2.1cm}|}
+\hline
+\textbf{Origen} & \textbf{Destino} & \textbf{Protocolo} & \textbf{Formato de datos} & \textbf{Autenticación} & \textbf{Frecuencia} \\ \hline
+Capa de Presentación & Capa de Aplicación & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
+Capa de Aplicación & Capa de Datos & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
+Capa de Aplicación & Servicio de Analítica & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
+\end{tabular}
+\endgroup
+\caption{Comunicación e interconexiones entre componentes del sistema}
+\end{table}
+
+\subsection{Consideraciones de diseño y escalabilidad}
+
+La arquitectura del sistema está diseñada para ser escalable y flexible, permitiendo la adición de nuevos servicios y la expansión de la capacidad existente sin afectar el funcionamiento del sistema. La separación de la lógica de negocio y la interfaz de usuario facilita la escalabilidad horizontal de la capa de aplicación. Además, el uso de servicios desacoplados permite la escalabilidad independiente de cada componente, optimizando el uso de recursos y mejorando la respuesta del sistema ante cargas variables.
+
+\subsection{Arquitectura de despliegue}
+
+El sistema está diseñado para ser desplegado en un entorno de contenedores, utilizando tecnologías como Docker y Kubernetes para gestionar los servicios y asegurar su disponibilidad y escalabilidad. La arquitectura de despliegue se organiza en múltiples ambientes, incluyendo desarrollo, pruebas y producción, cada uno con su propia configuración y recursos.
+
+\begin{lstlisting}[style=diagrama,caption={Arquitectura de despliegue del sistema}]
+graph TD;
+    Desarrollo[Desarrollo] --> Pruebas[Pruebas];
+    Pruebas --> Produccion[Producción];
+    Produccion --> Contenedores[Contenedores Docker];
+    Contenedores --> Kubernetes[Kubernetes];
+\end{lstlisting}
+
+\subsection{Tecnologías de la Fase II}
+
+Para la Fase II, se propone un stack tecnológico que incluye React o Angular para la capa de presentación, Node.js o Spring Boot para la capa de aplicación, PostgreSQL para la capa de datos y Python para el servicio de analítica. Estas tecnologías fueron seleccionadas por su capacidad para satisfacer las necesidades del sistema, como la escalabilidad, la facilidad de mantenimiento y la integración con servicios externos. La justificación de cada elección se basa en su madurez, comunidad de soporte y compatibilidad con los requisitos del sistema.
+
+\subsection{Supuestos y pendientes}
+
+\begin{itemize}
+  \item **Supuesto:** La integración con servicios externos se realizará utilizando APIs RESTful, lo cual debe ser validado con el cliente.
+  \item **Pendiente:** La frecuencia exacta de las comunicaciones entre componentes y la definición de los endpoints de las APIs externas aún no han sido proporcionados por el cliente.
+  \item **Supuesto:** La escalabilidad del sistema se manejará principalmente a través de la escalabilidad horizontal de los servicios, lo cual debe ser confirmado con el cliente.
+  \item **Pendiente:** La definición de los ambientes de despliegue y su configuración específica aún no ha sido finalizada.
+\end{itemize}
+
+
+% ---------- prototipos ----------
+
+% Generado por llm/generar_docs.py el 2026-09-24
+% Modelo: phi4:14b (num_ctx=16384)
+% Fuentes utilizadas:
+%   - G5_-_Anexos.pdf :: Anexo 5 Manuales de Usuario y
+%   - G1 - Anexos.pdf :: Anexo 4 Casos de Uso
+%   - preguntas-proxima-reunion.md :: (documento completo)
+%   - relevamiento-inicial.md :: (documento completo)
+%   - reuniones/2026-09-04.md :: (documento completo)
+
+\section{Validación de Prototipos de Interfaz}
+
+\subsection{Objetivo de la validación}
+El objetivo de la validación de los prototipos de interfaz es asegurar que las interfaces propuestas cumplan con los requisitos del cliente y proporcionen una experiencia de usuario adecuada antes de proceder con el desarrollo completo. La validación se realiza antes de la construcción para identificar y corregir posibles problemas de usabilidad, funcionalidad y alineación con los requisitos del cliente, evitando así costosos cambios en etapas posteriores del proyecto.
+
+\subsection{Alcance de los prototipos}
+Los prototipos de interfaz abarcan las pantallas y flujos derivados de los casos de uso especificados en el proyecto. Estos prototipos se desarrollan con un nivel de fidelidad medio, lo suficientemente detallado para evaluar la usabilidad y la funcionalidad, pero no tan completo como para representar el diseño final. Los prototipos incluyen las pantallas principales y los flujos de navegación entre ellas, asegurando que cubran todas las funcionalidades críticas identificadas en los casos de uso.
+
+\subsection{Método de validación}
+La validación de los prototipos se presenta al cliente a través de sesiones de revisión en las que participan tanto el equipo de desarrollo como representantes del cliente. Durante estas sesiones, se solicita al cliente que evalúe los prototipos en términos de usabilidad, funcionalidad y alineación con los requisitos. Se recopilan comentarios y sugerencias, que se registran detalladamente para su posterior análisis y ajuste. Las devoluciones se documentan en un formato estructurado que incluye observaciones específicas y recomendaciones de mejora.
+
+\subsection{Registro de validaciones}
+\begin{longtable}{|p{3cm}|p{3cm}|p{3cm}|p{3cm}|p{3cm}|}
+\hline
+\textbf{Prototipo} & \textbf{Fecha} & \textbf{Participantes} & \textbf{Resultado} & \textbf{Ajustes acordados} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Prototipo} & \textbf{Fecha} & \textbf{Participantes} & \textbf{Resultado} & \textbf{Ajustes acordados} \\
+\hline
+\endhead
+\hline
+\multicolumn{5}{|r|}{Continúa en la siguiente página} \\
+\hline
+\endfoot
+\hline
+\endlastfoot
+% No se registran validaciones en el contenido del proyecto.
+\end{longtable}
+Actualmente, no se han realizado validaciones de prototipos. Este proceso está pendiente y será abordado en una etapa posterior del proyecto.
+
+\subsection{Criterios de aceptación de una pantalla}
+Una pantalla es considerada aceptada cuando cumple con los siguientes criterios: alineación con los requisitos del cliente, facilidad de uso demostrada por los usuarios durante las pruebas, coherencia con el diseño general del sistema, y ausencia de errores críticos que afecten la funcionalidad. Además, debe recibir la aprobación explícita del cliente tras la presentación y revisión de los prototipos.
+
+\subsection{Supuestos y pendientes}
+\textbf{Pendiente:} La validación de los prototipos de interfaz aún no se ha realizado. Se debe programar una sesión de revisión con el cliente para presentar los prototipos y obtener su retroalimentación.  
+\textbf{Supuesto:} Se asume que los prototipos desarrollados son representativos de las funcionalidades finales y que el cliente estará disponible para participar en la validación.
+
+
+% ---------- seguridad ----------
+
+% Generado por llm/generar_docs.py el 2026-09-24
+% Modelo: phi4:14b (num_ctx=16384)
+% Fuentes utilizadas:
+%   - G5_-_Anexos.pdf :: Anexo 3 MITIGACIÓN DE RIESGOS
+%   - G5 - Informe Final.pdf :: 4.3 Diseño del Sistema
+%   - seguridad/matriz-riesgos.md :: (documento completo)
+%   - seguridad/modelo-amenazas.md :: (documento completo)
+%   - seguridad/plan-ssdlc.md :: (documento completo)
+
+\section{Requerimientos de Seguridad}
+
+\subsection{Enfoque de seguridad}
+El enfoque de seguridad se guía por principios de protección de datos, autenticación, autorización, trazabilidad y auditoría. Estos principios se aplican a lo largo de todo el ciclo de vida del sistema, desde el diseño inicial hasta el despliegue y mantenimiento continuo.
+
+\subsection{Activos a proteger y actores}
+Los activos a proteger incluyen la información personal y financiera de los contribuyentes, así como los datos de contacto. Los componentes del sistema que interactúan con estos datos son el backend, la base de datos, y los servicios de integración con la API institucional. Los actores que interactúan con el sistema son los funcionarios, administradores, notificadores, analistas, aprobadores, y los sistemas externos como el Clearing de Informes y el área jurídica.
+
+\subsection{Modelo de amenazas}
+El modelo de amenazas identifica los límites de confianza y las amenazas potenciales organizadas por categoría. Los límites de confianza incluyen la interfaz del navegador, las integraciones institucionales, el almacenamiento de datos, y los canales externos. Las amenazas identificadas abarcan suplantación, elevación de privilegios, manipulación, repudio, denegación de servicio, y divulgación.
+
+\begin{lstlisting}[style=diagrama,caption={Diagrama de límites de confianza}]
+flowchart LR
+    U[Funcionario] -->|HTTPS| W[Aplicación web]
+    A[Administrador] -->|HTTPS| W
+    W --> B[Backend]
+    B --> D[(Base de datos)]
+    B --> L[(Auditoría y logs)]
+    B -->|API autenticada| I[API institucional]
+    B -->|Integración pendiente| C[Fuentes de contactos]
+    B -->|Recordatorios| WA[WhatsApp institucional]
+    B -.->|Otros envíos| S[Gateway SMS y otros canales]
+    B -.->|Reporte autorizado| CL[Clearing de Informes]
+    B -.->|Derivación autorizada| J[Área o sistema jurídico]
+    B -.->|Enlace o integración| P[Medios de pago]
+\end{lstlisting}
+
+\subsection{Requerimientos de seguridad}
+A continuación se presentan los requerimientos de seguridad, cada uno con su identificador explícito.
+
+\begin{longtable}{p{3cm}p{12cm}}
+\textbf{RSEG-01:} & Autenticación segura de usuarios mediante MFA (Multi-Factor Authentication) para acceso a funciones críticas. \\
+\textbf{RSEG-02:} & Autorización basada en roles y permisos para asegurar que los usuarios solo accedan a los recursos permitidos. \\
+\textbf{RSEG-03:} & Protección de datos mediante cifrado de datos en tránsito y en reposo. \\
+\textbf{RSEG-04:} & Trazabilidad de todas las acciones realizadas en el sistema mediante registros detallados. \\
+\textbf{RSEG-05:} & Auditoría periódica de accesos y modificaciones para detectar actividades no autorizadas. \\
+\textbf{RSEG-06:} & Integraciones seguras con servicios externos mediante autenticación y validación de datos. \\
+\textbf{RSEG-07:} & Despliegue seguro de la aplicación utilizando contenedores y configuraciones cifradas. \\
+\end{longtable}
+
+\subsection{Matriz de riesgos}
+La matriz de riesgos presenta una evaluación de los riesgos identificados, su probabilidad, impacto, nivel resultante y el tratamiento propuesto.
+
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{2.7cm}|L{3cm}|L{2.7cm}|L{1.7cm}|L{1.1cm}|L{2.9cm}|}
+\caption{Matriz de riesgos} \\
+\hline
+\textbf{Identificador} & \textbf{Riesgo} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Nivel} & \textbf{Tratamiento} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Identificador} & \textbf{Riesgo} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Nivel} & \textbf{Tratamiento} \\
+\hline
+\endhead
+R-01 & Acceso no autorizado de datos personales & 3 & 5 & Alto & Implementar MFA y TLS \\
+\hline
+R-02 & Acceso a recursos fuera de rol & 3 & 5 & Alto & Matriz de permisos y autorización server-side \\
+\hline
+R-03 & Privilegios excesivos & 3 & 4 & Alto & Separación de funciones y auditoría de cambios \\
+\hline
+R-04 & Corrupción de sincronización & 4 & 4 & Alto & Validación de esquema y transacciones \\
+\hline
+R-05 & Actualización incorrecta de deuda & 3 & 5 & Alto & Definir secuencia y estados, pruebas de reversión \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsection{Seguridad en el ciclo de desarrollo}
+Durante el ciclo de desarrollo, se implementarán actividades de seguridad como la revisión de código estático (SAST) y dinámico (DAST), gestión de secretos, y pruebas de penetración. Las herramientas previstas incluyen gestores de secretos, escáneres de vulnerabilidades, y plataformas de integración continua que soporten controles de seguridad. El sistema se considerará terminado desde la perspectiva de seguridad cuando todos los controles identificados en el plan SSDLC estén implementados y verificados.
+
+\subsection{Supuestos y pendientes}
+\begin{itemize}
+  \item Supuesto: La autenticación institucional será validada con el cliente.
+  \item Pendiente: Falta de información sobre el mecanismo de autenticación específico.
+  \item Supuesto: La arquitectura de despliegue será revisada y validada con el cliente.
+  \item Pendiente: Detalles sobre la plataforma de despliegue aún no proporcionados.
+\end{itemize}
+
+
+\end{document}

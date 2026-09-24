@@ -1,0 +1,1052 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "UTEC GeoPagos API",
+        "version": "1.1.0",
+        "description": "Documentación para estudiantes del proyecto UTEC. Esta API permite consultar contactos, últimos cobros y deuda vencida mediante solicitudes GET.\n\nPara comenzar, presioná Authorize e ingresá las credenciales HTTP Basic que te entregaron. Después abrí una consulta, elegí Try it out, completá los parámetros y presioná Execute.\n\nCada respuesta incluye data (registros), meta.total (cantidad total) y meta.parameters (parámetros utilizados). Las fechas usan el formato AAAA-MM-DD. Los ejemplos contienen datos ficticios."
+    },
+    "tags": [
+        {
+            "name": "Consultas GeoPagos",
+            "description": "Pueden abrir las consultas para ver sus parámetros, explicación y ejemplo."
+        },
+        {
+            "name": "Consultas GeoPat",
+            "description": " "
+        }
+    ],
+    "security": [
+        {
+            "basicAuth": []
+        }
+    ],
+    "paths": {
+        "/api/v1/utec/contribuyentes-geopagos": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPagos"
+                ],
+                "summary": "Consultar los padrones activos y sus contribuyentes",
+                "description": "**¿Qué devuelve?** Padrones activos que tienen un contribuyente registrado en Personas, con su número y tipo de padrón, localidad, nombre, teléfonos y correos. Si tienen registros en GeoPagos, también devuelve los datos del último. Si no tienen, aparecen igual, con los campos de GeoPagos en null. No es necesario que tengan facturas.\n\n**¿Qué parámetros solicita?** Ninguno: esta consulta no recibe fechas ni otros parámetros. Solo necesita autenticación.\n\n**¿Qué es el campo CM?:** CM es el identificador interno del padrón, básicamente la ID del registro dentro de la Base de datos.",
+                "operationId": "obtenerContribuyentesGeopagos",
+                "responses": {
+                    "200": {
+                        "description": "Datos de contacto encontrados. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": "4567",
+                                            "TIPO_PADRON": "COM",
+                                            "LOCALIDAD": "Localidad de ejemplo",
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "NOMBRE_PERSONAS": "Persona de ejemplo",
+                                            "TELEFONO_PERSONAS": null,
+                                            "EMAIL_PERSONAS": "persona@example.test",
+                                            "NOMBRE_GEOPAGOS": "Persona de ejemplo",
+                                            "TELEFONO_GEOPAGOS": null,
+                                            "EMAIL_GEOPAGOS": "persona@example.test",
+                                            "FECHA_ULTIMO_GEOPAGO": "2026-09-02 14:30:00"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": []
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/ContribuyenteGeopagos"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/DatabaseUnavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/utec/facturas/canceladas": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPagos"
+                ],
+                "summary": "Ver el último cobro de cada padrón entre dos fechas",
+                "description": "**¿Qué devuelve?** El último cobro de cada padrón dentro del período que se le pase en los parámetros, con su número, fecha, importe y datos del titular.\n\n**¿Qué parámetros solicita?** Una fecha de inicio (el parámetro fecha_desde) y una fecha límite (el parámetro fecha_hasta). La fecha inicial se incluye; la final no se incluye. Para incluir todo septiembre, por ejemplo, usarían 2026-09-01 y 2026-10-01.",
+                "operationId": "obtenerFacturasCanceladas",
+                "parameters": [
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "required": true,
+                        "description": "Primer día desde el cual comenzar la búsqueda. Formato AAAA-MM-DD.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-09-02"
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "required": true,
+                        "description": "Día límite dónde termina la búsqueda. Debe ser posterior a fecha_desde, y este día no se incluye en los resultados, la búsqueda se detiene justo antes.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-09-03"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Últimos cobros encontrados en el período. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": "4567",
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "LOCALIDAD": "Localidad de ejemplo",
+                                            "PERSONA": "Persona de ejemplo",
+                                            "DOCUMENTO": "Documento de ejemplo",
+                                            "NUMERO_COBRO": 9876,
+                                            "FECHA_COBRO": "2026-09-02 14:30:00",
+                                            "IMPORTE_TOTAL": "1250.50"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": {
+                                            "fecha_desde": "2026-09-02",
+                                            "fecha_hasta": "2026-09-03"
+                                        }
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/FacturaCancelada"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/DatabaseUnavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/utec/facturas/pendientes": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPagos"
+                ],
+                "summary": "Consultar deuda pendiente vencida antes de hoy",
+                "description": "**¿Qué devuelve?** El total de deuda vencida por padrón, los tributos y años involucrados, el primer y último vencimiento, los datos del titular y si tiene un convenio activo. El importe incluye la factura y sus líneas adicionales, además de la deuda vencida de convenios activos vinculados al padrón.\n\n**¿Qué parámetros solicita?** Ninguno. Incluye los vencimientos anteriores a hoy, sin incluir los de hoy, y la deuda de meses y años anteriores que siga pendiente. Solo necesita autenticación.",
+                "operationId": "obtenerFacturasPendientes",
+                "responses": {
+                    "200": {
+                        "description": "Deuda pendiente vencida antes de hoy. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": "4567",
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "PADTIPO": "COM",
+                                            "LOCALIDAD": "Localidad de ejemplo",
+                                            "PERSONA": "Persona de ejemplo",
+                                            "DOCUMENTO": "Documento de ejemplo",
+                                            "TELEFONO": null,
+                                            "EMAIL": "persona@example.test",
+                                            "DIRECCION": "Calle de ejemplo",
+                                            "NUMERO_PUERTA": "100",
+                                            "CONVENIO": "NO",
+                                            "TRIBUTOS_DEUDA": "1, 2",
+                                            "IMPORTE_DEUDA": "1550.00",
+                                            "DEUDA_DESDE": "2025-08-15",
+                                            "ULTIMO_VENCIMIENTO": "2026-08-15",
+                                            "ANIOS_DEUDA": "2025, 2026"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": []
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/FacturaPendiente"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/DatabaseUnavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/utec/geopat/contribuyentes": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPat"
+                ],
+                "summary": "Consultar los padrones activos y sus contribuyentes en GeoPat",
+                "description": "**¿Qué devuelve?** Padrones activos de GeoPat, con su número y tipo de padrón y los datos administrativos del contribuyente si están cargados. El nombre, teléfono, correo y localidad pueden venir en null, tampoco incluye transacciones de GeoPagos.\n\n**¿Qué parámetros solicita?** Ninguno. esta consulta no recibe fechas ni otros parámetros. Solo necesita autenticación..",
+                "operationId": "obtenerContribuyentesGeopat",
+                "responses": {
+                    "200": {
+                        "description": "Datos de contacto encontrados. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": 4567,
+                                            "TIPO_PADRON": "COM",
+                                            "LOCALIDAD": null,
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "NOMBRE_PERSONAS": null,
+                                            "TELEFONO_PERSONAS": null,
+                                            "EMAIL_PERSONAS": null
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": []
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/ContribuyenteGeopat"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "500": {
+                        "description": "No se pudo procesar la consulta solicitada.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "No se pudo completar la consulta a GeoPat. Informen el endpoint, los parámetros y el mensaje de error al responsable del proyecto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "No fue posible consultar la base de datos GeoPat."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/utec/geopat/facturas/canceladas": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPat"
+                ],
+                "summary": "Ver el último cobro de cada padrón de GeoPat entre dos fechas",
+                "description": "**¿Qué devuelve?** El último cobro de cada padrón de GeoPat dentro del período que se le pase en los parámetros, con su número, fecha, importe y datos del titular. El importe incluye todas las líneas del cobro.\n\n**¿Qué parámetros solicita?** Una fecha de inicio (el parámetro fecha_desde) y una fecha límite (el parámetro fecha_hasta). Los datos de la fecha inicial se incluyen en la respuesta, la final no se incluye. Para incluir todo septiembre, por ejemplo, usarían 2026-09-01 y 2026-10-01.",
+                "operationId": "obtenerFacturasCanceladasGeopat",
+                "parameters": [
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "required": true,
+                        "description": "Primer día desde el cual comenzar la búsqueda. Formato AAAA-MM-DD.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-03-22"
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "required": true,
+                        "description": "Día límite dónde termina la búsqueda. Debe ser posterior a fecha_desde, y este día no se incluye en los resultados, la búsqueda se detiene justo antes.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-03-29"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Últimos cobros encontrados en el período. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": 4567,
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "LOCALIDAD": null,
+                                            "PERSONA": null,
+                                            "DOCUMENTO": null,
+                                            "NUMERO_COBRO": "9876",
+                                            "FECHA_COBRO": "2026-03-28",
+                                            "IMPORTE_TOTAL": "1250.50"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": {
+                                            "fecha_desde": "2026-03-22",
+                                            "fecha_hasta": "2026-03-29"
+                                        }
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/FacturaCanceladaGeopat"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "500": {
+                        "description": "No se pudo procesar la consulta solicitada.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "No se pudo completar la consulta a GeoPat. Informen el endpoint, los parámetros y el mensaje de error al responsable del proyecto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "No fue posible consultar la base de datos GeoPat."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/utec/geopat/facturas/pendientes": {
+            "get": {
+                "tags": [
+                    "Consultas GeoPat"
+                ],
+                "summary": "Consultar deuda pendiente vencida antes de hoy en GeoPat",
+                "description": "**¿Qué devuelve?** El total de deuda vencida por padrón de GeoPat, los tributos y años involucrados, el primer y último vencimiento y si tiene un convenio activo. El importe incluye la factura y sus líneas adicionales, además de la deuda vencida de convenios activos vinculados al padrón. Si están cargados, incluye los datos del titular y su dirección; si faltan, esos campos vienen en null.\n\n**¿Qué parámetros solicita?** Ninguno. Toma la fecha actual e incluye los vencimientos anteriores a hoy, sin incluir los de hoy, y la deuda de meses y años anteriores que siga pendiente. Solo necesita autenticación.",
+                "operationId": "obtenerFacturasPendientesGeopat",
+                "responses": {
+                    "200": {
+                        "description": "Deuda pendiente vencida antes de hoy. Los valores del ejemplo son ficticios.",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "data": [
+                                        {
+                                            "CM": 123,
+                                            "NUMERO_PADRON": 4567,
+                                            "BLOCK": null,
+                                            "UNIDAD": null,
+                                            "PADTIPO": "COM",
+                                            "LOCALIDAD": null,
+                                            "PERSONA": null,
+                                            "DOCUMENTO": null,
+                                            "TELEFONO": null,
+                                            "EMAIL": null,
+                                            "DIRECCION": null,
+                                            "NUMERO_PUERTA": null,
+                                            "CONVENIO": "NO",
+                                            "TRIBUTOS_DEUDA": "1, 2",
+                                            "IMPORTE_DEUDA": "1550.00",
+                                            "DEUDA_DESDE": "2025-08-15",
+                                            "ULTIMO_VENCIMIENTO": "2026-08-15",
+                                            "ANIOS_DEUDA": "2025, 2026"
+                                        }
+                                    ],
+                                    "meta": {
+                                        "total": 1,
+                                        "parameters": []
+                                    }
+                                },
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/BaseSuccess"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/FacturaPendienteGeopat"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "500": {
+                        "description": "No se pudo procesar la consulta solicitada.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "No se pudo completar la consulta a GeoPat. Informen el endpoint, los parámetros y el mensaje de error al responsable del proyecto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "No fue posible consultar la base de datos GeoPat."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "basicAuth": {
+                "type": "http",
+                "scheme": "basic",
+                "description": "Tienen que ingresar el usuario (Username) y la contraseña (Password) que les entregó el responsable del proyecto."
+            }
+        },
+        "responses": {
+            "Unauthorized": {
+                "description": "Falta autenticación o las credenciales son incorrectas. Revisa el usuario y la contraseña.",
+                "headers": {
+                    "WWW-Authenticate": {
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "ValidationFailed": {
+                "description": "Hay un problema con los parámetros. En canceladas, revisen las fechas y usen AAAA-MM-DD. En pendientes, quiten fecha_corte si todavía lo están enviando. El objeto errors indica qué campo corregir.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        }
+                    }
+                }
+            },
+            "DatabaseUnavailable": {
+                "description": "No se pudo completar la consulta a la base de datos. Asumiendo que no hay errores de conexión del lado de la aplicación, probablemente el error sea de la base de datos o la propia API. Informen el endpoint, las fechas y el mensaje de error al responsable del proyecto.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "ContribuyenteGeopat": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "description": "Número de padrón registrado en GeoPat. Puede venir vacío.",
+                        "oneOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        ]
+                    },
+                    "TIPO_PADRON": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Tipo de padrón registrado en el origen."
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NOMBRE_PERSONAS": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Nombre del último contribuyente vinculado al padrón en Personas."
+                    },
+                    "TELEFONO_PERSONAS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "EMAIL_PERSONAS": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "FacturaCanceladaGeopat": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "description": "Número de padrón registrado en GeoPat. Puede venir vacío.",
+                        "oneOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        ]
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PERSONA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "DOCUMENTO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NUMERO_COBRO": {
+                        "description": "Identificador del cobro en GeoPat. Puede llegar como texto numérico; conserven su valor completo.",
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "pattern": "^-?[0-9]+$"
+                            },
+                            {
+                                "type": "integer",
+                                "format": "int64"
+                            }
+                        ]
+                    },
+                    "FECHA_COBRO": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Fecha del cobro en GeoPat: AAAA-MM-DD."
+                    },
+                    "IMPORTE_TOTAL": {
+                        "$ref": "#/components/schemas/Importe"
+                    }
+                }
+            },
+            "FacturaPendienteGeopat": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "description": "Número de padrón registrado en GeoPat. Puede venir vacío.",
+                        "oneOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        ]
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PADTIPO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PERSONA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "DOCUMENTO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "TELEFONO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "EMAIL": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "DIRECCION": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NUMERO_PUERTA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "CONVENIO": {
+                        "type": "string",
+                        "enum": [
+                            "SI",
+                            "NO"
+                        ]
+                    },
+                    "TRIBUTOS_DEUDA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "IMPORTE_DEUDA": {
+                        "$ref": "#/components/schemas/Importe"
+                    },
+                    "DEUDA_DESDE": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ULTIMO_VENCIMIENTO": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ANIOS_DEUDA": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "BaseSuccess": {
+                "type": "object",
+                "required": [
+                    "data",
+                    "meta"
+                ],
+                "properties": {
+                    "meta": {
+                        "type": "object",
+                        "required": [
+                            "total",
+                            "parameters"
+                        ],
+                        "properties": {
+                            "total": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Cantidad de registros de la respuesta completa, aunque Swagger muestre solo una vista previa."
+                            },
+                            "parameters": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "description": "Fechas utilizadas en la solicitud. Está vacío cuando la consulta no recibe parámetros."
+                            }
+                        }
+                    }
+                }
+            },
+            "ContribuyenteGeopagos": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "TIPO_PADRON": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Tipo de padrón registrado en el origen."
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NOMBRE_PERSONAS": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Nombre del último contribuyente vinculado al padrón en Personas."
+                    },
+                    "TELEFONO_PERSONAS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "EMAIL_PERSONAS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NOMBRE_GEOPAGOS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "TELEFONO_GEOPAGOS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "EMAIL_GEOPAGOS": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "FECHA_ULTIMO_GEOPAGO": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Fecha y hora del último registro en GeoPagos: AAAA-MM-DD HH:mm:ss."
+                    }
+                }
+            },
+            "FacturaCancelada": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PERSONA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "DOCUMENTO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NUMERO_COBRO": {
+                        "type": "integer"
+                    },
+                    "FECHA_COBRO": {
+                        "type": "string",
+                        "description": "Fecha y hora del cobro: AAAA-MM-DD HH:mm:ss."
+                    },
+                    "IMPORTE_TOTAL": {
+                        "$ref": "#/components/schemas/Importe"
+                    }
+                }
+            },
+            "FacturaPendiente": {
+                "type": "object",
+                "properties": {
+                    "CM": {
+                        "type": "integer"
+                    },
+                    "NUMERO_PADRON": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "BLOCK": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "UNIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PADTIPO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "LOCALIDAD": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "PERSONA": {
+                        "type": "string"
+                    },
+                    "DOCUMENTO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "TELEFONO": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "EMAIL": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "DIRECCION": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "NUMERO_PUERTA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "CONVENIO": {
+                        "type": "string",
+                        "enum": [
+                            "SI",
+                            "NO"
+                        ]
+                    },
+                    "TRIBUTOS_DEUDA": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "IMPORTE_DEUDA": {
+                        "$ref": "#/components/schemas/Importe"
+                    },
+                    "DEUDA_DESDE": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ULTIMO_VENCIMIENTO": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ANIOS_DEUDA": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "Importe": {
+                "description": "Importe monetario. 'null' indica que no hay un importe disponible.",
+                "oneOf": [
+                    {
+                        "type": "string",
+                        "nullable": true,
+                        "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    {
+                        "type": "number",
+                        "format": "double"
+                    }
+                ],
+                "example": "1250.50"
+            },
+            "Error": {
+                "type": "object",
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ValidationError": {
+                "type": "object",
+                "required": [
+                    "message",
+                    "errors"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "servers": [
+        {
+            "url": "https://servicios.sanjose.gub.uy/utec_geopagos_service"
+        }
+    ]
+}
