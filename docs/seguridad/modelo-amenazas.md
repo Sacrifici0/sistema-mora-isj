@@ -15,7 +15,7 @@ Documentos relacionados:
 
 - [Plan SSDLC](plan-ssdlc.md).
 - [Matriz de riesgos](matriz-riesgos.md).
-- [Relevamiento inicial](../relevamiento-inicial.md).
+- [Relevamiento inicial](../fuentes/relevamiento-inicial.md).
 - [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md).
 
 ## Objetivo y alcance

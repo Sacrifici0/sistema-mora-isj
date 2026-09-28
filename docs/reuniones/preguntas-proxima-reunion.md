@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Mantener una lista viva de las definiciones que todavia necesita el proyecto. Las decisiones confirmadas se consolidan en el [relevamiento inicial](relevamiento-inicial.md). La [Politica de gestion de la morosidad](fuentes/politica-gestion-morosidad-2026-09-10.md) es la fuente funcional autoritativa.
+Mantener una lista viva de las definiciones que todavia necesita el proyecto. Las decisiones confirmadas se consolidan en el [relevamiento inicial](../fuentes/relevamiento-inicial.md). La [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md) es la fuente funcional autoritativa.
 
 ## Definiciones confirmadas
 
@@ -23,7 +23,7 @@ Mantener una lista viva de las definiciones que todavia necesita el proyecto. La
 - Cada deuda conservara el historial de todas sus acciones, incluidas las repeticiones.
 - Los reportes Excel se implementaran en una etapa posterior.
 
-Fuentes: [Politica de gestion de la morosidad](fuentes/politica-gestion-morosidad-2026-09-10.md) y [minuta compatible del 04/09/2026](reuniones/2026-09-04.md).
+Fuentes: [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md) y [minuta compatible del 04/09/2026](../reuniones/2026-09-04.md).
 
 ## Prioridad 1: API y sincronizacion
 
@@ -209,12 +209,12 @@ Estas preguntas no bloquean el MVP y deberan retomarse cuando la Intendencia def
 
 | Fecha | ID | Tema | Decision | Fuente |
 | --- | --- | --- | --- | --- |
-| 04/09/2026 | DEC-2026-09-04-01 | Fuente de datos | Se utilizara una API; no habra Excel ni acceso directo a Replica | [Minuta](reuniones/2026-09-04.md) |
-| 04/09/2026 | DEC-2026-09-04-02 | Reportes Excel | Se difieren a una etapa posterior | [Minuta](reuniones/2026-09-04.md) |
-| 04/09/2026 | DOM-2026-09-04-01 | Padron | El CM identifica al padron asociado a un contribuyente con codigo unico | [Minuta](reuniones/2026-09-04.md) |
-| 04/09/2026 | RN-2026-09-04-01 | Convenios | La deuda queda al dia durante el cumplimiento y restaura su estado ante incumplimiento | [Minuta](reuniones/2026-09-04.md) |
-| 04/09/2026 | RN-2026-09-04-02 | Pagos | Una factura posterior pagada implica que las anteriores de la secuencia estan pagadas | [Minuta](reuniones/2026-09-04.md) |
-| 10/09/2026 | POL-2026-09-10-01 | Fuente funcional | La politica de gestion de la morosidad es la fuente autoritativa | [Politica](fuentes/politica-gestion-morosidad-2026-09-10.md) |
-| 10/09/2026 | DOM-2026-09-10-01 | Clases de deudor | La clase se determina mediante `PADTIPO` y tributo | [Politica](fuentes/politica-gestion-morosidad-2026-09-10.md) |
-| 10/09/2026 | RN-2026-09-10-01 | Segmentacion | Los rangos iniciales comunes se basan solamente en antiguedad | [Politica](fuentes/politica-gestion-morosidad-2026-09-10.md) |
-| 10/09/2026 | RN-2026-09-10-02 | Cobranza | Las lineas de accion se determinan por segmento de mora | [Politica](fuentes/politica-gestion-morosidad-2026-09-10.md) |
+| 04/09/2026 | DEC-2026-09-04-01 | Fuente de datos | Se utilizara una API; no habra Excel ni acceso directo a Replica | [Minuta](../reuniones/2026-09-04.md) |
+| 04/09/2026 | DEC-2026-09-04-02 | Reportes Excel | Se difieren a una etapa posterior | [Minuta](../reuniones/2026-09-04.md) |
+| 04/09/2026 | DOM-2026-09-04-01 | Padron | El CM identifica al padron asociado a un contribuyente con codigo unico | [Minuta](../reuniones/2026-09-04.md) |
+| 04/09/2026 | RN-2026-09-04-01 | Convenios | La deuda queda al dia durante el cumplimiento y restaura su estado ante incumplimiento | [Minuta](../reuniones/2026-09-04.md) |
+| 04/09/2026 | RN-2026-09-04-02 | Pagos | Una factura posterior pagada implica que las anteriores de la secuencia estan pagadas | [Minuta](../reuniones/2026-09-04.md) |
+| 10/09/2026 | POL-2026-09-10-01 | Fuente funcional | La politica de gestion de la morosidad es la fuente autoritativa | [Politica](../fuentes/politica-gestion-morosidad-2026-09-10.md) |
+| 10/09/2026 | DOM-2026-09-10-01 | Clases de deudor | La clase se determina mediante `PADTIPO` y tributo | [Politica](../fuentes/politica-gestion-morosidad-2026-09-10.md) |
+| 10/09/2026 | RN-2026-09-10-01 | Segmentacion | Los rangos iniciales comunes se basan solamente en antiguedad | [Politica](../fuentes/politica-gestion-morosidad-2026-09-10.md) |
+| 10/09/2026 | RN-2026-09-10-02 | Cobranza | Las lineas de accion se determinan por segmento de mora | [Politica](../fuentes/politica-gestion-morosidad-2026-09-10.md) |

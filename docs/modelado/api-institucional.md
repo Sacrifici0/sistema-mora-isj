@@ -1,6 +1,6 @@
 # Referencia de la API institucional (UTEC GeoPagos)
 
-Referencia de los endpoints que la Intendencia expone para el proyecto. Sirve de base para el modelado de datos y para el caso de uso [Sincronizar la cartera con la API institucional](../casos-de-uso.md).
+Referencia de los endpoints que la Intendencia expone para el proyecto. Sirve de base para el modelado de datos y para el caso de uso [Sincronizar la cartera con la API institucional](casos-de-uso.md).
 
 ## Fuente y estado del documento
 
@@ -449,7 +449,7 @@ erDiagram
 
 ## Observaciones para el modelado
 
-Interpretaciones a validar; ninguna esta confirmada por el cliente. Se relacionan con las preguntas abiertas de [preguntas-proxima-reunion.md](../preguntas-proxima-reunion.md).
+Interpretaciones a validar; ninguna esta confirmada por el cliente. Se relacionan con las preguntas abiertas de [preguntas-proxima-reunion.md](../reuniones/preguntas-proxima-reunion.md).
 
 1. **No hay identificador de factura.** La deuda llega agregada por `CM` (el manual indica que se agrupa por `CM`), no factura por factura. Con esta API el sistema no puede modelar facturas individuales ni calcular la mora por factura; solo puede trabajar con `DEUDA_DESDE` (primer vencimiento adeudado) y `ULTIMO_VENCIMIENTO`.
 2. **Se pierde el detalle por tributo.** `TRIBUTOS_DEUDA` y `ANIOS_DEUDA` son listas en texto separadas por coma y `IMPORTE_DEUDA` es un unico total. La politica define la clase de deudor por `PADTIPO` + tributo, pero la API no permite asignar importe ni antiguedad a cada tributo. Tampoco hay catalogo que traduzca los codigos de tributo.

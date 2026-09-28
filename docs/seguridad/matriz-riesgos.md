@@ -14,7 +14,7 @@ Documentos relacionados:
 
 - [Plan SSDLC](plan-ssdlc.md).
 - [Modelo de amenazas](modelo-amenazas.md).
-- [Preguntas pendientes](../preguntas-proxima-reunion.md).
+- [Preguntas pendientes](../reuniones/preguntas-proxima-reunion.md).
 
 ## Metodo de evaluacion
 

@@ -2,7 +2,7 @@
 
 ## Fuente y estado
 
-- Fuente original: [documento DOCX entregado por la Intendencia](../Politica%20Gesti%C3%B3n%20Morosidad%20simplificada-%20Alcance%20para%20Sistema%20Gsti%C3%B3n%20Morosidad%20UTEC.docx).
+- Fuente original: [documento DOCX entregado por la Intendencia](Politica%20Gesti%C3%B3n%20Morosidad%20simplificada-%20Alcance%20para%20Sistema%20Gsti%C3%B3n%20Morosidad%20UTEC.docx).
 - Fecha de recepcion: 10/09/2026.
 - Estado: confirmado por el cliente y fuente funcional autoritativa.
 

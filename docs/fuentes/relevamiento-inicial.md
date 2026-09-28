@@ -6,7 +6,7 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, en el marco del
 
 ## Estado del documento
 
-Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente, la [reunion del 04/09/2026](reuniones/2026-09-04.md) y la [Politica de gestion de la morosidad](fuentes/politica-gestion-morosidad-2026-09-10.md). La politica fue confirmada por el cliente, es la fuente funcional autoritativa y prevalece ante diferencias con documentos anteriores. El alcance tecnico todavia esta en etapa de descubrimiento.
+Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente, la [reunion del 04/09/2026](../reuniones/2026-09-04.md) y la [Politica de gestion de la morosidad](politica-gestion-morosidad-2026-09-10.md). La politica fue confirmada por el cliente, es la fuente funcional autoritativa y prevalece ante diferencias con documentos anteriores. El alcance tecnico todavia esta en etapa de descubrimiento.
 
 Para evitar tomar interpretaciones como requisitos definitivos, se utilizan las siguientes categorias:
 

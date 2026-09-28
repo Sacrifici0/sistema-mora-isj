@@ -15,9 +15,9 @@ controles implementados.
 
 Este plan se complementa con:
 
-- [Relevamiento inicial](../relevamiento-inicial.md).
+- [Relevamiento inicial](../fuentes/relevamiento-inicial.md).
 - [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md).
-- [Preguntas pendientes](../preguntas-proxima-reunion.md).
+- [Preguntas pendientes](../reuniones/preguntas-proxima-reunion.md).
 - [Modelo de amenazas](modelo-amenazas.md).
 - [Matriz de riesgos](matriz-riesgos.md).
 
@@ -347,7 +347,7 @@ hasta que:
 - Datos, finalidad y controles del futuro analisis de voluntad y capacidad de pago.
 
 Estas decisiones deberan actualizarse tambien en las
-[preguntas pendientes](../preguntas-proxima-reunion.md) y en el registro de
+[preguntas pendientes](../reuniones/preguntas-proxima-reunion.md) y en el registro de
 decisiones del proyecto cuando sean confirmadas.
 
 ## Revision del plan
