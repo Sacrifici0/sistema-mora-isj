@@ -2,19 +2,21 @@
 
 ## Estado del documento
 
-- Version: 0.2
-- Fecha: 10/09/2026
-- Estado: modelo inicial basado en el relevamiento funcional
+- Version: 0.3
+- Fecha: 28/09/2026
+- Estado: modelo inicial alineado con la arquitectura tecnica decidida
 - Metodo: identificacion de activos, limites de confianza y categorias STRIDE
 
-El sistema todavia no posee una arquitectura tecnica definida. Este modelo
-representa componentes conceptuales y debera revisarse cuando se seleccionen el
-stack, el mecanismo de autenticacion y la plataforma de despliegue.
+La arquitectura tecnica prevista utiliza React, Nginx, Laravel, Reverb/Echo y
+PostgreSQL, con API, worker, scheduler y Reverb en contenedores separados de Docker
+Compose. Este modelo incorpora sus flujos y limites de confianza; debe completarse
+al definir la autenticacion de usuarios y confirmar la infraestructura institucional.
 
 Documentos relacionados:
 
 - [Plan SSDLC](plan-ssdlc.md).
 - [Matriz de riesgos](matriz-riesgos.md).
+- [Arquitectura y diagrama tecnico de contenedores](../modelado/arquitectura.md).
 - [Relevamiento inicial](../fuentes/relevamiento-inicial.md).
 - [Politica de gestion de la morosidad](../fuentes/politica-gestion-morosidad-2026-09-10.md).
 
@@ -26,6 +28,8 @@ confidencialidad, integridad, disponibilidad y trazabilidad del sistema.
 El alcance inicial incluye:
 
 - Acceso de funcionarios y administradores.
+- Conexiones WebSocket, suscripciones privadas y publicacion de eventos internos.
+- Procesamiento asincrono mediante colas PostgreSQL, worker y scheduler.
 - Consulta y gestion de contribuyentes, contactos, deudas y convenios.
 - Configuracion de mora y acciones de cobranza.
 - Sincronizacion con la API institucional.
@@ -40,22 +44,28 @@ El alcance inicial incluye:
 
 ```mermaid
 flowchart LR
-    U[Funcionario] -->|HTTPS| W[Aplicacion web]
-    A[Administrador] -->|HTTPS| W
-    W --> B[Backend]
-    B --> D[(Base de datos)]
-    B --> L[(Auditoria y logs)]
-    B -->|API autenticada| I[API institucional]
-    B -->|Integracion pendiente| C[Fuentes de contactos]
-    B -->|Recordatorios| WA[WhatsApp institucional]
-    B -.->|Otros envios| S[Gateway SMS y otros canales]
+    U[Funcionario / Administrador] --> W[React + Echo en navegador]
+    W <-->|HTTPS / WSS| N[Nginx]
+    N -->|FastCGI| B[Laravel / PHP-FPM]
+    N <-->|WS interno| R[Reverb]
+    B -->|Datos / auditoria / encolado| D[(PostgreSQL)]
+    SC[Scheduler] -->|Encolado| D
+    Q[Worker] -->|Colas / resultados| D
+    Q -->|HTTP firmado: eventos| R
+    Q -->|HTTPS GET + HTTP Basic| I[API institucional]
+    Q -.->|Integracion pendiente| C[Fuentes de contactos]
+    Q -.->|Recordatorios: proveedor pendiente| WA[WhatsApp institucional]
+    Q -.->|Otros envios| S[Gateway SMS y otros canales]
     B -.->|Reporte autorizado| CL[Clearing de Informes]
     B -.->|Derivacion autorizada| J[Area o sistema juridico]
     B -.->|Enlace o integracion| P[Medios de pago]
 ```
 
-El diagrama no define tecnologias ni indica que las integraciones ya esten
-implementadas.
+El diagrama resume los flujos del diseño previsto, no una implementacion existente.
+La vista tecnica enlazada detalla el limite del servidor, los contenedores y los
+protocolos. Las lineas discontinuas representan integraciones o modalidades por
+definir. La auditoria persistente se almacena en PostgreSQL; la recoleccion de logs
+operativos se definira como parte del despliegue.
 
 ## Actores
 
@@ -65,7 +75,7 @@ implementadas.
 | Notificador | Ejecucion o registro de acciones de cobranza. | Alcance por oficina, tributo, zona o cartera. |
 | Analista | Consulta, filtros y analisis de informacion. | Campos sensibles y posibilidad de exportar. |
 | Aprobador | Posible revision de acciones realizadas. | Participacion, permisos y separacion del notificador. |
-| API institucional | Proporciona cartera y pagos. | Autenticacion, contrato, integridad y manejo de errores. |
+| API institucional | Proporciona cartera y pagos mediante HTTPS GET con HTTP Basic. | Validacion de respuestas reales, integridad y manejo de errores. |
 | Fuente de contactos | Proporciona telefonos o correos. | Mecanismo, confianza, precedencia y calidad de datos. |
 | Gateway de notificaciones | Recibe mensajes y destinatarios. | Autenticacion, limites, estados y datos permitidos. |
 | Proveedor de WhatsApp | Recibe destinatarios, plantillas y mensajes automaticos. | Cuenta institucional, consentimiento, estados, retencion y respuestas. |
@@ -101,6 +111,31 @@ Intendencia.
 Las solicitudes provenientes del navegador no son confiables aunque la interfaz
 oculte una funcion. El backend debera volver a validar identidad, autorizacion,
 formato y reglas de negocio.
+
+### Nginx y red interna del compose
+
+Nginx es el unico punto de entrada y termina HTTPS/WSS. Deriva solicitudes a
+PHP-FPM por FastCGI y conexiones WebSocket a Reverb por WS. La API de publicacion
+`/apps` se utiliza internamente y exige solicitudes firmadas; no se publica hacia
+el navegador. PHP-FPM, PostgreSQL y Reverb no exponen puertos al host. Estar en la
+red interna no sustituye la autenticacion de usuarios ni la autorizacion de Laravel.
+
+### Canales WebSocket y publicacion de eventos
+
+Echo solicita autorizacion de canales privados a Laravel por HTTPS. El backend
+verifica identidad, rol y acceso al recurso; Reverb valida la autorizacion firmada
+en la suscripcion. Deben restringirse los origenes y el contenido de eventos, y
+aplicarse la expiracion o revocacion a las conexiones ya activas. La clave publica
+de aplicacion no otorga permisos; el secreto de publicacion permanece en el servidor.
+
+### Colas, transacciones y recuperacion de la interfaz
+
+El scheduler y la API encolan en PostgreSQL; el worker procesa trabajos y publica
+eventos en Reverb. Los cambios se anuncian despues del commit. Las tareas requieren
+idempotencia y reintentos limitados. Los eventos WebSocket pueden perderse o llegar
+duplicados: tras reconectar, la interfaz consulta el estado persistido por REST.
+Los limites de conexiones y mensajes y el monitoreo de colas deben evitar que el
+trafico de tiempo real impida atender las operaciones del sistema.
 
 ### Aplicacion e integraciones institucionales
 
@@ -163,6 +198,8 @@ confirmado un pago que el sistema autoritativo no haya informado.
 | AM-19 | Manipulacion | Una regla de prescripcion elimina evidencia o excluye una deuda vigente. | Deudas y auditoria | R-16 | SEG-PRE-01, SEG-AUD-01 |
 | AM-20 | Suplantacion y manipulacion | Un enlace de pago falso o alterado redirige al contribuyente o asocia el pago a una deuda incorrecta. | Pagos, datos financieros y reputacion | R-17 | SEG-PAG-01, SEG-CIF-01 |
 | AM-21 | Divulgacion y manipulacion | Datos inadecuados o sesgados clasifican voluntad o capacidad de pago sin explicacion ni revision. | Datos personales y acciones | R-18 | SEG-DAT-01, SEG-PER-01 |
+| AM-22 | Divulgacion y elevacion de privilegios | Un usuario se suscribe a un canal ajeno, conserva una suscripcion tras perder permisos o recibe datos excesivos por WebSocket. | Cartera, gestiones y avisos internos | R-01, R-02 | SEG-TR-01, SEG-AUTZ-01, SEG-DAT-01 |
+| AM-23 | Denegacion de servicio y manipulacion | Un exceso de conexiones o eventos satura Reverb/colas, o una desconexion, rollback o reintento deja la interfaz con un estado incorrecto. | Disponibilidad y estado mostrado | R-04, R-09, R-11 | SEG-TR-02, SEG-DISP-01, SEG-OPS-01 |
 
 ## Casos de abuso prioritarios
 
@@ -248,6 +285,8 @@ Verificaciones futuras:
 - La cartera se obtendra mediante una API institucional.
 - No habra acceso directo a Replica ni importacion mediante Excel en el alcance actual.
 - La aplicacion sera web y tendra roles.
+- El despliegue propio sera on-premise con Docker Compose y Nginx como entrada HTTPS/WSS; la infraestructura concreta debe confirmarse.
+- Se utilizara una instancia de Reverb, Echo en React y colas Laravel persistidas en PostgreSQL, sin Redis.
 - La segmentacion inicial utiliza antiguedad y las mismas lineas de accion para todas las clases dentro de cada segmento.
 - Los rangos y las lineas de accion podran cambiar despues de analizar los resultados de las gestiones.
 - La auditoria y la trazabilidad son requisitos centrales.
@@ -255,15 +294,17 @@ Verificaciones futuras:
 
 ## Fuera del alcance actual
 
-- Amenazas especificas de un framework o proveedor aun no seleccionado.
-- Configuraciones concretas de red, nube, contenedores o sistema operativo.
+- Vulnerabilidades de versiones concretas del stack, todavia no fijadas.
+- Configuraciones detalladas de contenedores, red y sistema operativo del servidor destino.
 - Analisis de codigo, dependencias o aplicacion desplegada, porque todavia no existen.
 - Pruebas contra servicios de la Intendencia sin autorizacion y ambiente acordados.
 
 ## Pendientes para completar el modelo
 
-- Diagrama de despliegue y componentes tecnicos.
-- Protocolo de autenticacion de usuarios y servicios.
+- Confirmacion de recursos y red del servidor para el despliegue tecnico documentado.
+- Mecanismo de autenticacion de usuarios y revocacion de sesiones/conexiones activas.
+- Catalogo de canales y eventos, alcance por recurso, origenes admitidos y limites de Reverb.
+- Concurrencia, reintentos y monitoreo de worker y scheduler.
 - Matriz de autorizacion y alcance por rol.
 - Contrato OpenAPI y clasificacion de campos.
 - Volumen de datos, frecuencia de sincronizacion y disponibilidad esperada.

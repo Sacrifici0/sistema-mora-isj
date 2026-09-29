@@ -1,0 +1,243 @@
+% Diagrama tecnico editable en LaTeX/TikZ, sin imagenes externas.
+% Fuente de decisiones: arquitectura.md. Vista equivalente: arquitectura-tecnica.drawio.
+% Compilar desde este directorio:
+%   pdflatex -interaction=nonstopmode -halt-on-error arquitectura-tecnica.tex
+% Tambien puede abrirse como documento principal en Overleaf (compilador pdfLaTeX).
+% Salida: una pagina A3 horizontal; el PDF es vectorial y puede escalarse.
+% Dependencias: inputenc, fontenc, lmodern, geometry, graphicx, xcolor y tikz.
+% Para incluir el PDF en otro documento: usar graphicx y \includegraphics.
+
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a3paper,landscape,margin=10mm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\hyphenpenalty=10000
+\renewcommand{\familydefault}{\sfdefault}
+
+% Paleta compartida con la version draw.io.
+\definecolor{ink}{HTML}{183153}
+\definecolor{muted}{HTML}{526277}
+\definecolor{webfill}{HTML}{DAE8FC}
+\definecolor{webline}{HTML}{6C8EBF}
+\definecolor{appfill}{HTML}{D5E8D4}
+\definecolor{appline}{HTML}{82B366}
+\definecolor{apptext}{HTML}{254B29}
+\definecolor{dbfill}{HTML}{E1D5E7}
+\definecolor{dbline}{HTML}{9673A6}
+\definecolor{dbtext}{HTML}{50345E}
+\definecolor{panel}{HTML}{F8FAFC}
+\definecolor{notefill}{HTML}{F1F5F9}
+\definecolor{noteline}{HTML}{CBD5E1}
+
+\tikzset{
+  component/.style={
+    rectangle, rounded corners=5pt, draw, line width=0.7pt,
+    align=center, text width=4.4cm, minimum width=4.8cm,
+    minimum height=3.1cm, inner xsep=0.2cm, inner ysep=0.18cm,
+    font=\sffamily\fontsize{10}{12}\selectfont
+  },
+  web/.style={component, fill=webfill, draw=webline, text=ink},
+  app/.style={component, fill=appfill, draw=appline, text=apptext},
+  database/.style={
+    cylinder, shape border rotate=90, aspect=0.15,
+    draw=dbline, fill=dbfill, text=dbtext, line width=0.7pt,
+    align=center, text width=5.5cm, minimum width=6cm,
+    minimum height=3.6cm, inner xsep=0.2cm, inner ysep=0.15cm,
+    font=\sffamily\fontsize{10}{12}\selectfont
+  },
+  note/.style={
+    rectangle, rounded corners=4pt, fill=notefill, draw=noteline,
+    text=muted, align=flush left, inner sep=0.22cm,
+    font=\sffamily\fontsize{9.5}{12}\selectfont
+  },
+  flow/.style={
+    -{Latex[length=2.4mm,width=1.6mm]}, draw=muted,
+    line width=0.75pt, rounded corners=4pt
+  },
+  duplex/.style={
+    flow, {Latex[length=2.4mm,width=1.6mm]}-{Latex[length=2.4mm,width=1.6mm]}
+  },
+  sql/.style={flow, draw=dbline},
+  external/.style={flow, draw=webline},
+  label/.style={
+    fill=white, text=muted, align=center, inner sep=2.5pt,
+    font=\sffamily\fontsize{8.5}{10}\selectfont
+  }
+}
+
+\begin{document}
+\noindent
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=-1cm]
+  % Coordenadas de arriba hacia abajo; todos los elementos son editables.
+  \path[use as bounding box] (0,0) rectangle (37.5,23.9);
+
+  \node[anchor=north west, text=ink, inner sep=0pt,
+    font=\sffamily\bfseries\LARGE] at (0,0)
+    {Sistema de Gestión de Morosidad --- Arquitectura técnica};
+  \node[anchor=north west, text=muted, inner sep=0pt,
+    font=\sffamily\large] at (0,0.9)
+    {Intendencia de San José};
+  % Limites del servidor y de la red interna. No representan otros servicios.
+  \draw[rounded corners=5pt, draw=webline, fill=panel, line width=0.7pt]
+    (6.2,3.1) rectangle (31,20.2);
+  \node[anchor=north west, text=ink, inner sep=0pt,
+    font=\sffamily\bfseries] at (6.55,3.35)
+    {SERVIDOR DE LA INTENDENCIA · DOCKER COMPOSE};
+  \draw[draw=noteline] (6.2,3.95) -- (31,3.95);
+
+  \draw[rounded corners=5pt, dashed, draw=noteline, fill=white]
+    (6.6,4.2) rectangle (30.6,17.6);
+  \node[anchor=north west, text=muted, inner sep=0pt,
+    font=\sffamily\small] at (6.85,4.4)
+    {RED INTERNA · PHP-FPM, Reverb y PostgreSQL sin puertos publicados al host};
+
+  % Cliente y seis contenedores del despliegue.
+  \node[web, minimum width=5cm, text width=4.6cm] (browser) at (2.5,6.85) {
+    \textbf{Funcionario}\\[6pt]
+    Navegador\\
+    React + Laravel Echo\\
+    shadcn/ui + Tailwind CSS
+  };
+
+  \node[web] (proxy) at (9.6,6.85) {
+    \textbf{proxy · Nginx}\\[6pt]
+    Entrada única HTTPS / WSS\\
+    Terminación TLS\\
+    Build estático de React\\
+    FastCGI + proxy WebSocket
+  };
+
+  \node[app, minimum width=5.7cm, text width=5.3cm] (api) at (17.45,6.85) {
+    \textbf{api · Laravel / PHP-FPM}\\[6pt]
+    API REST \texttt{/api}\\
+    Reglas de negocio y auditoría\\
+    Autenticación y permisos\\
+    Autorización de canales privados
+  };
+
+  % Unica base de datos: el volumen se describe dentro del mismo bloque.
+  \node[database] (db) at (26.6,6.95) {
+    \textbf{db · PostgreSQL}\\
+    Base de datos del sistema\\[6pt]
+    Cartera, gestiones y configuración\\
+    Auditoría, avisos y colas\\[6pt]
+    \textit{Almacenamiento persistente}\\
+    \textit{mediante volumen Docker}
+  };
+
+  \node[app, minimum height=3.4cm] (reverb) at (9.6,13.5) {
+    \textbf{reverb · Laravel Reverb}\\[6pt]
+    \texttt{reverb:start}\\
+    Conexiones persistentes\\
+    Distribución a canales privados\\
+    Una instancia, sin Redis
+  };
+
+  \node[app, minimum width=5.7cm, text width=5.3cm,
+    minimum height=3.4cm] (worker) at (17.45,13.5) {
+    \textbf{worker · Laravel}\\[6pt]
+    \texttt{queue:work}\\
+    Sincroniza cartera y pagos\\
+    Ejecuta envíos\\
+    Publica eventos en Reverb
+  };
+
+  \node[app, minimum width=6cm, text width=5.6cm,
+    minimum height=3.4cm] (scheduler) at (26.6,13.5) {
+    \textbf{scheduler · Laravel}\\[6pt]
+    \texttt{schedule:work}\\
+    Programa sincronizaciones\\
+    y recordatorios\\
+    Encola; el worker ejecuta
+  };
+
+  \node[note, minimum width=23.8cm, text width=23.2cm,
+    minimum height=1.65cm] at (18.6,18.95) {
+    \textbf{Una aplicación, cuatro procesos Laravel}\\
+    \texttt{api / worker / scheduler / reverb}: misma imagen versionada,
+    comandos distintos.\\
+    React se compila en la imagen de Nginx y se ejecuta en el navegador.
+    No hay un contenedor \texttt{web} en producción.
+  };
+
+  % API externa al compose; su ubicacion fisica no se presupone.
+  \node[web, minimum width=5cm, text width=4.6cm,
+    minimum height=3.5cm] (institutional) at (34.3,9.75) {
+    \textbf{API institucional}\\
+    GeoPagos / GeoPat\\[6pt]
+    Solo lectura · GET\\
+    HTTPS + HTTP Basic\\
+    Sincronización periódica\\
+    Frecuencia por acordar
+  };
+
+  \node[note, text width=4.55cm, minimum width=5cm,
+    anchor=north west] at (0,10.6) {
+    \textbf{Eventos en tiempo real}\\[8pt]
+    \textbullet\ Cartera y gestiones.\\
+    \textbullet\ Progreso de sincronización.\\
+    \textbullet\ Tareas, revisiones y avisos.\\[8pt]
+    Consultas y cambios por REST.\\
+    Tras reconectar, volver a consultar el estado por REST.\\[8pt]
+    Los pagos externos se conocen al sincronizar la API institucional.
+  };
+
+  % Entrada del navegador. Dos conexiones diferenciadas: HTTPS y WSS.
+  \draw[duplex, draw=webline]
+    ($(browser.east)+(0,-0.65)$) --
+    node[label, midway, above=1mm] {HTTPS\\SPA / REST\\Autorización}
+    ($(proxy.west)+(0,-0.65)$);
+  \draw[duplex, draw=webline]
+    ($(browser.east)+(0,0.75)$) --
+    node[label, midway] {WSS\\Eventos}
+    ($(proxy.west)+(0,0.75)$);
+
+  \draw[flow] (proxy.east) --
+    node[label, midway] {FastCGI\\\texttt{/api}} (api.west);
+  \draw[duplex] (proxy.south) --
+    node[label, midway] {WS · \texttt{/app}\\Upgrade HTTP/1.1}
+    (reverb.north);
+  \draw[sql] (api.east) --
+    node[label, midway] {SQL\\Negocio / auditoría\\Encolado} (db.west);
+
+  % El scheduler encola; el worker consume las colas de PostgreSQL.
+  \draw[sql] ($(scheduler.north)+(0.9,0)$) --
+    node[label, pos=0.72] {SQL\\Encolado periódico}
+    ($(db.south)+(0.9,0)$);
+  \draw[sql] ($(worker.north)+(0.8,0)$) -- (18.25,9.4) --
+    node[label, midway] {SQL: consume colas\\y persiste resultados}
+    (24.5,9.4) -- (24.5,9.0) -| (db.south);
+
+  \draw[flow, draw=appline] (worker.west) --
+    node[label, midway, above=1mm] {HTTP firmado\\\texttt{/apps}\\Eventos}
+    (reverb.east);
+
+  % Consulta a la API institucional. El fondo blanco marca los cruces sin union.
+  \draw[external, preaction={draw=white, line width=3pt}]
+    ($(worker.east)+(0,-0.85)$) -- (22.2,12.65) -- (22.2,10.65) --
+    node[label, pos=0.72] {HTTPS GET\\HTTP Basic}
+    (31.2,10.65) |- (institutional.west);
+
+  % Leyenda y notas de lectura.
+  \node[note, anchor=north west, text width=36.8cm,
+    minimum height=1.3cm] at (0,20.8) {
+    \textbf{Lectura del diagrama}\quad
+    \textcolor{webline}{\textbf{Azul:}} acceso web y API institucional ·
+    \textcolor{appline}{\textbf{Verde:}} procesos Laravel ·
+    \textcolor{dbline}{\textbf{Violeta:}} base de datos.\\[4pt]
+    Las flechas indican quién inicia la operación; las respuestas están implícitas.
+    WSS / WS son conexiones bidireccionales.
+    API institucional fuera del compose; ubicación física no representada.
+  };
+\end{tikzpicture}%
+}
+\end{document}

@@ -2,18 +2,20 @@
 
 ## Estado del documento
 
-- Version: 0.2
-- Fecha: 10/09/2026
+- Version: 0.3
+- Fecha: 28/09/2026
 - Estado: evaluacion inicial cualitativa y cuantitativa
 
 Los valores de esta matriz son preliminares. Se basan en el relevamiento actual y
-deberan validarse con la Intendencia cuando se definan arquitectura, usuarios,
-volumen, autenticacion, integraciones y despliegue.
+la arquitectura prevista con Nginx, Reverb/Echo y colas PostgreSQL en Docker Compose.
+Deberan validarse con la Intendencia al confirmar usuarios, volumen, autenticacion,
+integraciones e infraestructura de despliegue.
 
 Documentos relacionados:
 
 - [Plan SSDLC](plan-ssdlc.md).
 - [Modelo de amenazas](modelo-amenazas.md).
+- [Arquitectura del sistema](../modelado/arquitectura.md).
 - [Preguntas pendientes](../reuniones/preguntas-proxima-reunion.md).
 
 ## Metodo de evaluacion
@@ -77,17 +79,17 @@ Tratamientos posibles:
 
 | ID | Riesgo | Prob. | Impacto | Inherente | Nivel | Tratamiento y controles previstos | Responsable inicial | Estado | Residual |
 | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |
-| R-01 | Acceso o divulgacion no autorizada de datos personales y financieros. | 3 | 5 | 15 | Alto | Autenticacion institucional, MFA para privilegios, TLS, minimo de datos, redaccion de logs y pruebas de acceso. | Equipo y responsable funcional | Abierto | Pendiente |
-| R-02 | Un usuario accede a recursos o funciones fuera de su rol o alcance. | 3 | 5 | 15 | Alto | Matriz de permisos, autorizacion server-side, denegacion por defecto y pruebas IDOR horizontales y verticales. | Equipo y responsable funcional | Abierto | Pendiente |
+| R-01 | Acceso o divulgacion no autorizada de datos personales y financieros. | 3 | 5 | 15 | Alto | Autenticacion de usuarios (integracion institucional pendiente), MFA para privilegios, HTTPS/WSS, minimo de datos en respuestas/eventos, redaccion de logs y pruebas de acceso. | Equipo y responsable funcional | Abierto | Pendiente |
+| R-02 | Un usuario accede a recursos, funciones o canales WebSocket fuera de su rol o alcance. | 3 | 5 | 15 | Alto | Matriz de permisos, autorizacion server-side de REST y canales privados, revocacion de suscripciones activas, denegacion por defecto y pruebas IDOR horizontales y verticales. | Equipo y responsable funcional | Abierto | Pendiente |
 | R-03 | Privilegios excesivos o falta de separacion permiten cambios sensibles sin control. | 3 | 4 | 12 | Alto | Separar administracion, operacion y aprobacion; auditar cambios y revisar cuentas privilegiadas. | Responsable funcional | Abierto | Pendiente |
 | R-04 | Datos duplicados, incompletos o fuera de orden corrompen una sincronizacion. | 4 | 4 | 16 | Alto | Contrato de API, validacion de esquema, idempotencia, transacciones, reconciliacion, alertas y evidencia de origen. | Equipo de desarrollo | Abierto | Pendiente |
 | R-05 | Pagos o convenios actualizan incorrectamente el estado de una deuda. | 3 | 5 | 15 | Alto | Definir secuencia y estados, probar parciales y reversiones, conservar historial y habilitar correccion autorizada. | Responsable funcional y equipo | Abierto | Pendiente |
 | R-06 | La auditoria es insuficiente, alterada o eliminada y no permite atribuir acciones. | 3 | 4 | 12 | Alto | Eventos append-only, permisos restringidos, actor, fecha confiable, correlacion, retencion y monitoreo. | Equipo y responsable de seguridad | Abierto | Pendiente |
 | R-07 | Entradas maliciosas explotan inyeccion, XSS u otras vulnerabilidades de aplicacion. | 3 | 4 | 12 | Alto | Validacion server-side, consultas parametrizadas, codificacion de salida, SAST, revision y DAST. | Equipo de desarrollo | Abierto | Pendiente |
 | R-08 | Una notificacion se envia al destinatario incorrecto, revela datos o se repite masivamente. | 3 | 4 | 12 | Alto | Confirmar titularidad, minimizar contenido, autorizar plantillas, limitar frecuencia y deduplicar envios. | Responsable funcional y equipo | Abierto | Pendiente |
-| R-09 | La indisponibilidad de integraciones interrumpe procesos o deja informacion desactualizada sin advertencia. | 4 | 4 | 16 | Alto | Timeouts, reintentos con limite, monitoreo, fecha de ultima sincronizacion y procedimiento de recuperacion. | Equipo de desarrollo y operacion | Abierto | Pendiente |
+| R-09 | La indisponibilidad de integraciones, colas o tiempo real interrumpe procesos o deja informacion desactualizada sin advertencia. | 4 | 4 | 16 | Alto | Timeouts, reintentos limitados, limites de conexiones/eventos, monitoreo de worker/scheduler/Reverb, fecha de ultima sincronizacion, eventos despues del commit y recuperacion por REST tras reconectar. | Equipo de desarrollo y operacion | Abierto | Pendiente |
 | R-10 | Secretos, dependencias o artefactos comprometidos permiten atacar el sistema. | 3 | 4 | 12 | Alto | Gestor de secretos, Gitleaks, SCA, SBOM, versiones fijadas y escaneo de artefactos e imagenes. | Equipo y responsable de despliegue | Abierto | Pendiente |
-| R-11 | Una configuracion insegura de produccion expone servicios o funciones de diagnostico. | 3 | 5 | 15 | Alto | Hardening, minimo privilegio, revision de infraestructura, segmentacion y escaneo de configuracion. | Responsable de despliegue | Abierto | Pendiente |
+| R-11 | Una configuracion insegura de produccion expone servicios o funciones de diagnostico. | 3 | 5 | 15 | Alto | Nginx como unica entrada, PHP-FPM/Reverb/PostgreSQL sin puertos publicados al host, publicacion de eventos interna y firmada, origenes de Reverb restringidos, minimo privilegio y escaneo de configuracion. | Responsable de despliegue | Abierto | Pendiente |
 | R-12 | Perdida de datos o respaldos inutilizables impiden recuperar la operacion y la auditoria. | 2 | 5 | 10 | Alto | Backups cifrados, acceso restringido, retencion acordada y pruebas periodicas de restauracion. | Responsable de despliegue | Abierto | Pendiente |
 | R-13 | Una clasificacion incorrecta por `PADTIPO`, tributo o antiguedad dispara acciones de cobranza desproporcionadas. | 3 | 5 | 15 | Alto | Validar reglas y combinaciones, detener casos desconocidos, probar limites y auditar clasificacion y cambios. | Responsable funcional y equipo | Abierto | Pendiente |
 | R-14 | Se reporta al Clearing una deuda incorrecta o no se procesa oportunamente su rectificacion. | 3 | 5 | 15 | Alto | Base juridica, datos minimos, aprobacion, idempotencia, evidencia, conciliacion y procedimiento de rectificacion. | Responsable funcional y juridico | Abierto | Pendiente |
@@ -107,10 +109,12 @@ Los siguientes riesgos bloquean decisiones de diseño y deben tratarse primero:
 5. `R-13`: exactitud de la clasificacion antes de automatizar acciones.
 6. `R-14`, `R-15` y `R-16`: controles juridicos, autorizacion y rectificacion.
 7. `R-17`: autenticidad de medios y enlaces de pago.
-8. `R-09`: comportamiento ante indisponibilidad de la API institucional.
+8. `R-09`: comportamiento ante indisponibilidad de la API institucional, colas y tiempo real.
 
-Los riesgos `R-07`, `R-10`, `R-11` y `R-12` deberan concretarse cuando se
-seleccionen el stack y la plataforma, sin esperar al final del desarrollo.
+Los riesgos `R-07`, `R-10`, `R-11` y `R-12` se concretaran sobre el stack decidido
+al fijar versiones y confirmar la infraestructura. La incorporacion de Nginx,
+WebSocket y colas amplia los escenarios y controles de riesgos existentes; no
+reduce sus puntuaciones ni acredita mitigacion hasta implementar y verificar controles.
 
 ## Condiciones para aceptar un riesgo
 
@@ -146,3 +150,4 @@ de existir; si permanece controlado, su estado sera `Mitigado`.
 | --- | --- | --- | --- |
 | 10/09/2026 | 0.1 | Creacion de la matriz inicial a partir del relevamiento. | Equipo del proyecto |
 | 10/09/2026 | 0.2 | Incorporacion de riesgos de clasificacion, Clearing, acciones judiciales, prescripcion, pagos y perfilado. | Equipo del proyecto |
+| 28/09/2026 | 0.3 | Alineacion con Nginx, Reverb/Echo y colas PostgreSQL; acceso a canales, recuperacion de tiempo real y aislamiento de servicios. | Equipo del proyecto |

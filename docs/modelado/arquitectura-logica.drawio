@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-09-28T00:00:00.000Z" agent="OpenCode" version="24.7.17" type="device">
+  <diagram id="arquitectura-logica-isj" name="Arquitectura lógica">
+    <mxGraphModel dx="1600" dy="1140" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1140" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sistema de Gestión de Morosidad — Intendencia de San José" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=26;fontStyle=1;fontColor=#183153;" vertex="1" parent="1">
+          <mxGeometry x="30" y="25" width="1510" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Arquitectura lógica · Responsabilidades funcionales y decisiones técnicas del equipo · 28/09/2026" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontColor=#526277;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="1510" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-note" value="Los bloques representan responsabilidades lógicas. Acceso por Nginx; tiempo real con Reverb. Despliegue previsto: Docker Compose en la IMSJ. Contenedores y protocolos: arquitectura-tecnica.drawio." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=13;fontColor=#526277;" vertex="1" parent="1">
+          <mxGeometry x="30" y="120" width="1510" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="system" value="SISTEMA DE GESTIÓN DE MOROSIDAD · LÍMITE DE LA APLICACIÓN" style="swimlane;html=1;startSize=40;horizontal=1;rounded=1;arcSize=10;collapsible=0;fillColor=#eaf2fb;swimlaneFillColor=#f8fafc;strokeColor=#7b9abd;fontColor=#183153;fontSize=14;fontStyle=1;align=left;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="280" y="180" width="920" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="users" value="&lt;b&gt;Usuarios institucionales&lt;/b&gt;&lt;br&gt;&lt;br&gt;Administrador&lt;br&gt;Notificador&lt;br&gt;Analista&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#8a6519&quot;&gt;Aprobador: rol y flujo&lt;br&gt;pendientes de confirmar&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#183153;fontSize=14;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="285" width="210" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;SPA · React + Echo&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cartera y contactos&lt;br&gt;Gestiones e historial&lt;br&gt;Configuración y avisos&lt;br&gt;Actualización en tiempo real" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#183153;fontSize=14;spacing=10;" vertex="1" parent="system">
+          <mxGeometry x="30" y="145" width="210" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="backend" value="LARAVEL · MONOLITO MODULAR" style="swimlane;html=1;startSize=40;horizontal=1;rounded=1;collapsible=0;fillColor=#d5e8d4;swimlaneFillColor=#f5faf4;strokeColor=#82b366;fontColor=#254b29;fontSize=14;fontStyle=1;" vertex="1" parent="system">
+          <mxGeometry x="290" y="60" width="590" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="portfolio" value="&lt;b&gt;Cartera y contactos&lt;/b&gt;&lt;br&gt;Consulta y filtros&lt;br&gt;Procedencia y cambios locales" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a6c79b;fontSize=13;fontColor=#254b29;spacing=8;" vertex="1" parent="backend">
+          <mxGeometry x="20" y="60" width="265" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="rules" value="&lt;b&gt;Mora y configuración&lt;/b&gt;&lt;br&gt;Clasificación PADTIPO + tributo&lt;br&gt;Segmentos y tipos de acción" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a6c79b;fontSize=13;fontColor=#254b29;spacing=8;" vertex="1" parent="backend">
+          <mxGeometry x="305" y="60" width="265" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="actions" value="&lt;b&gt;Gestiones de cobranza&lt;/b&gt;&lt;br&gt;Registro de acciones y resultados&lt;br&gt;Historial de cada gestión" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a6c79b;fontSize=13;fontColor=#254b29;spacing=8;" vertex="1" parent="backend">
+          <mxGeometry x="20" y="175" width="265" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="access" value="&lt;b&gt;Acceso y trazabilidad&lt;/b&gt;&lt;br&gt;Identidad, roles y permisos&lt;br&gt;Auditoría de operaciones" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a6c79b;fontSize=13;fontColor=#254b29;spacing=8;" vertex="1" parent="backend">
+          <mxGeometry x="305" y="175" width="265" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="sync" value="&lt;b&gt;Módulo de sincronización&lt;/b&gt;&lt;br&gt;&lt;br&gt;Consulta y normalización de datos&lt;br&gt;Registro de origen y ejecución&lt;br&gt;Frecuencia por definir" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=13;spacing=10;" vertex="1" parent="system">
+          <mxGeometry x="310" y="430" width="250" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="notifications" value="&lt;b&gt;Módulo de notificaciones&lt;/b&gt;&lt;br&gt;&lt;br&gt;Recordatorios automáticos&lt;br&gt;Registro de envíos y resultados&lt;br&gt;Reglas operativas por definir" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=13;spacing=10;" vertex="1" parent="system">
+          <mxGeometry x="610" y="430" width="270" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="storage" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;Cartera sincronizada y contactos&lt;br&gt;Configuración, gestiones y auditoría&lt;br&gt;Sincronizaciones, avisos y colas" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#50345e;fontSize=13;spacingTop=10;" vertex="1" parent="system">
+          <mxGeometry x="450" y="640" width="310" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="institutional-api" value="&lt;b&gt;API institucional&lt;/b&gt;&lt;br&gt;GeoPagos y GeoPat&lt;br&gt;&lt;br&gt;Contribuyentes / padrones&lt;br&gt;Deuda vencida por padrón&lt;br&gt;Último cobro por padrón&lt;br&gt;en el intervalo consultado&lt;br&gt;&lt;br&gt;&lt;b&gt;Solo lectura · 6 endpoints&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#183153;fontSize=13;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="595" width="210" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="api-note" value="Contrato documentado.&lt;br&gt;Respuestas con datos reales pendientes de validación.&lt;br&gt;Sin detalle de facturas ni endpoint específico de convenios." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#526277;spacing=5;" vertex="1" parent="1">
+          <mxGeometry x="30" y="800" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="whatsapp" value="&lt;b&gt;Proveedor de WhatsApp&lt;/b&gt;&lt;br&gt;&lt;br&gt;Recordatorios en mora temprana:&lt;br&gt;requisito confirmado&lt;br&gt;&lt;br&gt;Proveedor, contrato y operación:&lt;br&gt;pendientes de definir" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;fontColor=#785b16;fontSize=13;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="600" width="280" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sms" value="&lt;b&gt;Gateway institucional de SMS&lt;/b&gt;&lt;br&gt;&lt;br&gt;Servicio existente&lt;br&gt;Integración e inclusión en el MVP:&lt;br&gt;pendientes de confirmar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;fontColor=#785b16;fontSize=13;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="805" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="pending-note" value="&lt;b&gt;Definiciones que condicionan el diseño&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Unidad de gestión y cálculo de mora.&lt;br&gt;• Procesamiento de pagos y convenios.&lt;br&gt;• Unicidad de identificadores entre orígenes.&lt;br&gt;• Aprobaciones y permisos definitivos.&lt;br&gt;&lt;br&gt;Clearing, área jurídica y medios de pago: modalidad de operación por confirmar antes de representar una integración técnica." style="shape=note;whiteSpace=wrap;html=1;size=18;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#785b16;fontSize=13;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="225" width="280" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-users-web" value="Acceso web&lt;br&gt;HTTPS / WSS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.6;entryX=0;entryY=0.5;" edge="1" parent="1" source="users" target="web">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-web-backend" value="REST /&lt;br&gt;eventos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.54;" edge="1" parent="1" source="web" target="backend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-backend-sync" value="Coordina" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=12;labelBackgroundColor=#f8fafc;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="backend" target="sync">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-backend-notifications" value="Coordina" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=12;labelBackgroundColor=#f8fafc;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="backend" target="notifications">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-backend-storage" value="Lee / escribe" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=12;labelBackgroundColor=#f8fafc;exitX=0.5;exitY=1;entryX=0.44;entryY=0;" edge="1" parent="1" source="backend" target="storage">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="35" y="0" as="offset" />
+            <Array as="points"><mxPoint x="865" y="775" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-sync-api" value="GET · HTTPS · HTTP Basic&lt;br&gt;Respuesta JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=12;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.41;" edge="1" parent="1" source="sync" target="institutional-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-sync-storage" value="Datos e historial" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=12;labelBackgroundColor=#f8fafc;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="sync" target="storage">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="715" y="870" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="edge-notifications-storage" value="Gestiones y resultados" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=12;labelBackgroundColor=#f8fafc;exitX=0.8;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="notifications" target="storage">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1106" y="870" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="edge-notifications-whatsapp" value="Envíos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#b89538;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="notifications" target="whatsapp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-notifications-sms" value="Por confirmar" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#b89538;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.85;entryX=0;entryY=0.5;" edge="1" parent="1" source="notifications" target="sms">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1230" y="720" /><mxPoint x="1230" y="865" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Lectura del diagrama&lt;/b&gt;   Azul: interfaz y API documentada · Verde: módulos del backend · Violeta: persistencia · Amarillo / línea discontinua: definición pendiente.&lt;br&gt;Flechas: acceso, invocación o eventos; respuestas implícitas. Vista lógica, sin representar saltos de red. Autenticación de usuarios e infraestructura institucional: pendientes de concretar." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#334155;fontSize=13;align=left;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="980" width="1520" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="sources" value="Fuentes: docs/modelado/arquitectura.md · docs/fuentes/relevamiento-inicial.md · docs/fuentes/politica-gestion-morosidad-2026-09-10.md · docs/modelado/api-institucional.md" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#64748b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1070" width="1520" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

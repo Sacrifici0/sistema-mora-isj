@@ -17,6 +17,9 @@ Se genera con la herramienta de documentacion con LLM local a partir de los docu
 ### Modelado
 
 - [Arquitectura del sistema (stack y despliegue)](docs/modelado/arquitectura.md)
+- [Diagrama tecnico de contenedores y comunicaciones (draw.io)](docs/modelado/arquitectura-tecnica.drawio) (tambien en Mermaid dentro del documento de arquitectura)
+- [Diagrama tecnico en LaTeX/TikZ](docs/modelado/arquitectura-tecnica.tex) ([PDF](docs/modelado/arquitectura-tecnica.pdf), documento independiente en A3 horizontal)
+- [Diagrama de arquitectura logica (draw.io)](docs/modelado/arquitectura-logica.drawio)
 - [Modelo de dominio](docs/modelado/modelo-dominio.md) (exportacion de `uml.drawio.xml`)
 - [Casos de uso](docs/modelado/casos-de-uso.md) (diagramas de secuencia en `dss.drawio.xml`)
 - [Referencia de la API institucional (GeoPagos y GeoPat)](docs/modelado/api-institucional.md)
@@ -37,9 +40,16 @@ Se genera con la herramienta de documentacion con LLM local a partir de los docu
 Aplicacion web de tres capas desplegada como contenedores Docker sobre la infraestructura
 de la Intendencia: SPA en **React** con **shadcn/ui** sobre **Tailwind CSS**, API REST en
 **Laravel**, base de datos **PostgreSQL**, y despliegue local con **Docker Compose**.
+**Nginx** es el punto de entrada unico: sirve la SPA, termina HTTPS/WSS y deriva
+las solicitudes a PHP-FPM y las conexiones WebSocket a **Laravel Reverb**.
+**Laravel Echo** integra en React los eventos de cartera, gestiones, sincronizaciones
+y avisos internos. API, worker, scheduler y Reverb se ejecutan en contenedores
+separados de la misma aplicacion Laravel, con colas persistidas en PostgreSQL.
 El detalle esta en [docs/modelado/arquitectura.md](docs/modelado/arquitectura.md).
 
 ## Herramientas para diagramas
 
+- [draw.io / diagrams.net](https://app.diagrams.net/) (archivos editables `.drawio`)
+- [Mermaid](https://mermaid.js.org/) (diagramas integrados en Markdown)
 - [Excalidraw](https://excalidraw.com/)
 - [Mermaid to Excalidraw](https://mermaid-to-excalidraw.vercel.app/)

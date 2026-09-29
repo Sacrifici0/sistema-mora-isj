@@ -2,16 +2,18 @@
 
 ## Estado del documento
 
-- Version: 0.2
-- Fecha: 10/09/2026
-- Estado: inicial, sujeto a revision durante el relevamiento
+- Version: 0.3
+- Fecha: 28/09/2026
+- Estado: diseño inicial alineado con la arquitectura tecnica decidida
 - Alcance: Sistema de Gestion de Morosidad de la Intendencia de San Jose
 
 Este documento define como se incorporara la seguridad durante el ciclo de vida
-del sistema. En la fecha de esta version todavia no se seleccionaron el stack,
-la arquitectura de despliegue ni el mecanismo de autenticacion. Por ese motivo,
-los controles tecnicos se registran como requisitos o propuestas y no como
-controles implementados.
+del sistema. El stack y el despliegue previsto estan definidos en la
+[arquitectura del sistema](../modelado/arquitectura.md): React, Nginx, Laravel,
+Reverb/Echo y PostgreSQL, con procesos separados en Docker Compose. La confirmacion
+de infraestructura institucional y el mecanismo de autenticacion de usuarios
+siguen pendientes. Los controles se registran como requisitos o propuestas;
+todavia no son controles implementados.
 
 Este plan se complementa con:
 
@@ -37,6 +39,8 @@ Aplicar un proceso de desarrollo seguro basado en riesgos que permita:
 El plan alcanza a:
 
 - Aplicacion web y backend que se desarrollen.
+- Entrada HTTPS/WSS mediante Nginx, canales privados de Reverb y cliente Echo.
+- Colas PostgreSQL y procesos Laravel de worker y scheduler.
 - Base de datos y registros de auditoria.
 - Integracion con la API institucional.
 - Integraciones con fuentes de contactos.
@@ -99,7 +103,7 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 
 | ID | Requisito | Criterio de aceptacion inicial | Estado | Riesgos |
 | --- | --- | --- | --- | --- |
-| SEG-AUT-01 | Los usuarios deberan autenticarse mediante el mecanismo institucional que se defina. | No existiran funciones protegidas accesibles sin una identidad valida. | Pendiente | R-01, R-02 |
+| SEG-AUT-01 | Los usuarios deberan autenticarse mediante el mecanismo que se defina; inicialmente se administran usuarios locales, con integracion institucional pendiente. | No existiran funciones protegidas accesibles sin una identidad valida. | Pendiente | R-01, R-02 |
 | SEG-AUT-02 | Las funciones administrativas deberan utilizar autenticacion reforzada o MFA cuando la infraestructura lo permita. | Se documenta y prueba el mecanismo aplicado a cuentas privilegiadas. | Propuesto | R-01, R-02 |
 | SEG-AUT-03 | Las sesiones deberan expirar y poder revocarse. | Se prueban expiracion, cierre de sesion, revocacion y cookies seguras, si corresponden. | Propuesto | R-01 |
 | SEG-AUTZ-01 | La autorizacion se aplicara en el backend y denegara por defecto. | Cada endpoint y operacion protegida verifica identidad, rol y alcance. | Propuesto | R-01, R-02 |
@@ -108,7 +112,7 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 | SEG-VAL-01 | Toda entrada de usuario o integracion debera validarse en el servidor. | Se rechazan tipos, formatos, longitudes y valores fuera de las reglas definidas. | Propuesto | R-04, R-07 |
 | SEG-VAL-02 | El acceso a datos utilizara consultas parametrizadas o mecanismos equivalentes. | Las pruebas y la revision no detectan concatenacion insegura de entradas en consultas. | Propuesto | R-07 |
 | SEG-VAL-03 | El contenido mostrado o enviado se codificara para su contexto. | Las pruebas no permiten ejecutar contenido ingresado en observaciones, contactos o mensajes. | Propuesto | R-07 |
-| SEG-CIF-01 | Las comunicaciones utilizaran TLS y validaran los certificados. | Los ambientes publicados no aceptan transporte sin cifrar. | Propuesto | R-01, R-04, R-17 |
+| SEG-CIF-01 | El acceso publicado utilizara HTTPS/WSS y las integraciones HTTPS validaran certificados. FastCGI, WS y HTTP internos quedaran restringidos a la red del compose. | Nginx termina TLS; HTTP solo redirige a HTTPS si se habilita. Los servicios internos no publican puertos al host. | Propuesto | R-01, R-04, R-11, R-17 |
 | SEG-CIF-02 | Los secretos no se almacenaran en el repositorio ni dentro de las imagenes. | El escaneo de secretos no encuentra credenciales validas versionadas. | Propuesto | R-01, R-10 |
 | SEG-CIF-03 | Se definira el cifrado en reposo de datos y respaldos segun la plataforma elegida. | La configuracion y una prueba de restauracion demuestran la proteccion aplicada. | Pendiente | R-01, R-12 |
 | SEG-DAT-01 | Los datos personales y financieros se limitaran a los necesarios para cada funcion. | La respuesta de cada operacion contiene solamente los campos autorizados para el rol. | Propuesto | R-01, R-08, R-18 |
@@ -129,6 +133,8 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 | SEG-PAG-01 | Los enlaces o integraciones de pago utilizaran destinos institucionales verificados. | El sistema no permite redirecciones arbitrarias y registra el origen del enlace mostrado o enviado. | Pendiente | R-01, R-17 |
 | SEG-PER-01 | El futuro analisis de voluntad y capacidad de pago utilizara datos autorizados, criterios explicables y revision humana. | Puede justificarse cada clasificacion, corregir sus datos y demostrar que no dispara automaticamente una accion legal. | Pendiente | R-01, R-13, R-18 |
 | SEG-DISP-01 | Las integraciones utilizaran timeout, reintentos controlados y monitoreo. | Una falla externa no bloquea indefinidamente ni se interpreta como una operacion exitosa. | Propuesto | R-09 |
+| SEG-TR-01 | Los eventos de negocio usaran canales privados autorizados por Laravel, con alcance por usuario/recurso y contenido minimo. | Se prueban suscripciones permitidas y denegadas, origenes admitidos, expiracion/revocacion de acceso activo y ausencia de secretos en el cliente. La publicacion en Reverb requiere firma del servidor. | Propuesto | R-01, R-02, R-11 |
+| SEG-TR-02 | El tiempo real tendra limites de conexiones y mensajes, recuperacion por REST y publicacion de cambios despues del commit. | Se prueban desconexion/reconexion, duplicados, eventos desactualizados, rollback y fallas de worker/Reverb; la interfaz recupera el estado persistido sin depender de recibir todos los eventos. | Propuesto | R-04, R-09 |
 | SEG-OPS-01 | Produccion utilizara configuracion segura y minimo privilegio. | Se completa y revisa el checklist de hardening previo a cada entrega. | Propuesto | R-01, R-10, R-11 |
 | SEG-OPS-02 | Los respaldos deberan estar protegidos y su restauracion se probara. | Existe evidencia de una restauracion exitosa con los permisos requeridos. | Pendiente | R-12 |
 | SEG-SDL-01 | Los cambios de codigo pasaran analisis estatico y revision. | No quedan hallazgos criticos o altos sin corregir o aceptar formalmente. | Propuesto | R-07, R-10 |
@@ -157,7 +163,7 @@ Evidencias:
 - Modelo de amenazas revisado.
 - Matriz de riesgos con responsables.
 - Matriz de roles y permisos, cuando sea acordada.
-- Diagramas de arquitectura y flujos de datos, cuando se defina el stack.
+- Diagramas de arquitectura y flujos de datos actualizados con el stack decidido.
 - Registro de decisiones y preguntas pendientes.
 
 Criterio para comenzar desarrollo:
@@ -235,7 +241,8 @@ Actividades previstas:
 
 ## Herramientas previstas
 
-La seleccion final depende del stack, la plataforma de CI/CD y el despliegue.
+La seleccion final debe ajustarse al stack decidido, a la plataforma de CI/CD y
+al servidor destino que se confirme.
 Las siguientes opciones no implican que ya se hayan ejecutado.
 
 | Objetivo | Opciones | Momento | Evidencia esperada |
@@ -244,7 +251,7 @@ Las siguientes opciones no implican que ya se hayan ejecutado.
 | SCA | Trivy, Grype, OSV-Scanner o herramienta nativa del stack | Pull requests y releases | Dependencias y vulnerabilidades detectadas |
 | Secretos | Gitleaks | Commits y pull requests | Reporte sin credenciales validas |
 | SBOM | Syft u otra herramienta compatible con CycloneDX | Cada release | Archivo versionado junto al artefacto |
-| Imagenes | Trivy, Grype o AWS Inspector si se utiliza AWS | Antes del despliegue | Reporte de la imagen exacta |
+| Imagenes | Trivy o Grype | Antes del despliegue | Reporte de la imagen exacta |
 | Infraestructura | Trivy o Checkov | Cambios de infraestructura | Reporte de configuraciones inseguras |
 | DAST web | OWASP ZAP | Ambiente de testing o staging | Reporte, tickets y resultado de la nueva prueba |
 | Pruebas especificas | sqlmap, Nikto u otra herramienta autorizada | Segun alcance y riesgo | Alcance autorizado y resultados revisados |
@@ -279,10 +286,14 @@ del sistema.
 
 ## Baseline de hardening
 
-La configuracion concreta se completara cuando se defina la plataforma. Como
-minimo se verificara:
+La configuracion concreta se completara para Docker Compose sobre el servidor
+institucional que se confirme. Como minimo se verificara:
 
 - HTTPS obligatorio y certificados validos.
+- Nginx como unica entrada; WSS publicado y puertos internos de PHP-FPM, Reverb y PostgreSQL sin exposicion al host.
+- Upgrade WebSocket y timeouts coherentes con el heartbeat; `/apps` reservado a publicacion interna firmada.
+- Origenes permitidos de Reverb, autorizacion de canales privados y revocacion de suscripciones activas.
+- Limites de conexiones/eventos y reintentos de colas; monitoreo de worker, scheduler y Reverb.
 - Modo de desarrollo y paginas de diagnostico deshabilitados.
 - Cabeceras HTTP seguras y politica de origenes explicita.
 - Cookies de sesion seguras, si la autenticacion las utiliza.
@@ -330,11 +341,11 @@ hasta que:
 
 ## Decisiones pendientes que afectan la seguridad
 
-- Stack y versiones soportadas.
-- Arquitectura y plataforma de despliegue.
-- Mecanismo de autenticacion de usuarios y servicios.
+- Versiones soportadas del stack decidido.
+- Confirmacion de Docker, sistema operativo y recursos del servidor institucional.
+- Mecanismo de autenticacion de usuarios, autorizacion de canales y revocacion de conexiones activas.
 - Matriz detallada de roles, permisos y alcances.
-- Contrato, autenticacion y ambientes de la API institucional.
+- Validacion del contrato documentado de la API institucional con datos reales y ambientes disponibles; HTTP Basic ya esta documentado.
 - Clasificacion, retencion y eliminacion de datos.
 - Almacenamiento y proteccion de auditoria.
 - Herramientas definitivas de CI/CD, SAST, SCA y DAST.
@@ -354,7 +365,7 @@ decisiones del proyecto cuando sean confirmadas.
 
 El plan se revisara:
 
-- Al seleccionar el stack o la plataforma de despliegue.
+- Al cambiar el stack o confirmar la infraestructura de despliegue.
 - Al incorporar una integracion o categoria de datos.
 - Antes de cada entrega relevante.
 - Despues de una vulnerabilidad o incidente.

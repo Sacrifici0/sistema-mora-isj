@@ -207,6 +207,12 @@ Estas preguntas no bloquean el MVP y deberan retomarse cuando la Intendencia def
 
 ## Registro de decisiones
 
+Las decisiones de stack, Nginx, tiempo real con Reverb/Echo, procesos Laravel y
+colas en PostgreSQL se registran en
+[Arquitectura del sistema, seccion 8](../modelado/arquitectura.md#8-registro-de-decisiones-tecnicas).
+Los supuestos de infraestructura que requieren confirmacion con la Intendencia
+estan en la seccion 7 del mismo documento.
+
 | Fecha | ID | Tema | Decision | Fuente |
 | --- | --- | --- | --- | --- |
 | 04/09/2026 | DEC-2026-09-04-01 | Fuente de datos | Se utilizara una API; no habra Excel ni acceso directo a Replica | [Minuta](../reuniones/2026-09-04.md) |

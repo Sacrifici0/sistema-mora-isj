@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-09-28T00:00:00.000Z" agent="OpenCode" version="24.7.17" type="device">
+  <diagram id="arquitectura-tecnica-isj" name="Contenedores y comunicaciones">
+    <mxGraphModel dx="1920" dy="1250" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1250" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sistema de Gestión de Morosidad — Arquitectura técnica" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=28;fontStyle=1;fontColor=#183153;" vertex="1" parent="1">
+          <mxGeometry x="40" y="25" width="1830" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Intendencia de San José · Vista de contenedores y comunicaciones · Decisiones del equipo del 28/09/2026" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontColor=#526277;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="1830" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" value="Diseño previsto, pendiente de implementación. Backend monolítico modular; los procesos Laravel comparten código e imagen. Solo Nginx publica puertos a la red de usuarios." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=14;fontColor=#526277;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1830" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="host" value="SERVIDOR DE LA INTENDENCIA · DOCKER COMPOSE" style="swimlane;html=1;startSize=40;horizontal=1;rounded=1;arcSize=8;collapsible=0;fillColor=#eaf2fb;swimlaneFillColor=#f8fafc;strokeColor=#7b9abd;fontColor=#183153;fontSize=16;fontStyle=1;align=left;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="350" y="170" width="1240" height="840" as="geometry" />
+        </mxCell>
+        <mxCell id="network" value="RED INTERNA DE CONTENEDORES · PHP-FPM, Reverb y PostgreSQL sin puertos publicados al host" style="swimlane;html=1;startSize=35;horizontal=1;rounded=1;collapsible=0;fillColor=#f1f5f9;swimlaneFillColor=#ffffff;strokeColor=#94a3b8;dashed=1;fontColor=#475569;fontSize=13;align=left;spacingLeft=12;" vertex="1" parent="host">
+          <mxGeometry x="20" y="50" width="1200" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="&lt;b&gt;Funcionario&lt;/b&gt;&lt;br&gt;&lt;br&gt;Navegador&lt;br&gt;React + Laravel Echo&lt;br&gt;shadcn/ui + Tailwind CSS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#183153;fontSize=15;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="255" width="250" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="proxy" value="&lt;b&gt;proxy · Nginx&lt;/b&gt;&lt;br&gt;&lt;br&gt;Entrada única HTTPS / WSS&lt;br&gt;Terminación TLS&lt;br&gt;Build estático de React&lt;br&gt;FastCGI + proxy WebSocket" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#183153;fontSize=14;spacing=10;" vertex="1" parent="network">
+          <mxGeometry x="30" y="45" width="240" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;api · Laravel / PHP-FPM&lt;/b&gt;&lt;br&gt;&lt;br&gt;API REST /api&lt;br&gt;Reglas de negocio y auditoría&lt;br&gt;Autenticación y permisos&lt;br&gt;Autorización de canales privados" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=14;spacing=10;" vertex="1" parent="network">
+          <mxGeometry x="400" y="45" width="285" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;db · PostgreSQL&lt;/b&gt;&lt;br&gt;Base de datos del sistema&lt;br&gt;&lt;br&gt;Cartera, gestiones y configuración&lt;br&gt;Auditoría, avisos y colas&lt;br&gt;&lt;br&gt;&lt;i&gt;Almacenamiento persistente&lt;br&gt;mediante volumen Docker&lt;/i&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#50345e;fontSize=14;spacingTop=12;" vertex="1" parent="network">
+          <mxGeometry x="850" y="40" width="300" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="reverb" value="&lt;b&gt;reverb · Laravel Reverb&lt;/b&gt;&lt;br&gt;&lt;br&gt;reverb:start&lt;br&gt;Conexiones persistentes&lt;br&gt;Distribución a canales privados&lt;br&gt;Una instancia, sin Redis" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=14;spacing=10;" vertex="1" parent="network">
+          <mxGeometry x="30" y="370" width="240" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;worker · Laravel&lt;/b&gt;&lt;br&gt;&lt;br&gt;queue:work&lt;br&gt;Sincroniza cartera y pagos&lt;br&gt;Ejecuta envíos&lt;br&gt;Publica eventos en Reverb" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=14;spacing=10;" vertex="1" parent="network">
+          <mxGeometry x="400" y="370" width="285" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="scheduler" value="&lt;b&gt;scheduler · Laravel&lt;/b&gt;&lt;br&gt;&lt;br&gt;schedule:work&lt;br&gt;Programa sincronizaciones&lt;br&gt;y recordatorios&lt;br&gt;Encola; el worker ejecuta" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#254b29;fontSize=14;spacing=10;" vertex="1" parent="network">
+          <mxGeometry x="850" y="370" width="300" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="process-note" value="&lt;b&gt;Una aplicación, cuatro procesos Laravel&lt;/b&gt;&lt;br&gt;api / worker / scheduler / reverb: misma imagen versionada, comandos distintos.&lt;br&gt;React se compila en la imagen de Nginx; se ejecuta en el navegador. No hay contenedor web en producción." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#334155;fontSize=14;align=left;spacing=12;" vertex="1" parent="host">
+          <mxGeometry x="25" y="735" width="1190" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="institutional" value="&lt;b&gt;API institucional&lt;/b&gt;&lt;br&gt;GeoPagos / GeoPat&lt;br&gt;&lt;br&gt;Solo lectura · GET&lt;br&gt;HTTPS + HTTP Basic&lt;br&gt;Sincronización periódica&lt;br&gt;Frecuencia por acordar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#183153;fontSize=14;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="400" width="250" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="realtime-note" value="&lt;b&gt;Eventos en tiempo real&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Cartera y gestiones.&lt;br&gt;• Progreso de sincronización.&lt;br&gt;• Tareas, revisiones y avisos.&lt;br&gt;&lt;br&gt;Consultas y cambios por REST.&lt;br&gt;Tras reconectar, volver a consultar el estado por REST.&lt;br&gt;&lt;br&gt;Los pagos externos se conocen al sincronizar la API institucional." style="shape=note;whiteSpace=wrap;html=1;size=18;fillColor=#f1f5f9;strokeColor=#94a3b8;fontColor=#334155;fontSize=14;align=left;verticalAlign=top;spacing=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="530" width="250" height="335" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-https" value="HTTPS&lt;br&gt;SPA / REST / auth" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="1" source="browser" target="proxy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-wss" value="WSS&lt;br&gt;Eventos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.8;entryX=0;entryY=0.8;" edge="1" parent="1" source="browser" target="proxy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-fastcgi" value="FastCGI&lt;br&gt;/api" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="proxy" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-upgrade" value="WS · /app&lt;br&gt;Upgrade HTTP/1.1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#526277;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="proxy" target="reverb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-api-db" value="SQL&lt;br&gt;Negocio / auditoría&lt;br&gt;Encolado" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-scheduler-db" value="SQL&lt;br&gt;Encolado periódico" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.65;exitY=0;entryX=0.65;entryY=1;" edge="1" parent="1" source="scheduler" target="db">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-35" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="edge-worker-db" value="SQL: consume colas&lt;br&gt;y persiste resultados" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.65;exitY=0;entryX=0.2;entryY=1;" edge="1" parent="1" source="worker" target="db">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="955" y="470" /><mxPoint x="1280" y="470" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="edge-publish" value="HTTP firmado&lt;br&gt;/apps · Eventos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#82b366;fontSize=12;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="worker" target="reverb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-sync" value="HTTPS GET&lt;br&gt;HTTP Basic" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.2;entryX=0;entryY=0.75;" edge="1" parent="1" source="worker" target="institutional">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="160" y="0" as="offset" /><Array as="points"><mxPoint x="1150" y="624" /><mxPoint x="1150" y="531" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Lectura del diagrama&lt;/b&gt;   Azul: acceso web y API institucional · Verde: procesos Laravel · Violeta: base de datos.&lt;br&gt;Las flechas indican quién inicia la operación; las respuestas están implícitas. WSS / WS son conexiones bidireccionales. API institucional fuera del compose; ubicación física no representada." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#334155;fontSize=14;align=left;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1040" width="1840" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="security-note" value="Canales privados autorizados en Laravel mediante /api/broadcasting/auth. Eventos después del commit. /apps y secretos de publicación solo internos. Las notificaciones a contribuyentes son distintas de los avisos WebSocket a funcionarios." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=14;fontColor=#526277;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1130" width="1840" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sources" value="Fuente técnica: docs/modelado/arquitectura.md · Vista funcional complementaria: arquitectura-logica.drawio · Infraestructura y autenticación de usuarios: pendientes detallados en la documentación." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#64748b;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1190" width="1840" height="35" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
