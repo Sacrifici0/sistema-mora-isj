@@ -3,6 +3,12 @@
 **Sistema de Gestión de Morosidad — Intendencia de San José de Mayo**
 *Proyecto Fin de Carrera 2026 · Tecnólogo en Informática*
 
+**Documento preliminar.** Las definiciones posteriores se encuentran en la
+[política vigente](politica-gestion-morosidad-2026-09-10.md) y el
+[relevamiento consolidado](relevamiento-inicial.md). El seguimiento actual de
+preguntas y supuestos se mantiene en el [registro central](../definiciones-pendientes.md),
+para evitar volver a relevar decisiones ya confirmadas.
+
 ---
 
 ## 1. Contexto y Problema

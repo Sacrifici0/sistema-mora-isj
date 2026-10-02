@@ -1,4 +1,53 @@
+# Casos de uso
 
+## Estado de validación
+
+**Revisión documental: 02/10/2026.** Este catálogo combina necesidades confirmadas
+con flujos de diseño que contienen supuestos. Los pasos detallados no acreditan
+por sí solos un acuerdo del cliente. Para implementarlos, consultar el
+[registro central de definiciones pendientes](../definiciones-pendientes.md) y
+registrar la adopción provisional o resolución de las decisiones afectadas.
+
+La siguiente matriz identifica las dependencias de cada caso. Cuando un flujo fija
+un criterio todavía abierto —por ejemplo, principal único, pago automático o revisión
+por aprobador— debe leerse como **propuesto**, no como requisito validado.
+La presencia de un caso tampoco lo incluye automáticamente en el MVP (`ALC-01`).
+
+| Caso | Dependencias / verificaciones |
+| --- | --- |
+| Gestionar tipos de deuda o tributo | DOM-06, INT-06, GES-01: catálogo de origen, edición local y autoridad. |
+| Configurar rangos de mora | MOR-01 a MOR-04: rangos comunes iniciales, límites, vigencia y permisos; selección por tributo pendiente de alineación. |
+| Configurar acciones y canales por nivel de mora | GES-01, MOR-05: acción y canal, obligatoriedad y efectos de la configuración. |
+| Gestionar usuarios y permisos / Crear usuario | USR-01, USR-03: matriz, multirrol, permisos configurables e identidad. |
+| Analizar efectividad de canales | ALC-02, DOM-07, PAG-03: fórmula y datos; porcentaje de respuestas no equivale por sí solo a recuperación. |
+| Gestionar casos de contacto / Registrar acción de notificación | DOM-01, CON-02, CON-04, GES-01 a GES-03: unidad de gestión, contacto, estados y ejecución externa/integrada. |
+| Validar u observar una acción | USR-02, GES-02: necesidad y momento de revisión, separación de funciones y correcciones. |
+| Consultar bitácora de auditoría | SEG-01, SEG-02, USR-01: cobertura, consulta y retención. |
+| Sincronizar la cartera con la API institucional | INT-01 a INT-09, DOM-01 a DOM-07: contrato agregado, claves, conflictos y aplicación de lotes. |
+| Consultar y filtrar la cartera | MOR-07, DOM-05 a DOM-07, USR-01: filtros sobre datos agregados y alcance de acceso. |
+| Identificar deudores sin datos de contacto suficientes | CON-04, CON-05: utilidad por canal y estados válidos. |
+| Registrar un contacto y su procedencia | CON-02, CON-03, CON-05, INT-06: terceros, procedencias múltiples y normalización. |
+| Seleccionar el contacto principal de un contribuyente | CON-01: unicidad global o por tipo/canal aún no resuelta. |
+| Dar de baja lógica un contacto | CON-01, CON-04: motivo, reactivación y baja del único/principal sin impedirla por falta de reemplazo. |
+| Gestionar tipos de acción | GES-01, MOR-05, USR-01: canal, unicidad, baja histórica y permisos. |
+| Consultar el historial de acciones de una deuda | DOM-01, GES-02, GES-04, USR-02: unidad, evidencia y revisión opcional según decisión. |
+| Consultar un convenio y sus deudas asociadas | CNV-01, CNV-02: contrato y relaciones que la API actual no entrega. |
+| Actualizar el estado de la deuda por incumplimiento de convenio | CNV-03, CNV-04, PAG-04: cumplimiento y restauración/reconciliación, no inferibles de CONVENIO=SI. |
+| Actualizar el estado de las deudas por facturas pagadas | PAG-01 a PAG-04: modalidad, secuencia y evidencia; automatización aún no acordada. |
+| Enviar recordatorios automáticos por WhatsApp en mora temprana | MOR-02, MOR-03, GES-03, GES-04, NOT-01, NOT-02, CON-01 a CON-05: requisito confirmado, reglas operativas pendientes. |
+| Registrar una intimación formal en mora inicial | LEG-01, USR-02, GES-04, SEG-03: autorización, evidencia y revisión no confirmadas. |
+| Priorizar grandes deudores recurrentes | MOR-06, DOM-07: no están confirmados los umbrales ni los criterios del flujo. |
+| Registrar el reporte al Clearing de Informes | LEG-02, USR-02: modalidad, requisitos y rectificación; revisión propuesta. |
+| Derivar una deuda a ejecución judicial | LEG-03, USR-01, USR-02: autoridad y condiciones no se deducen del nombre «aprobador». |
+| Registrar la depuración de una deuda por prescripción | LEG-04: fundamento, autoridad y restricciones del flujo pendientes de validar. |
+| Iniciar sesión en el sistema | USR-03: mecanismo y política de acceso por concretar. |
+| Exportar información de la cartera | ALC-03, SEG-01, USR-01: Excel diferido, formato y permisos por definir; no es compromiso del incremento actual. |
+
+Los [diagramas de secuencia](dss.drawio.xml) cubren solo parte del catálogo y
+necesitan actualización del flujo de integración (`DOC-03`). En particular, HTTP
+Basic acompaña cada GET, sin una llamada separada de login a la API institucional.
+
+## Catálogo de flujos
 
 | Nombre | Gestionar tipos de deuda o tributo  |
 | :---- | :---- |

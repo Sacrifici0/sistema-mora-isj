@@ -8,9 +8,15 @@ Referencia de los endpoints que la Intendencia expone para el proyecto. Sirve de
   - Especificacion OpenAPI 3.0.3, version `1.1.0`, obtenida el 23/09/2026 de `https://servicios.sanjose.gub.uy/utec_geopagos_service/docs/openapi.json`. Copia local: [openapi-utec-geopagos.json](openapi-utec-geopagos.json).
   - *API UTEC GeoPagos, Manual de uso e integracion* (11 pags., `/docs/Manual.pdf`): cubre los 3 endpoints de GeoPagos.
   - *API UTEC GeoPat, Adjunto al manual* (6 pags., `/docs/Anexo_1.pdf`): cubre los 3 endpoints de GeoPat.
-- **Alcance:** todo lo descrito aqui sale de esos tres documentos. Los ejemplos son ficticios. **No se ejecutaron consultas contra la API real**, por lo que el comportamiento observado (volumen, formatos reales, tiempos) esta pendiente de verificar con Postman.
+- **Alcance:** la referencia del contrato procede de esos tres documentos. Los ejemplos son ficticios. Se documentaron pruebas sin datos autenticados el 24/09/2026 (ver seccion correspondiente); **no se verificaron respuestas con datos autenticados**, volumen, formatos reales ni tiempos de las consultas exitosas.
 - **Discrepancias entre fuentes:** en algunos puntos el manual y el spec no coinciden (ver [Discrepancias a verificar](#discrepancias-a-verificar)). Donde hay conflicto, este documento lo indica en lugar de elegir una version.
 - Los apartados marcados como **Observacion** son interpretaciones a validar con el cliente, no requisitos.
+
+**Seguimiento:** las verificaciones de integracion y los limites para el desarrollo
+se mantienen en el [registro central](../definiciones-pendientes.md), especialmente
+`DOM-01` a `DOM-07`, `INT-01` a `INT-09`, `PAG-01` a `PAG-04` y `CNV-01`.
+La existencia de esta referencia no acredita que todos los casos de uso puedan
+implementarse con los datos actuales.
 
 ## Datos generales
 
@@ -453,7 +459,7 @@ Interpretaciones a validar; ninguna esta confirmada por el cliente. Se relaciona
 
 1. **No hay identificador de factura.** La deuda llega agregada por `CM` (el manual indica que se agrupa por `CM`), no factura por factura. Con esta API el sistema no puede modelar facturas individuales ni calcular la mora por factura; solo puede trabajar con `DEUDA_DESDE` (primer vencimiento adeudado) y `ULTIMO_VENCIMIENTO`.
 2. **Se pierde el detalle por tributo.** `TRIBUTOS_DEUDA` y `ANIOS_DEUDA` son listas en texto separadas por coma y `IMPORTE_DEUDA` es un unico total. La politica define la clase de deudor por `PADTIPO` + tributo, pero la API no permite asignar importe ni antiguedad a cada tributo. Tampoco hay catalogo que traduzca los codigos de tributo.
-3. **Los cobros son solo el ultimo de cada padron.** Los endpoints `canceladas` devuelven un cobro por padron y periodo, no la secuencia completa, y pueden repetir cobros compartidos entre padrones. Esto condiciona la logica de "marcar como pagadas tambien las facturas anteriores de la secuencia" del caso de uso de facturas pagadas, y obliga a consultar por ventanas de fechas consecutivas y sin huecos (la fecha final es excluyente) para no perder cobros.
+3. **Los cobros son solo el ultimo de cada padron.** Los endpoints `canceladas` devuelven un cobro por padron y periodo, no la secuencia completa, y pueden repetir cobros compartidos entre padrones. Esto condiciona la logica de "marcar como pagadas tambien las facturas anteriores de la secuencia". Las ventanas consecutivas sin huecos evitan omitir dias, pero **no garantizan recuperar todos los cobros**: si hay varios para el mismo padron en una ventana, incluso de un dia, solo se devuelve el ultimo. La completitud y las correcciones tardias requieren otra garantia o ampliacion del contrato (`PAG-03`).
 4. **`pendientes` es una foto del momento.** No admite fecha de corte (el parametro fue retirado) y no reconstruye el pasado. Para conservar historia de mora hay que guardar cada sincronizacion como snapshot con su fecha y hora, coherente con la trazabilidad exigida en el caso de uso de sincronizacion.
 5. **El importe pendiente no se puede sumar sin mas.** La deuda de un convenio activo puede aparecer en el padron del convenio y en los padrones vinculados, asi que el total de la cartera calculado sumando `IMPORTE_DEUDA` puede duplicar deuda. Ademas hay importes negativos (ajustes) y `null`. Los indicadores de cartera deben definir como deduplicar o excluir la deuda de convenios.
 6. **No existe endpoint de convenios.** Solo se informa `CONVENIO` (`SI`/`NO`) por padron. Los casos de uso de consulta y quiebre de convenios requieren datos que hoy no estan expuestos (convenio, deudas que lo integran, estado previo de cada deuda).

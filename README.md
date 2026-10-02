@@ -8,6 +8,19 @@ Entregable: [Informe de Fase I y Fase II](docs/informe.pdf) ([fuente LaTeX](docs
 Se genera con la herramienta de documentacion con LLM local a partir de los documentos de
 `docs/`; no se edita a mano.
 
+El informe actual es un **borrador pendiente de alineacion** con las fuentes vigentes
+(ver `DOC-01` en el registro). No utilizar sus afirmaciones nuevas como requisitos confirmados.
+
+### Desarrollo por incrementos
+
+- [Registro central de definiciones pendientes y supuestos](docs/definiciones-pendientes.md):
+  preguntas, evidencia conocida, criterios provisionales propuestos, impacto y momento de resolucion.
+- [Agenda de reuniones](docs/reuniones/preguntas-proxima-reunion.md): seleccion de temas
+  por incremento, referenciados mediante IDs del registro.
+
+Antes de implementar una capacidad, revisar sus pendientes y registrar las decisiones
+provisionales adoptadas. Las propuestas del registro no son acuerdos del cliente.
+
 ### Fuentes (insumo del cliente y relevamiento)
 
 - [Politica de gestion de la morosidad (fuente funcional autoritativa)](docs/fuentes/politica-gestion-morosidad-2026-09-10.md)
@@ -27,7 +40,7 @@ Se genera con la herramienta de documentacion con LLM local a partir de los docu
 ### Reuniones
 
 - [Minuta de la reunion del 04/09/2026](docs/reuniones/2026-09-04.md)
-- [Preguntas pendientes](docs/reuniones/preguntas-proxima-reunion.md)
+- [Agenda de definiciones para proximas reuniones](docs/reuniones/preguntas-proxima-reunion.md)
 
 ### Seguridad
 

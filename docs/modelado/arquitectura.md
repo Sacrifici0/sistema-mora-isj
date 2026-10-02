@@ -249,10 +249,18 @@ no hay WebSocket con GeoPagos/GeoPat ni conocimiento inmediato de pagos externos
 
 El modelo de dominio que implementa la base PostgreSQL esta en
 [modelo-dominio.md](modelo-dominio.md) (exportado de `uml.drawio.xml`). Los diagramas de
-secuencia del sistema, uno por caso de uso, estan en `dss.drawio.xml` y se corresponden
-con [casos-de-uso.md](casos-de-uso.md).
+secuencia disponibles estan en `dss.drawio.xml` y cubren parcialmente el catalogo de
+[casos-de-uso.md](casos-de-uso.md). El modelo contiene supuestos de diseño;
+antes de implementarlo se deben revisar sus dependencias funcionales y de datos
+en el [registro central](../definiciones-pendientes.md) (`DOC-02`, `DOC-03`).
 
 ## 7. Supuestos y pendientes
+
+El estado y las propuestas para estos puntos se siguen en el
+[registro central](../definiciones-pendientes.md): `USR-03`, `INT-03`, `NOT-01` a
+`NOT-03`, `OPS-01` a `OPS-05`, `SEG-02` y `SEG-03`. Incluye la persistencia de
+adjuntos y la recepcion de estados de proveedores, que deben concretarse segun
+el incremento. Las decisiones de stack de este documento permanecen adoptadas.
 
 - **Supuesto:** la Intendencia puede ejecutar contenedores Docker en sus servidores. Hay
   que confirmarlo con el area de infraestructura, junto con el sistema operativo del

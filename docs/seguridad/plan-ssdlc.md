@@ -341,6 +341,14 @@ hasta que:
 
 ## Decisiones pendientes que afectan la seguridad
 
+Su seguimiento operativo se centraliza en el
+[registro de definiciones pendientes](../definiciones-pendientes.md): `USR-01` a
+`USR-03`, `SEG-01` a `SEG-04`, `OPS-01` a `OPS-05`, `INT-01`, `INT-09`,
+`NOT-01` a `NOT-03`, `LEG-01` a `LEG-04`, `MED-01` y `MOR-08`.
+Los IDs `SEG-xx` del registro identifican preguntas; los IDs completos
+`SEG-AUT-01`, `SEG-AUD-01`, etc. de este plan identifican requisitos de seguridad.
+Resolver una pregunta no significa que el control ya este implementado.
+
 - Versiones soportadas del stack decidido.
 - Confirmacion de Docker, sistema operativo y recursos del servidor institucional.
 - Mecanismo de autenticacion de usuarios, autorizacion de canales y revocacion de conexiones activas.
@@ -357,9 +365,9 @@ hasta que:
 - Alcance y proveedor de pagos en linea y debito automatico.
 - Datos, finalidad y controles del futuro analisis de voluntad y capacidad de pago.
 
-Estas decisiones deberan actualizarse tambien en las
-[preguntas pendientes](../reuniones/preguntas-proxima-reunion.md) y en el registro de
-decisiones del proyecto cuando sean confirmadas.
+Estas decisiones deberan registrarse con evidencia en el registro central cuando
+sean adoptadas o confirmadas. La [agenda de reuniones](../reuniones/preguntas-proxima-reunion.md)
+selecciona los IDs a tratar; no mantiene un segundo estado de cada pregunta.
 
 ## Revision del plan
 

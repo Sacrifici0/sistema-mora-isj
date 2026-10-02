@@ -2,12 +2,39 @@
 
 **Sistema de Gestion de Morosidad — Intendencia de San Jose de Mayo**
 
-Modelo de entidades, atributos y relaciones del sistema. Es la fuente del esquema
-relacional que se implementa en PostgreSQL (ver [arquitectura.md](arquitectura.md)).
+Modelo de entidades, atributos y relaciones del sistema. Es una base de diseño
+para el esquema relacional de PostgreSQL (ver [arquitectura.md](arquitectura.md));
+las relaciones y reglas sujetas a verificacion no son un esquema definitivo aprobado.
 
 Este archivo es la **exportacion en texto** del diagrama de clases contenido en
 `uml.drawio.xml` (bloque PlantUML). El diagrama sigue siendo la fuente editable; este
 archivo existe para que el modelo sea legible y diffeable fuera de draw.io.
+
+## Estado de validacion y dependencias
+
+**Revision documental: 02/10/2026.** El bloque PlantUML conserva el diseño existente.
+Sus supuestos se siguen en el [registro central](../definiciones-pendientes.md).
+Antes de convertirlos en migraciones, resolver o adoptar explicitamente un criterio
+para los puntos «Base» afectados. Las propuestas del registro tampoco estan adoptadas
+por su sola inclusion en la documentacion.
+
+| Parte del modelo | Supuesto o limite que debe verificarse | IDs del registro |
+| --- | --- | --- |
+| Contribuyente, Padron y Deuda | Identidad, titularidad, cardinalidades y unidad de gestion; origen + CM aun requiere validacion. | DOM-01 a DOM-05 |
+| Tributo, ClaseDeudor y Fuente | Una clase/tributo por deuda no resuelve por si sola la respuesta agregada multitributo ni la relacion entre origenes. | DOM-06, DOM-07 |
+| Factura y PagoInformado | La API actual no entrega facturas individuales ni relacion cobro–factura; posicionSecuencia no tiene criterio confirmado. | PAG-01 a PAG-04, INT-08 |
+| RangoMora e HistorialMora | Configuracion por tributo en el diagrama frente a rangos comunes iniciales de la politica; unidad, fecha base y limites abiertos. | MOR-01 a MOR-04 |
+| Convenio y ConvenioFactura | Relacion con facturas y contribuyente, cardinalidades, estados y restauracion pendientes; CONVENIO=SI no implica cumplimiento. | CNV-01 a CNV-04 |
+| Contacto | Principal global/por canal, representacion de terceros, procedencias multiples, versiones y validez sin cerrar. | CON-01 a CON-05, INT-06 |
+| TipoAccion, Canal, ConfiguracionAccionMora y Accion | Canal obligatorio y usuario humano por accion no cubren necesariamente actuaciones sin canal o ejecuciones automaticas. Faltan reglas de estados, destinatario historico, intentos y evidencias. | GES-01 a GES-04, MOR-05, SEG-01, SEG-03 |
+| RevisionAccion, Usuario, Rol y Permiso | Revision, multirrol y matriz de permisos son diseños sujetos a acuerdo; autenticacion por concretar. | USR-01 a USR-03 |
+| Sincronizacion y Auditoria | Referencias externas, errores por registro, snapshots, correlacion, retencion e integridad necesitan diseño detallado. | INT-02 a INT-07, SEG-01, SEG-02 |
+| Capacidades no representadas completamente | Adjuntos, estados de entrega, avisos internos y actuaciones requieren evaluar ampliaciones segun el incremento. | SEG-03, NOT-01, OPS-04, LEG-01 a LEG-04, DOC-02 |
+
+Al adoptar un cambio, actualizar `uml.drawio.xml` y su exportacion en conjunto,
+referenciando la resolucion del registro. La nota del diagrama que dice que facturas
+anteriores «pueden» considerarse pagadas no vuelve opcional la regla confirmada en
+la minuta: sigue pendiente como aplicarla con datos suficientes (`PAG-01`).
 
 ## Enumeraciones y roles
 

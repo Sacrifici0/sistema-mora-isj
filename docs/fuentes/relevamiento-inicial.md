@@ -6,6 +6,13 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, en el marco del
 
 ## Estado del documento
 
+**Seguimiento desde el 02/10/2026:** las preguntas, verificaciones y criterios
+provisionales se consolidan en el [registro central](../definiciones-pendientes.md).
+Los pendientes de este relevamiento describen el contexto funcional; consultar el
+registro para su estado actual. Ya existe contrato de API y autenticacion HTTP Basic
+documentada en [la referencia institucional](../modelado/api-institucional.md);
+quedan por verificar los datos reales, la suficiencia del contrato y su operacion.
+
 Este documento consolida la informacion del documento inicial del proyecto, la primera reunion con el cliente, la [reunion del 04/09/2026](../reuniones/2026-09-04.md) y la [Politica de gestion de la morosidad](politica-gestion-morosidad-2026-09-10.md). La politica fue confirmada por el cliente, es la fuente funcional autoritativa y prevalece ante diferencias con documentos anteriores. El alcance tecnico todavia esta en etapa de descubrimiento.
 
 Para evitar tomar interpretaciones como requisitos definitivos, se utilizan las siguientes categorias:
