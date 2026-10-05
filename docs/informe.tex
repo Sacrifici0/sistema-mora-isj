@@ -344,7 +344,7 @@ Los objetivos específicos incluyen:
     \item Desarrollar un módulo de análisis y segmentación que permita la visualización, edición y análisis de deudas, contribuyentes y contactos, integrando capacidades de filtros avanzados.
     \item Implementar un sistema de gestión de contactos con control de validez, alertas automáticas y trazabilidad completa de datos, incluyendo integración con datos de aplicaciones externas.
     \item Crear un módulo de acciones de cobranza que facilite el registro, seguimiento y resolución de gestiones, con capacidad de asociar intervenciones y generar historiales completos por deuda.
-    \item Desarrollar capacidades de analítica predictiva mediante machine learning para la detección de patrones de morosidad y generación de alertas inteligentes que apoyen el proceso de cobranza.
+    \item Facilitar el análisis de la cartera y de los resultados de las gestiones mediante consultas e indicadores, cuya definición funcional está pendiente de acordar.
     \item Garantizar la integración con sistemas externos como API institucionales para la obtención de datos de deudas y contactos.
 \end{itemize}
 
@@ -437,86 +437,83 @@ El estado de validación de cada punto del alcance y la evidencia disponible se 
 
 \subsection{Arquitectura general}
 
-La arquitectura del sistema se presenta como una estructura desacoplada basada en servicios, diseñada para facilitar la evolución independiente de sus componentes y asegurar la escalabilidad y mantenibilidad a largo plazo. La arquitectura general se compone de una capa de presentación, una capa de aplicación y una capa de datos, cada una con responsabilidades bien definidas. La capa de presentación se encarga de la interfaz de usuario, la capa de aplicación maneja la lógica de negocio, y la capa de datos gestiona el almacenamiento y recuperación de información. Esta separación de responsabilidades permite una mayor flexibilidad en el desarrollo y mantenimiento del sistema.
+La arquitectura decidida por el equipo es una aplicación web de tres capas: cliente React en el navegador, backend Laravel como monolito modular y PostgreSQL para la persistencia. Nginx sirve la aplicación web y es el único punto de entrada. Los procesos de API, worker, scheduler y Laravel Reverb comparten el código de Laravel, pero se ejecutan en contenedores separados. La interfaz realiza consultas y cambios por REST; Laravel Echo recibe los avisos en tiempo real mediante WebSocket.
 
 \begin{lstlisting}[style=diagrama,caption={Arquitectura general del sistema}]
 graph TD;
-    Presentacion[Capa de Presentación] --> Aplicacion[Capa de Aplicación];
-    Aplicacion --> Datos[Capa de Datos];
-    Aplicacion --> Analitica[Servicio de Analítica];
-    Analitica --> Datos;
+    Navegador[React y Laravel Echo] -->|HTTPS y WSS| Proxy[Nginx];
+    Proxy -->|FastCGI| API[Laravel API];
+    Proxy -->|WebSocket| Reverb[Laravel Reverb];
+    API -->|SQL| DB[(PostgreSQL)];
+    Scheduler[Laravel Scheduler] -->|Encola| DB;
+    Worker[Laravel Worker] -->|Procesa trabajos| DB;
+    Worker -->|Eventos| Reverb;
+    Worker -->|HTTPS GET y HTTP Basic| Institucional[API institucional];
 \end{lstlisting}
 
 \subsection{Componentes del sistema}
 
-\subsubsection{Capa de Presentación}
-\textbf{Responsabilidad:} Proporcionar la interfaz de usuario a través de una aplicación web.
-\textbf{Tecnología propuesta:} Se sugiere utilizar un framework moderno como React o Angular para el desarrollo de la interfaz.
-\textbf{Interfaces que expone:} RESTful APIs para comunicarse con la capa de aplicación.
-\textbf{Dependencias:} Depende de la capa de aplicación para obtener datos y realizar acciones.
+\subsubsection{Cliente web y punto de entrada}
+La SPA se implementa en React con componentes shadcn/ui y estilos Tailwind CSS. Laravel Echo recibe eventos de cartera, gestiones y sincronizaciones. Nginx sirve los archivos compilados de React, termina HTTPS/WSS y deriva las solicitudes de la API a PHP-FPM y las conexiones WebSocket a Reverb.
 
-\subsubsection{Capa de Aplicación}
-\textbf{Responsabilidad:} Implementar la lógica de negocio del sistema.
-\textbf{Tecnología propuesta:} Se recomienda utilizar Node.js con Express o Spring Boot para el desarrollo de la capa de aplicación.
-\textbf{Interfaces que expone:} RESTful APIs para la capa de presentación y servicios internos.
-\textbf{Dependencias:} Depende de la capa de datos para el almacenamiento y recuperación de información y del servicio de analítica para procesos avanzados.
+\subsubsection{Aplicación y procesos de segundo plano}
+Laravel expone una API REST en JSON y concentra las reglas de negocio, autenticación, autorización y auditoría. Laravel Scheduler programa y encola trabajos; Laravel Queues con driver de base de datos en PostgreSQL permite al worker ejecutar sincronizaciones y envíos. Laravel Reverb distribuye eventos por canales privados autorizados. API, worker, scheduler y Reverb son procesos de la misma aplicación, no servicios de negocio independientes.
 
-\subsubsection{Capa de Datos}
-\textbf{Responsabilidad:} Gestionar el almacenamiento y recuperación de datos del sistema.
-\textbf{Tecnología propuesta:} Se sugiere utilizar PostgreSQL como sistema de gestión de bases de datos.
-\textbf{Interfaces que expone:} APIs para la capa de aplicación.
-\textbf{Dependencias:} Ninguna.
-
-\subsubsection{Servicio de Analítica}
-\textbf{Responsabilidad:} Proveer capacidades de análisis y procesamiento de datos avanzados.
-\textbf{Tecnología propuesta:} Se recomienda utilizar Python con bibliotecas como Pandas y Scikit-learn para el desarrollo del servicio de analítica.
-\textbf{Interfaces que expone:} APIs para la capa de aplicación.
-\textbf{Dependencias:} Depende de la capa de datos para el acceso a los datos necesarios para el análisis.
+\subsubsection{Capa de datos}
+PostgreSQL almacena la cartera, las gestiones, la configuración, la auditoría, los estados de sincronización y las colas persistentes. Laravel se comunica con la base mediante el protocolo de PostgreSQL en la red interna de contenedores. La analítica de efectividad, cuando se definan sus indicadores, se resolverá mediante consultas SQL desde la propia API.
 
 \subsection{Comunicación e interconexiones}
 
-\begin{table}[h]
-\centering
 \begingroup
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{|L{2.55cm}|L{2.5cm}|L{2.4cm}|L{1.8cm}|L{2.75cm}|L{2.1cm}|}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|L{2.2cm}|L{2.2cm}|L{2.8cm}|L{1.6cm}|L{3.2cm}|L{2.1cm}|}
+\caption{Comunicación e interconexiones entre componentes del sistema} \\
 \hline
 \textbf{Origen} & \textbf{Destino} & \textbf{Protocolo} & \textbf{Formato de datos} & \textbf{Autenticación} & \textbf{Frecuencia} \\ \hline
-Capa de Presentación & Capa de Aplicación & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
-Capa de Aplicación & Capa de Datos & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
-Capa de Aplicación & Servicio de Analítica & HTTP/REST & JSON & OAuth2 & Según necesidad \\ \hline
-\end{tabular}
+\endfirsthead
+\hline
+\textbf{Origen} & \textbf{Destino} & \textbf{Protocolo} & \textbf{Formato de datos} & \textbf{Autenticación} & \textbf{Frecuencia} \\ \hline
+\endhead
+Navegador & Nginx & HTTPS & HTML, JS, CSS y JSON & Laravel valida las operaciones protegidas & A demanda \\ \hline
+Navegador / Echo & Nginx / Reverb & WSS / WS & Eventos & Canales privados autorizados por Laravel & Conexión persistente \\ \hline
+Nginx & Laravel API & FastCGI interno & Solicitudes y respuestas HTTP & Laravel valida identidad y permisos & A demanda \\ \hline
+API, worker y scheduler & PostgreSQL & Protocolo PostgreSQL & SQL & Credenciales de base en el servidor & A demanda \\ \hline
+Worker & Reverb & HTTP interno & Eventos JSON & Solicitudes firmadas & Al publicar eventos \\ \hline
+Worker & API institucional & HTTPS GET & JSON & HTTP Basic en cada solicitud & Periódica, por definir \\ \hline
+\end{longtable}
 \endgroup
-\caption{Comunicación e interconexiones entre componentes del sistema}
-\end{table}
 
 \subsection{Consideraciones de diseño y escalabilidad}
 
-La arquitectura del sistema está diseñada para ser escalable y flexible, permitiendo la adición de nuevos servicios y la expansión de la capacidad existente sin afectar el funcionamiento del sistema. La separación de la lógica de negocio y la interfaz de usuario facilita la escalabilidad horizontal de la capa de aplicación. Además, el uso de servicios desacoplados permite la escalabilidad independiente de cada componente, optimizando el uso de recursos y mejorando la respuesta del sistema ante cargas variables.
+El despliegue inicial prevé una instancia por servicio y dimensionamiento vertical para una cartera municipal atendida por un equipo reducido. La separación de procesos permite ajustar recursos y concurrencia, pero multiplicar instancias exige revisar sesiones, colas y distribución de eventos. Los eventos se publican después de persistir los cambios; tras una desconexión, la SPA recupera el estado vigente por REST.
 
 \subsection{Arquitectura de despliegue}
 
-El sistema está diseñado para ser desplegado en un entorno de contenedores, utilizando tecnologías como Docker y Kubernetes para gestionar los servicios y asegurar su disponibilidad y escalabilidad. La arquitectura de despliegue se organiza en múltiples ambientes, incluyendo desarrollo, pruebas y producción, cada uno con su propia configuración y recursos.
+El despliegue previsto es local, sobre infraestructura de la Intendencia, con Docker Compose. Incluye los contenedores \texttt{proxy} (Nginx), \texttt{api}, \texttt{worker}, \texttt{scheduler}, \texttt{reverb} y \texttt{db} (PostgreSQL). React se compila en la imagen de Nginx y se ejecuta en el navegador. PostgreSQL utiliza almacenamiento persistente. Se prevén desarrollo local y producción institucional; un ambiente intermedio de pruebas depende de la infraestructura disponible.
 
 \begin{lstlisting}[style=diagrama,caption={Arquitectura de despliegue del sistema}]
 graph TD;
-    Desarrollo[Desarrollo] --> Pruebas[Pruebas];
-    Pruebas --> Produccion[Producción];
-    Produccion --> Contenedores[Contenedores Docker];
-    Contenedores --> Kubernetes[Kubernetes];
+    Funcionario[Navegador: React y Echo] --> Proxy[proxy: Nginx];
+    Proxy --> API[api: Laravel y PHP-FPM];
+    Proxy --> Reverb[reverb: Laravel Reverb];
+    API --> DB[(db: PostgreSQL)];
+    Scheduler[scheduler: Laravel] --> DB;
+    Worker[worker: Laravel] --> DB;
+    Worker --> Reverb;
+    Worker --> Externa[API institucional];
 \end{lstlisting}
 
 \subsection{Tecnologías de la Fase II}
 
-Para la Fase II, se propone un stack tecnológico que incluye React o Angular para la capa de presentación, Node.js o Spring Boot para la capa de aplicación, PostgreSQL para la capa de datos y Python para el servicio de analítica. Estas tecnologías fueron seleccionadas por su capacidad para satisfacer las necesidades del sistema, como la escalabilidad, la facilidad de mantenimiento y la integración con servicios externos. La justificación de cada elección se basa en su madurez, comunidad de soporte y compatibilidad con los requisitos del sistema.
+El stack decidido por el equipo comprende React, shadcn/ui y Tailwind CSS para la interfaz; Laravel para la API, las colas, el planificador y Reverb; Laravel Echo para la recepción de eventos en el navegador; PostgreSQL para persistencia; Nginx como punto de entrada; y Docker Compose para el despliegue. Esta elección corresponde a una aplicación mantenible por el equipo y por la Intendencia, con una sola base de código para el backend. Las versiones concretas y la capacidad del servidor están pendientes de definir.
 
 \subsection{Supuestos y pendientes}
 
 \begin{itemize}
-  \item **Supuesto:** La integración con servicios externos se realizará utilizando APIs RESTful, lo cual debe ser validado con el cliente.
-  \item **Pendiente:** La frecuencia exacta de las comunicaciones entre componentes y la definición de los endpoints de las APIs externas aún no han sido proporcionados por el cliente.
-  \item **Supuesto:** La escalabilidad del sistema se manejará principalmente a través de la escalabilidad horizontal de los servicios, lo cual debe ser confirmado con el cliente.
-  \item **Pendiente:** La definición de los ambientes de despliegue y su configuración específica aún no ha sido finalizada.
+  \item \textbf{Confirmado en el contrato documental:} La API institucional expone seis consultas GET de GeoPagos y GeoPat autenticadas mediante HTTP Basic; las respuestas con datos reales aún no se han verificado.
+  \item \textbf{Pendiente:} Acordar la frecuencia de sincronización y medir el volumen y los tiempos de respuesta reales de la API institucional.
+  \item \textbf{Pendiente:} Confirmar con infraestructura la disponibilidad de Docker, los recursos del servidor, la red, los certificados y los ambientes institucionales.
+  \item \textbf{Pendiente:} Definir el mecanismo de autenticación de usuarios de la aplicación, el proveedor de WhatsApp y las reglas de operación de los canales externos.
 \end{itemize}
 
 
