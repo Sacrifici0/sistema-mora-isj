@@ -75,15 +75,14 @@
 
 \title{Sistema de Gestión de la Morosidad — Informe de Fase I y Fase II}
 \author{Intendencia de San José · Proyecto Fin de Carrera 2026}
-\date{2026-09-24}
+\date{Octubre de 2026}
 
 \begin{document}
 
 \maketitle
 
 \begin{center}\small
-Borrador generado el 2026-09-24 con el modelo \texttt{phi4:14b} ejecutado localmente.\\
-Requiere revision humana antes de ser entregado.
+Borrador en revisión. El contenido se ajustará por partes antes de la entrega.
 \end{center}
 
 \tableofcontents
@@ -91,334 +90,183 @@ Requiere revision humana antes de ser entregado.
 
 % ---------- requerimientos ----------
 
-% Generado por llm/generar_docs.py el 2026-09-24
-% Modelo: phi4:14b (num_ctx=16384)
-% Fuentes utilizadas:
-%   - G5 - Informe Final.pdf :: 4.1 Análisis del Dominio
-%   - G5 - Informe Final.pdf :: 4.2 Análisis Funcional
-%   - G5_-_Anexos.pdf :: Anexo 7 Modelo de Casos de Uso
-%   - G1 - Anexos.pdf :: Anexo 2 Requerimientos
-%   - casos-de-uso.md :: (documento completo)
-%   - fuentes/politica-gestion-morosidad-2026-09-10.md :: (documento completo)
-%   - relevamiento-inicial.md :: (documento completo)
+% Revisado contra la politica, la minuta, el relevamiento y el contrato API.
 
 \section{Requerimientos}
 
+Los casos enumeran las necesidades identificadas para el sistema; su inclusión en una entrega se trata en la sección de alcance.
+
 \subsection{Análisis del dominio}
 
-\subsubsection{Descripción del dominio}
+El sistema apoya a la Intendencia en la consulta de la cartera, su clasificación, la gestión de contactos y el registro trazable de actuaciones de cobranza. Un padrón se identifica mediante su CM y está asociado a un contribuyente; cada contribuyente posee un código único. La cardinalidad detallada y el formato de esos códigos aún no se fijaron. Los contactos pueden ser teléfonos o correos, provenir de distintas aplicaciones y pertenecer incluso a terceros.
 
-El dominio del Sistema de Gestión de Morosidad abarca la administración integral de la información de contribuyentes y deudas, facilitando la clasificación, segmentación y gestión de morosos. El sistema modela entidades como contribuyentes, padrones, deudas, contactos y acciones de cobranza, permitiendo una gestión basada en información consolidada y trazable.
+La clase de deudor se determina por la combinación de \texttt{PADTIPO} y código de tributo. La política identifica CIU, CIR, convenios, Impuesto Ley 12.700 y tres clases correspondientes a \texttt{FAC}. La segmentación inicial usa solamente antigüedad y rangos comunes para todas las clases: mora temprana (0 a 90 días), inicial (90 días a un año) y tardía (más de un año). La pertenencia exacta del día 90 y del límite de un año requiere precisión de la Intendencia; no se define aquí una regla de frontera.
 
-\subsubsection{Actores del sistema}
+Según la documentación de la API institucional, la consulta de pendientes presenta deuda vencida \emph{acumulada por padrón}, con un importe, tributos involucrados y primer y último vencimiento; no ofrece el detalle de cada factura. La consulta de canceladas presenta el último cobro por padrón dentro del intervalo solicitado. Por ello, este informe distingue la necesidad de gestionar deudas y pagos de los datos que el contrato actual pone a disposición; no presupone registros de facturas individuales ni una relación cobro--factura que no figuren en él.
 
-El sistema identifica los siguientes actores principales, definidos por sus responsabilidades y nivel de acceso:
+\subsubsection{Actores identificados}
 
 \begin{itemize}
-    \item \textbf{Administrador:} responsable de la configuración global del sistema, la gestión de usuarios y roles, y el acceso a reportes estratégicos. Este rol garantiza la integridad, seguridad y coherencia de la información.
-    \item \textbf{Notificador:} usuario encargado de gestionar el contacto con los contribuyentes, registrar acciones de notificación y dejar constancia de las gestiones realizadas.
-    \item \textbf{Analista:} rol con permisos de solo lectura destinado a tareas de supervisión y análisis, con acceso a visualizaciones, dashboards y reportes, sin capacidad de modificar información.
+    \item \textbf{Administrador:} administra las cuentas de usuario y la configuración correspondiente a su función.
+    \item \textbf{Notificador:} realiza o registra gestiones y trabaja con los datos de contacto.
+    \item \textbf{Analista de información:} consulta y analiza la cartera y los resultados de las gestiones.
+    \item \textbf{Supervisor:} revisa las gestiones registradas y configura los permisos disponibles para cada rol.
+    \item \textbf{Sistema:} realiza las consultas a la API institucional y procesa la información de la cartera.
 \end{itemize}
 
-\subsubsection{Modelo de dominio}
+Los permisos para realizar acciones sensibles, como verificar cobros y cambiar el estado de una deuda, se asignan por rol, no individualmente por usuario.
 
-El modelo de dominio establece que cada contribuyente puede tener múltiples padrones y contactos. Las deudas se clasifican según su antigüedad y tipo de tributo, y se segmentan en categorías de mora. Las acciones de cobranza se gestionan a través de un panel de configuración, permitiendo la alta, consulta, modificación y baja de tipos de acciones.
+\subsection{Requerimientos funcionales y casos de uso}
 
-\begin{lstlisting}[style=diagrama,caption={Modelo de Dominio del Sistema de Gestión de Morosidad}]
-class Contribuyente {
-    String codigoContribuyente;
-    List<Padrón> padrones;
-    List<Contacto> contactos;
-}
+La tabla describe el propósito de cada caso, sin establecer todavía pantallas, permisos detallados o fórmulas de indicadores.
 
-class Padrón {
-    String codigoMunicipal;
-    Contribuyente contribuyente;
-    List<Deuda> deudas;
-}
-
-class Deuda {
-    String tipoTributo;
-    Date fechaVencimiento;
-    double importe;
-    String estado;
-}
-
-class Contacto {
-    String tipo; // Ejemplo: "Teléfono", "Correo"
-    String valor;
-    String procedencia;
-}
-
-class AcciónCobranza {
-    String tipo;
-    List<Canal> canalesHabilitados;
-}
-
-class Canal {
-    String nombre; // Ejemplo: "SMS", "WhatsApp"
-}
-\end{lstlisting}
-
-\subsection{Requerimientos funcionales}
-
-\subsubsection{Diagrama integrador}
-
-\begin{lstlisting}[style=diagrama,caption={Diagrama Integrador de Casos de Uso}]
-graph TD;
-    Administrador -->|Gestionar tipos de deuda| Sistema;
-    Administrador -->|Configurar rangos de mora| Sistema;
-    Administrador -->|Configurar acciones y canales| Sistema;
-    Administrador -->|Gestionar usuarios y permisos| Sistema;
-    Notificador -->|Gestionar casos de contacto| Sistema;
-    Notificador -->|Registrar acción de notificación| Sistema;
-    Analista -->|Analizar efectividad de canales| Sistema;
-    Sistema -->|Sincronizar la cartera con la API| FuenteExterna;
-\end{lstlisting}
-
-\subsubsection{Listado de los casos de uso principales}
-
-\begin{table}[h]
-\centering
-\begin{tabular}{|L{2.7cm}|L{3cm}|L{2.7cm}|L{5.8cm}|}
+\begingroup\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|L{1cm}|L{3.1cm}|L{2.3cm}|L{8.3cm}|}
+\caption{Casos de uso identificados} \\
 \hline
-\textbf{Identificador} & \textbf{Nombre} & \textbf{Actor} & \textbf{Descripción breve} \\ \hline
-CU-1 & Gestionar tipos de deuda & Administrador & Permitir configurar los tipos de deuda o tributo gestionados por el sistema. \\ \hline
-CU-2 & Configurar rangos de mora & Administrador & Definir los niveles de mora y los días correspondientes a cada nivel. \\ \hline
-CU-3 & Configurar acciones y canales & Administrador & Determinar qué acciones de contacto pueden utilizarse según el nivel de mora. \\ \hline
-CU-4 & Gestionar usuarios y permisos & Administrador & Administrar los usuarios del sistema y los permisos asociados a sus roles. \\ \hline
-CU-5 & Gestionar casos de contacto & Notificador & Gestionar el contacto con los contribuyentes según la información disponible. \\ \hline
-CU-6 & Registrar acción de notificación & Notificador & Registrar una acción realizada sobre un contribuyente. \\ \hline
-CU-7 & Analizar efectividad de canales & Analista & Analizar qué canales de comunicación tienen mayor efectividad en la recuperación de deuda. \\ \hline
-CU-8 & Sincronizar la cartera con la API & Sistema & Obtener desde la API institucional la información de contribuyentes, padrones, facturas y deudas. \\ \hline
-\end{tabular}
-\caption{Casos de uso principales}
-\end{table}
+\textbf{ID} & \textbf{Caso de uso} & \textbf{Actor principal} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Caso de uso} & \textbf{Actor principal} & \textbf{Descripción} \\ \hline
+\endhead
+CU-01 & Consultar la cartera institucional & Sistema & Obtener padrones, contactos, deuda pendiente y cobros por medio de los endpoints institucionales; registrar origen y consulta. \\ \hline
+CU-02 & Consultar y filtrar la cartera & Analista & Consultar deuda vencida y filtrar por tributo, fuente, mora, estado, disponibilidad de contacto e importe. \\ \hline
+CU-03 & Clasificar y segmentar la mora & Sistema & Aplicar la clase definida por \texttt{PADTIPO} y tributo y los segmentos iniciales comunes basados en antigüedad. \\ \hline
+CU-04 & Gestionar contactos & Notificador & Consultar procedencia, seleccionar contacto principal, modificarlo y darle de baja lógicamente; identificar casos sin contacto suficiente. \\ \hline
+CU-05 & Administrar tipos de acción & Administrador & Dar de alta, consultar, modificar y dar de baja tipos de acción desde la configuración. \\ \hline
+CU-06 & Registrar gestiones de cobranza & Notificador & Registrar por deuda cada acción realizada con tipo, fecha, responsable, canal cuando corresponda y descripción; dejarla disponible para revisión posterior. \\ \hline
+CU-07 & Consultar historial de gestiones & Analista & Consultar las ejecuciones registradas sobre una deuda, incluidas las repeticiones de un mismo tipo de acción. \\ \hline
+CU-08 & Consultar convenios relacionados & Analista & Consultar convenios y recorrer su relación con las deudas en ambos sentidos. El contrato de la API recibido solo informa si existe convenio activo. \\ \hline
+CU-09 & Verificar cobros informados & Usuario autorizado & Mostrar los cobros obtenidos de la API institucional y permitir su verificación y el cambio auditado del estado local de la deuda, según los permisos del rol. \\ \hline
+CU-10 & Analizar resultados de gestiones & Analista & Consultar información que permita evaluar las acciones de cobranza; los indicadores concretos aún no están acordados. \\ \hline
+CU-11 & Administrar cuentas de usuario & Administrador & Gestionar las cuentas y asignar roles a quienes utilizan la aplicación. \\ \hline
+CU-12 & Configurar permisos por rol & Supervisor & Definir qué operaciones puede realizar cada rol, incluida la verificación de cobros y el cambio de estado de una deuda. \\ \hline
+CU-13 & Revisar gestiones de cobranza & Supervisor & Revisar las gestiones después de su registro y validarlas u observarlas sin eliminar el registro original. \\ \hline
+CU-14 & Registrar actuaciones externas & Usuario autorizado & Registrar actuaciones ante Clearing de Informes o el área jurídica realizadas fuera del sistema, sin ejecutar integraciones con esos organismos. \\ \hline
+\end{longtable}
+\endgroup
 
-\subsubsection{Especificación formal de casos de uso de mayor impacto arquitectónico}
+\subsubsection{Casos de uso de mayor impacto arquitectónico}
 
-\begin{longtable}{|L{3.2cm}|L{11.8cm}|}
+Se especifican las necesidades que inciden en integración, clasificación, procedencia de contactos e historial. Los pasos no fijan reglas de negocio adicionales a las fuentes.
+
+\begingroup
+\begin{longtable}{|L{2.8cm}|L{12cm}|}
 \hline
-\textbf{Nombre} & CU-1 \\ \hline
-\textbf{Actor} & Administrador \\ \hline
-\textbf{Descripción} & Permitir configurar los tipos de deuda o tributo gestionados por el sistema. \\ \hline
-\textbf{Precondiciones} & El usuario debe estar autenticado y tener permisos de administrador. \\ \hline
-\textbf{Flujo normal} & 1. El administrador ingresa a Configuración → Tipos de deuda o tributo. 2. El sistema muestra los tipos de deuda configurados. 3. El administrador selecciona un tipo de deuda. 4. El sistema muestra la configuración correspondiente. 5. El administrador modifica los datos necesarios. 6. El administrador presiona Guardar cambios. 7. El sistema valida la información. 8. El sistema guarda la configuración. 9. El sistema confirma que los cambios fueron guardados. \\ \hline
-\textbf{Flujo alternativo} & 7a. Si existen datos inválidos, el sistema informa el error y no guarda los cambios. 7b. Si el administrador selecciona Descartar, se cancelan las modificaciones. \\ \hline
-\textbf{Postcondiciones} & El tipo de deuda queda actualizado con la nueva configuración. \\ \hline
-\noalign{\vskip 10pt}
-\hline
-\textbf{Nombre} & CU-2 \\ \hline
-\textbf{Actor} & Administrador \\ \hline
-\textbf{Descripción} & Definir los niveles de mora y los días correspondientes a cada nivel. \\ \hline
-\textbf{Precondiciones} & El usuario debe tener permisos de administrador. Debe existir un tipo de deuda seleccionado. \\ \hline
-\textbf{Flujo normal} & 1. El administrador accede a la sección Rangos de mora. 2. El sistema muestra los rangos existentes. 3. El administrador selecciona Agregar rango, si necesita crear uno nuevo. 4. El administrador define: Nivel. Día desde. Día hasta. Observación. 5. El administrador configura las acciones y canales habilitados para cada nivel. 6. El administrador presiona Guardar cambios. 7. El sistema valida que los rangos sean coherentes. 8. El sistema guarda la configuración. \\ \hline
-\textbf{Flujo alternativo} & 7a. Los rangos se superponen → el sistema informa el error. 7b. El rango no tiene límites válidos → el sistema solicita corregirlos. 7c. El último rango puede quedar abierto cuando corresponda. \\ \hline
-\textbf{Postcondiciones} & Los niveles de mora quedan configurados. \\ \hline
-\noalign{\vskip 10pt}
-\hline
-\textbf{Nombre} & CU-3 \\ \hline
-\textbf{Actor} & Administrador \\ \hline
-\textbf{Descripción} & Determinar qué acciones de contacto pueden utilizarse según el nivel de mora. \\ \hline
-\textbf{Precondiciones} & Deben existir niveles de mora configurados. El usuario debe ser administrador. \\ \hline
-\textbf{Flujo normal} & 1. El administrador accede a Acciones y canales habilitados por nivel. 2. El sistema muestra los niveles de mora. 3. El sistema muestra las acciones disponibles: SMS, Correo electrónico, WhatsApp, Carta, Llamada telefónica. 4. El administrador habilita o deshabilita acciones para cada nivel. 5. El administrador guarda los cambios. 6. El sistema valida la configuración. 7. El sistema almacena los cambios. \\ \hline
-\textbf{Flujo alternativo} & \\ \hline
-\textbf{Postcondiciones} & Las acciones permitidas para cada nivel de mora quedan configuradas. \\ \hline
-\noalign{\vskip 10pt}
-\hline
-\textbf{Nombre} & CU-5 \\ \hline
-\textbf{Actor} & Notificador \\ \hline
-\textbf{Descripción} & Gestionar el contacto con los contribuyentes según la información disponible. \\ \hline
-\textbf{Precondiciones} & El notificador debe tener acceso a la cartera. \\ \hline
-\textbf{Flujo normal} & 1. El notificador selecciona un padrón de su cartera. 2. El sistema consulta los datos de contacto disponibles. 3. El sistema identifica y muestra los canales habilitados. 4. El notificador selecciona el canal correspondiente. 5. El notificador realiza o registra la acción de contacto correspondiente. 6. El sistema guarda la acción en la bitácora, asociada al padrón seleccionado. \\ \hline
-\textbf{Flujo alternativo} & 2a. No existe teléfono ni correo: El sistema deshabilita los canales digitales y ofrece utilizar una carta o registrar una gestión manual. El flujo continúa en el paso 4 para seleccionar la opción correspondiente. 2a.1. Agregar contacto (opcional): Antes de continuar con la selección del canal, el notificador puede seleccionar “Agregar contacto” e ingresar los datos. El sistema guarda el nuevo contacto y el flujo retoma el paso 3 para identificar nuevamente los canales habilitados. \\ \hline
-\textbf{Postcondiciones} & La acción queda registrada en la bitácora y asociada al padrón seleccionado, independientemente de que se haya logrado contactar al contribuyente. Si se agregó un contacto, sus datos quedan guardados. \\ \hline
-\noalign{\vskip 10pt}
-\hline
-\textbf{Nombre} & CU-8 \\ \hline
-\textbf{Actor} & Sistema \\ \hline
-\textbf{Descripción} & Obtener desde la API institucional la información de contribuyentes, padrones, facturas y deudas. \\ \hline
-\textbf{Precondiciones} & La aplicación debe contar con credenciales válidas para la API institucional. Debe existir una configuración de sincronización vigente. \\ \hline
-\textbf{Flujo normal} & 1. El sistema inicia la sincronización según la frecuencia configurada. 2. El sistema se autentica contra la API institucional. 3. El sistema consulta los datos de cartera. 4. El sistema registra la fuente, la fecha y la hora de la consulta. 5. El sistema compara los datos recibidos con la información almacenada. 6. El sistema da de alta los registros nuevos y actualiza los modificados. 7. El sistema conserva la procedencia de cada dato recibido. 8. El sistema registra el resultado de la sincronización. \\ \hline
-\textbf{Flujo alternativo} & \\ \hline
-\textbf{Postcondiciones} & La cartera se actualiza con la información más reciente de la API institucional. \\ \hline
+\textbf{Caso} & CU-01 Consultar la cartera institucional \\ \hline
+\textbf{Actor} & Sistema; fuente externa: API institucional. \\ \hline
+\textbf{Objetivo} & Obtener los datos expuestos por GeoPagos y GeoPat mediante consultas de solo lectura, conservando la procedencia y fecha de consulta. \\ \hline
+\textbf{Flujo principal} & El sistema realiza las solicitudes GET con autenticación HTTP Basic; recibe padrones, contactos y deuda vencida acumulada según cada endpoint; registra el resultado, su origen y el momento de consulta para actualizar la información disponible en la aplicación. \\ \hline
+\textbf{Límite documentado} & Los endpoints de pendientes entregan acumulados por padrón, sin factura individual ni fecha de corte histórica. Los de canceladas presentan el último cobro por padrón en el intervalo solicitado. La frecuencia de consulta no está acordada. \\ \hline
 \end{longtable}
 
-\subsubsection{Casos de uso sin especificación formal}
+\begin{longtable}{|L{2.8cm}|L{12cm}|}
+\hline
+\textbf{Caso} & CU-03 Clasificar y segmentar la mora \\ \hline
+\textbf{Actor} & Sistema. \\ \hline
+\textbf{Objetivo} & Clasificar por combinación de \texttt{PADTIPO} y tributo y segmentar inicialmente por antigüedad con criterios comunes a todas las clases. \\ \hline
+\textbf{Flujo principal} & A partir de la información disponible de la deuda, el sistema identifica la clase definida en la política y determina el segmento por antigüedad; presenta el resultado para orientar la gestión. \\ \hline
+\textbf{Límite documentado} & La política desarrolla tres segmentos aunque menciona cuatro; falta precisar el día 90, el límite de un año y la fecha base aplicable al acumulado de la API. No se fija aquí una interpretación de esas fronteras. \\ \hline
+\end{longtable}
 
-Los casos de uso CU-4, CU-6, CU-7 no fueron especificados formalmente debido a su menor impacto arquitectónico en comparación con los casos de uso seleccionados.
+\begin{longtable}{|L{2.8cm}|L{12cm}|}
+\hline
+\textbf{Caso} & CU-04 Gestionar contactos \\ \hline
+\textbf{Actor} & Notificador. \\ \hline
+\textbf{Objetivo} & Mantener contactos de contribuyentes con su procedencia y permitir seleccionar uno principal, modificarlo o darlo de baja lógicamente. \\ \hline
+\textbf{Flujo principal} & El usuario consulta los contactos asociados, identifica sus valores y aplicaciones de origen y registra la operación realizada sobre el contacto; el sistema conserva la trazabilidad del cambio. \\ \hline
+\textbf{Límite documentado} & Un contacto puede pertenecer a un tercero. No está definido si el principal es único globalmente o por canal ni la prioridad entre fuentes. \\ \hline
+\end{longtable}
 
-\subsection{Requerimientos no funcionales}
+\begin{longtable}{|L{2.8cm}|L{12cm}|}
+\hline
+\textbf{Caso} & CU-06 Registrar gestiones de cobranza \\ \hline
+\textbf{Actor} & Notificador. \\ \hline
+\textbf{Objetivo} & Mantener el historial de las acciones efectuadas sobre una deuda. \\ \hline
+\textbf{Flujo principal} & El usuario registra el tipo de acción, canal cuando corresponda, fecha y hora, responsable y descripción de lo ocurrido. Cada ejecución queda como registro independiente, incluso cuando se repite el mismo tipo de acción sobre una deuda. Luego, el supervisor revisa la gestión y la valida o la observa. \\ \hline
+\textbf{Resultado} & La gestión y el resultado de su revisión quedan asociados a la deuda y disponibles para consulta y trazabilidad, sin eliminar la ejecución original. \\ \hline
+\end{longtable}
 
-\subsubsection{Rendimiento}
+\begin{longtable}{|L{2.8cm}|L{12cm}|}
+\hline
+\textbf{Caso} & CU-09 Verificar cobros informados \\ \hline
+\textbf{Actor} & Usuario con permiso asignado a su rol; fuente de cobros: API institucional. \\ \hline
+\textbf{Objetivo} & Consultar un cobro informado y registrar su verificación y, cuando corresponda, un cambio del estado local de la deuda sin modificar los datos de origen. \\ \hline
+\textbf{Flujo principal} & La aplicación muestra el cobro recibido y la deuda relacionada. El usuario autorizado verifica la información y registra la confirmación y el estado local resultante. Se conservan el cobro consultado, el estado anterior, el usuario y la fecha. \\ \hline
+\textbf{Discrepancia} & Si una consulta posterior de la API sigue mostrando la deuda como pendiente, la aplicación conserva el cambio local y señala la discrepancia para revisión, sin interpretarla como un pago confirmado por el sistema de origen. \\ \hline
+\end{longtable}
+\endgroup
 
-\begin{itemize}
-    \item \textbf{RNF-01:} El sistema debe responder en menos de 2 segundos para la mayoría de las consultas de usuarios con permisos de solo lectura.
-    \item \textbf{RNF-02:} La sincronización con la API institucional debe completarse en menos de 5 minutos.
-\end{itemize}
-
-\subsubsection{Seguridad}
-
-\begin{itemize}
-    \item \textbf{RNF-03:} El sistema debe implementar autenticación de dos factores para los roles de Administrador y Notificador.
-    \item \textbf{RNF-04:} Todas las transacciones deben ser auditadas y almacenadas de manera segura.
-\end{itemize}
-
-\subsubsection{Usabilidad}
-
-\begin{itemize}
-    \item \textbf{RNF-05:} La interfaz de usuario debe ser intuitiva y fácil de usar para todos los actores.
-    \item \textbf{RNF-06:} El sistema debe proporcionar mensajes de error claros y útiles.
-\end{itemize}
-
-\subsubsection{Mantenibilidad}
-
-\begin{itemize}
-    \item \textbf{RNF-07:} El código fuente debe seguir las mejores prácticas de programación y estar bien documentado.
-    \item \textbf{RNF-08:} El sistema debe permitir actualizaciones sin tiempo de inactividad.
-\end{itemize}
-
-\subsubsection{Disponibilidad}
-
-\begin{itemize}
-    \item \textbf{RNF-09:} El sistema debe estar disponible al menos el 99.9\% del tiempo.
-\end{itemize}
-
-\subsubsection{Trazabilidad}
+\subsection{Requerimientos no funcionales documentados}
 
 \begin{itemize}
-    \item \textbf{RNF-10:} Todas las acciones realizadas en el sistema deben ser trazables y auditable.
+    \item \textbf{RNF-01. Trazabilidad:} cada gestión y notificación debe conservar información que permita identificar qué se hizo, quién lo hizo, cuándo y sobre qué deuda; los cambios relevantes deben permitir reconstruir su origen e historial.
+    \item \textbf{RNF-02. Acceso por roles:} el sistema debe controlar el acceso a la información y las funciones según permisos configurados por rol. Los cambios de permisos y de estado de deuda deben quedar registrados con actor, fecha y valores relevantes.
+    \item \textbf{RNF-03. Interfaz web adaptable:} la aplicación debe poder utilizarse en escritorio y dispositivos móviles.
+    \item \textbf{RNF-04. Procedencia de datos:} los contactos obtenidos de distintas aplicaciones deben conservar y mostrar su fuente; las consultas y sincronizaciones deben ser trazables.
 \end{itemize}
 
-\subsubsection{Integración}
+Los requisitos y controles de seguridad previstos se desarrollan en la sección correspondiente. No se establecen objetivos numéricos de rendimiento, frecuencia o disponibilidad sin acuerdo con la Intendencia.
 
-\begin{itemize}
-    \item \textbf{RNF-11:} El sistema debe integrarse sin problemas con la API institucional y otras aplicaciones necesarias.
-\end{itemize}
-
-\subsubsection{Cumplimiento normativo}
-
-\begin{itemize}
-    \item \textbf{RNF-12:} El sistema debe cumplir con las normativas locales de protección de datos personales.
-\end{itemize}
-
-\subsection{Supuestos y pendientes}
-
-\begin{itemize}
-    \item \textbf{Supuesto:} La frecuencia de sincronización con la API institucional es de 24 horas, basado en la información actual.
-    \item \textbf{Pendiente:} Definir la frecuencia exacta de sincronización y la estrategia de manejo de errores durante la sincronización.
-    \item \textbf{Pendiente:} Especificar los criterios para identificar contribuyentes duplicados.
-    \item \textbf{Pendiente:} Determinar la prioridad entre fuentes de datos y la conservación de versiones anteriores.
-    \item \textbf{Pendiente:} Definir la forma de marcar datos incorrectos o desactualizados, además de la baja lógica.
-    \item \textbf{Pendiente:} Especificar los filtros adicionales y sus combinaciones para la consulta de deudas.
-\end{itemize}
+La política de morosidad contempla recordatorios automáticos por WhatsApp como línea de acción para la mora temprana. El alcance definido para la aplicación no incluye envíos automáticos por WhatsApp ni por otros canales; las gestiones de contacto se registrarán en su historial.
 
 
 % ---------- alcance ----------
 
-% Generado por llm/generar_docs.py el 2026-09-24
-% Modelo: phi4:14b (num_ctx=16384)
-% Fuentes utilizadas:
-%   - G5 - Informe Final.pdf :: 1.1 Contexto del Proyecto
-%   - G5 - Informe Final.pdf :: 1.2 Problema Identificado
-%   - G5 - Informe Final.pdf :: 1.3 Estado Actual vs. Estado Deseado
-%   - G5 - Informe Final.pdf :: 1.4 Solución Propuesta
-%   - G5 - Informe Final.pdf :: 1.5 Justificación del Proyecto
-%   - G5 - Informe Final.pdf :: 1.6 Impacto Esperado
-%   - G5 - Informe Final.pdf :: 2.1 Objetivo General
-%   - G5 - Informe Final.pdf :: 2.2 Objetivos Específicos
-%   - G5 - Informe Final.pdf :: 2.3 Resultados Esperados
-%   - G5_-_Anexos.pdf :: Anexo 3 MITIGACIÓN DE RIESGOS
-%   - fuentes/politica-gestion-morosidad-2026-09-10.md :: (documento completo)
-%   - preguntas-proxima-reunion.md :: (documento completo)
-%   - relevamiento-inicial.md :: (documento completo)
+% Alcance general del producto; las definiciones operativas se ajustaran con el cliente.
 
 \section{Alcance}
 
 \subsection{Objetivo del sistema}
-El objetivo general del sistema es desarrollar e implementar un Sistema de Gestión de Morosidad (SGM) integral que centralice y automatice los procesos de gestión de deudas, contribuyentes y contactos, mediante una plataforma web con capacidades de análisis y segmentación avanzadas para la Intendencia de San José.
+El Sistema de Gestión de Morosidad ofrecerá a la Intendencia una plataforma web para consultar y clasificar la cartera, mantener contactos, registrar actuaciones de cobranza y seguir su resultado. Este alcance describe el producto previsto en su conjunto, sin dividirlo en entregas ni convertir cada línea de la política de morosidad en una integración automática.
 
-Los objetivos específicos incluyen:
+\subsection{Capacidades incluidas}
+
+\subsubsection{Cartera y mora}
 \begin{itemize}
-    \item Diseñar e implementar una plataforma web centralizada que unifique todos los procesos de gestión de morosidad en una interfaz accesible para los diferentes roles de usuario (Administrador, Operador, Consulta).
-    \item Desarrollar un módulo de análisis y segmentación que permita la visualización, edición y análisis de deudas, contribuyentes y contactos, integrando capacidades de filtros avanzados.
-    \item Implementar un sistema de gestión de contactos con control de validez, alertas automáticas y trazabilidad completa de datos, incluyendo integración con datos de aplicaciones externas.
-    \item Crear un módulo de acciones de cobranza que facilite el registro, seguimiento y resolución de gestiones, con capacidad de asociar intervenciones y generar historiales completos por deuda.
-    \item Facilitar el análisis de la cartera y de los resultados de las gestiones mediante consultas e indicadores, cuya definición funcional está pendiente de acordar.
-    \item Garantizar la integración con sistemas externos como API institucionales para la obtención de datos de deudas y contactos.
+    \item Consultar en la aplicación la cartera obtenida de la API institucional. Filtrar por tributo, fuente, antigüedad o segmento de mora, estado de la deuda, disponibilidad de contacto y rango de importe.
+    \item Clasificar conforme a la combinación de \texttt{PADTIPO} y tributo definida por la Intendencia y mostrar los segmentos de mora temprana, inicial y tardía según la antigüedad. Las reglas para fechas límite y acumulados con varios tributos deberán precisarse antes de aplicarse a esos casos.
+    \item Mantener la procedencia de la información de cartera. Podrán incorporarse deudas de otras fuentes si la Intendencia las proporciona; el mecanismo y los datos concretos de cada incorporación se definirán con esa fuente.
 \end{itemize}
 
-\subsection{Alcance funcional incluido}
-El alcance funcional incluido del sistema se agrupa por módulo o capacidad, referenciando los casos de uso cuando corresponda:
-
-\subsubsection{Módulo de Gestión de Deudas}
+\subsubsection{Contactos}
 \begin{itemize}
-    \item Importación y sincronización de datos de deudas desde una API institucional.
-    \item Clasificación de deudas según `PADTIPO` y tributo.
-    \item Segmentación de deudas por antigüedad y aplicación de rangos comunes para todas las clases de deudor.
-    \item Registro y seguimiento de acciones de cobranza realizadas sobre las deudas.
+    \item Agregar, modificar, seleccionar un contacto principal y dar de baja lógicamente teléfonos y correos asociados a contribuyentes.
+    \item Conservar y mostrar de dónde proviene cada contacto, tanto si llega por la API como si lo ingresa un funcionario. Incorporar otras fuentes institucionales de contactos cuando se facilite el acceso y se defina su mecanismo.
 \end{itemize}
 
-\subsubsection{Módulo de Gestión de Contactos}
+\subsubsection{Gestiones y supervisión}
 \begin{itemize}
-    \item Gestión de contactos (telefonos y correos electrónicos) asociados a contribuyentes.
-    \item Selección de un contacto principal y modificación de contactos.
-    \item Baja lógica de contactos y registro de su procedencia.
+    \item Administrar los tipos de acción de cobranza y registrar cada gestión realizada por un funcionario, con deuda asociada, responsable, fecha, canal cuando corresponda y resultado. Una acción repetida genera un registro nuevo; las gestiones se conservan en el historial de la deuda.
+    \item Someter cada gestión registrada a revisión \emph{posterior} del supervisor, quien podrá validarla u observarla. La observación no elimina la ejecución original.
+    \item Configurar permisos por \emph{rol}, no por usuario individual. El supervisor define qué operaciones puede realizar cada rol; el administrador gestiona las cuentas. Los cambios de permisos y las actuaciones sensibles quedan auditados.
+    \item Registrar las actuaciones efectuadas fuera de la aplicación, incluidas las relacionadas con Clearing de Informes o derivaciones al área jurídica, sin ejecutar envíos o trámites desde el sistema.
 \end{itemize}
 
-\subsubsection{Módulo de Acciones de Cobranza}
+\subsubsection{Cobros, convenios y análisis}
 \begin{itemize}
-    \item Registro de acciones de cobranza desde el panel de configuración.
-    \item Notificaciones automáticas por WhatsApp para mora temprana.
-    \item Promoción de pagos en línea y débito automático.
+    \item Consultar los cobros informados por el endpoint de la API institucional y mostrarlos para su verificación. Un usuario con el permiso de su rol podrá confirmar la revisión del cobro y cambiar el estado \emph{local} de la deuda, conservando el cobro consultado, el estado anterior, el responsable y la fecha. La aplicación no modifica la fuente institucional.
+    \item Si una consulta posterior todavía informa la deuda como pendiente, conservar el estado local y señalar la discrepancia para revisión, sin sobrescribir silenciosamente la decisión registrada.
+    \item Consultar convenios y navegar entre ellos y las deudas relacionadas una vez que la Intendencia facilite los datos de detalle necesarios; la API documentada actualmente solo informa la existencia de un convenio activo.
+    \item Ofrecer una vista de análisis de resultados de gestiones. Los indicadores específicos se definirán con la Intendencia según los datos disponibles.
 \end{itemize}
 
-\subsection{Fuera de alcance}
-El alcance de esta fase no incluye:
+\subsection{Funciones no incluidas}
 \begin{itemize}
-    \item Notificación previa al vencimiento de facturas.
-    \item Integración con aplicaciones externas para la obtención de contactos, pendiente de definición del mecanismo concreto.
-    \item Implementación de reportes Excel, programada para una etapa posterior.
-    \item Gestión de deudas no relacionadas con patente urbana y rural, que representan aproximadamente el 5\% del total.
+    \item La aplicación no enviará automáticamente mensajes por WhatsApp, SMS, correo electrónico ni otros canales. La política de morosidad contempla recordatorios por WhatsApp, pero el sistema registrará las gestiones de contacto sin realizar esos envíos.
+    \item No ejecutará integraciones con Clearing de Informes ni con sistemas jurídicos para reportes, derivaciones u otras actuaciones; solo conservará el registro de las gestiones externas.
+    \item No recibirá actualizaciones de pagos desde otras aplicaciones: para cobros se utilizará la API institucional y la verificación registrada por usuarios autorizados.
+    \item No se incluyen avisos previos al vencimiento ni exportaciones Excel en el alcance actual, conforme a las decisiones registradas con la Intendencia.
 \end{itemize}
 
-\subsection{Supuestos y restricciones}
-Las restricciones de plazo y disponibilidad de información incluyen:
-\begin{itemize}
-    \item La definición de requerimientos depende de entregas pendientes del cliente, como la documentación y contrato de la API.
-    \item La demora en la definición de estos elementos compromete el alcance del proyecto.
-\end{itemize}
+\subsection{Dependencias de información}
+La consulta de la API institucional se encuentra documentada y utiliza autenticación HTTP Basic. Sus consultas de deuda presentan importes acumulados por padrón, y las de cobros informan el último cobro por padrón en el intervalo solicitado; no permiten identificar individualmente todas las facturas ni reconstruir una secuencia completa de pagos. La verificación por un usuario y el cambio de estado local no equivalen a modificar el saldo en los sistemas de origen.
 
-\subsection{Riesgos del alcance}
-\begin{longtable}{|L{2.6cm}|L{3.2cm}|L{2.7cm}|L{1.8cm}|L{3.4cm}|}
-    \hline
-    \textbf{Identificador} & \textbf{Descripción} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Acción de mitigación} \\
-    \hline
-    R01 & Complejidad en la integración de la API institucional & Media & Alta & Desarrollo de un prototipo rápido (PoC) para validar la integración y el rendimiento del sistema. \\
-    \hline
-    R02 & Problemas en la sincronización de datos & Media & Media & Implementación de un robusto manejo de errores y estrategias de sincronización incremental. \\
-    \hline
-    R03 & Falta de experiencia en tecnologías específicas del stack & Baja & Alta & Capacitación del equipo en las tecnologías necesarias y contratación de consultores si es necesario. \\
-    \hline
-\end{longtable}
+La consulta detallada de convenios, la incorporación de nuevas fuentes y la definición de indicadores dependen de que la Intendencia facilite datos y acuerdos adicionales. La frecuencia de actualización y la resolución de discrepancias necesitan definiciones operativas antes de implementar los procesos afectados. Estas dependencias no constituyen reglas inventadas para suplir información ausente.
 
-\subsection{Validación con el cliente}
-El estado de validación de cada punto del alcance y la evidencia disponible se detalla a continuación:
-
-\begin{itemize}
-    \item La plataforma web centralizada y el módulo de análisis y segmentación han sido validados por el cliente en la reunión del 04/09/2026.
-    \item La integración con la API institucional y el módulo de gestión de contactos están pendientes de validación.
-    \item No hay evidencia registrada de que el cliente haya validado el módulo de acciones de cobranza.
-\end{itemize}
-
-\subsection{Supuestos y pendientes}
-\begin{itemize}
-    \item \textbf{Supuesto:} La clasificación de deudas según `PADTIPO` y tributo es correcta y completa. Debe validarse con el cliente.
-    \item \textbf{Pendiente:} Definir el formato y alcance de unicidad del código de contribuyente y del CM.
-    \item \textbf{Pendiente:} Documentación y contrato de la API, autenticación y ambientes disponibles.
-    \item \textbf{Pendiente:} Estrategia de sincronización y manejo de conflictos entre datos remotos y cambios realizados en la aplicación.
-    \item \textbf{Pendiente:} Definir qué dato prevalece cuando distintas fuentes entregan valores diferentes.
-\end{itemize}
+\subsection{Estado de validación del alcance}
+La política de morosidad y los acuerdos recogidos en la reunión del 04/09/2026 respaldan las necesidades funcionales señaladas. La delimitación de capacidades y las decisiones operativas descritas aquí recogen también criterios actuales del equipo y deberán ser contrastadas con la Intendencia. No hay constancia documental de aprobación del \emph{alcance completo} de la aplicación; la devolución favorable sobre las vistas de interfaz se tratará por separado en la sección de prototipos.
 
 
 % ---------- arquitectura ----------
@@ -457,7 +305,7 @@ graph TD;
 La SPA se implementa en React con componentes shadcn/ui y estilos Tailwind CSS. Laravel Echo recibe eventos de cartera, gestiones y sincronizaciones. Nginx sirve los archivos compilados de React, termina HTTPS/WSS y deriva las solicitudes de la API a PHP-FPM y las conexiones WebSocket a Reverb.
 
 \subsubsection{Aplicación y procesos de segundo plano}
-Laravel expone una API REST en JSON y concentra las reglas de negocio, autenticación, autorización y auditoría. Laravel Scheduler programa y encola trabajos; Laravel Queues con driver de base de datos en PostgreSQL permite al worker ejecutar sincronizaciones y envíos. Laravel Reverb distribuye eventos por canales privados autorizados. API, worker, scheduler y Reverb son procesos de la misma aplicación, no servicios de negocio independientes.
+Laravel expone una API REST en JSON y concentra las reglas de negocio, autenticación, autorización y auditoría. Laravel Scheduler programa y encola trabajos; Laravel Queues con driver de base de datos en PostgreSQL permite al worker ejecutar sincronizaciones y procesar eventos internos. Laravel Reverb distribuye eventos por canales privados autorizados. API, worker, scheduler y Reverb son procesos de la misma aplicación, no servicios de negocio independientes. Los eventos internos no son mensajes enviados a contribuyentes.
 
 \subsubsection{Capa de datos}
 PostgreSQL almacena la cartera, las gestiones, la configuración, la auditoría, los estados de sincronización y las colas persistentes. Laravel se comunica con la base mediante el protocolo de PostgreSQL en la red interna de contenedores. La analítica de efectividad, cuando se definan sus indicadores, se resolverá mediante consultas SQL desde la propia API.
@@ -513,7 +361,7 @@ El stack decidido por el equipo comprende React, shadcn/ui y Tailwind CSS para l
   \item \textbf{Confirmado en el contrato documental:} La API institucional expone seis consultas GET de GeoPagos y GeoPat autenticadas mediante HTTP Basic; las respuestas con datos reales aún no se han verificado.
   \item \textbf{Pendiente:} Acordar la frecuencia de sincronización y medir el volumen y los tiempos de respuesta reales de la API institucional.
   \item \textbf{Pendiente:} Confirmar con infraestructura la disponibilidad de Docker, los recursos del servidor, la red, los certificados y los ambientes institucionales.
-  \item \textbf{Pendiente:} Definir el mecanismo de autenticación de usuarios de la aplicación, el proveedor de WhatsApp y las reglas de operación de los canales externos.
+  \item \textbf{Pendiente:} Definir el mecanismo de autenticación de usuarios de la aplicación. Una eventual integración con canales de mensajería se definirá para una etapa posterior.
 \end{itemize}
 
 
@@ -557,104 +405,114 @@ La validación de los prototipos se presenta al cliente a través de sesiones de
 \endlastfoot
 % No se registran validaciones en el contenido del proyecto.
 \end{longtable}
-Actualmente, no se han realizado validaciones de prototipos. Este proceso está pendiente y será abordado en una etapa posterior del proyecto.
+Las vistas de interfaz fueron presentadas al cliente y recibieron una devolución favorable por correo electrónico. Las capturas mostradas y el contenido del correo se incorporarán al registro de validación cuando estén disponibles para documentar con precisión qué pantallas fueron revisadas.
 
 \subsection{Criterios de aceptación de una pantalla}
 Una pantalla es considerada aceptada cuando cumple con los siguientes criterios: alineación con los requisitos del cliente, facilidad de uso demostrada por los usuarios durante las pruebas, coherencia con el diseño general del sistema, y ausencia de errores críticos que afecten la funcionalidad. Además, debe recibir la aprobación explícita del cliente tras la presentación y revisión de los prototipos.
 
 \subsection{Supuestos y pendientes}
-\textbf{Pendiente:} La validación de los prototipos de interfaz aún no se ha realizado. Se debe programar una sesión de revisión con el cliente para presentar los prototipos y obtener su retroalimentación.  
-\textbf{Supuesto:} Se asume que los prototipos desarrollados son representativos de las funcionalidades finales y que el cliente estará disponible para participar en la validación.
+\textbf{Pendiente:} Incorporar las capturas de las vistas presentadas y la evidencia de la devolución recibida por correo, sin atribuir al cliente una aprobación de funcionalidades no mencionadas en esa respuesta.
 
 
 % ---------- seguridad ----------
 
-% Generado por llm/generar_docs.py el 2026-09-24
-% Modelo: phi4:14b (num_ctx=16384)
-% Fuentes utilizadas:
-%   - G5_-_Anexos.pdf :: Anexo 3 MITIGACIÓN DE RIESGOS
-%   - G5 - Informe Final.pdf :: 4.3 Diseño del Sistema
-%   - seguridad/matriz-riesgos.md :: (documento completo)
-%   - seguridad/modelo-amenazas.md :: (documento completo)
-%   - seguridad/plan-ssdlc.md :: (documento completo)
+% Sintesis del plan SSDLC, el modelo de amenazas y la matriz de riesgos.
 
 \section{Requerimientos de Seguridad}
 
-\subsection{Enfoque de seguridad}
-El enfoque de seguridad se guía por principios de protección de datos, autenticación, autorización, trazabilidad y auditoría. Estos principios se aplican a lo largo de todo el ciclo de vida del sistema, desde el diseño inicial hasta el despliegue y mantenimiento continuo.
+\subsection{Estado y enfoque SSDLC}
 
-\subsection{Activos a proteger y actores}
-Los activos a proteger incluyen la información personal y financiera de los contribuyentes, así como los datos de contacto. Los componentes del sistema que interactúan con estos datos son el backend, la base de datos, y los servicios de integración con la API institucional. Los actores que interactúan con el sistema son los funcionarios, administradores, notificadores, analistas, aprobadores, y los sistemas externos como el Clearing de Informes y el área jurídica.
+En esta etapa se completó un \emph{análisis documental inicial}: se elaboraron el plan de desarrollo seguro (SSDLC), el modelo de amenazas y la matriz de riesgos. Los riesgos son estimaciones inherentes, previas a los controles, y sus puntuaciones deberán revisarse cuando se concreten datos, usuarios e infraestructura. \textbf{No se implementaron ni verificaron todavía controles de seguridad en una aplicación, ni se ejecutaron SAST, SCA, DAST o pruebas de hardening.} Diseñar un control no demuestra que esté funcionando.
 
-\subsection{Modelo de amenazas}
-El modelo de amenazas identifica los límites de confianza y las amenazas potenciales organizadas por categoría. Los límites de confianza incluyen la interfaz del navegador, las integraciones institucionales, el almacenamiento de datos, y los canales externos. Las amenazas identificadas abarcan suplantación, elevación de privilegios, manipulación, repudio, denegación de servicio, y divulgación.
+El alcance considerado es la aplicación web, sus procesos Laravel y PostgreSQL, las consultas a la API institucional, los contactos procedentes de fuentes adicionales cuando estén disponibles y el registro de actuaciones realizadas por funcionarios. Los envíos automáticos a contribuyentes y las integraciones para ejecutar reportes al Clearing o derivaciones jurídicas no forman parte del alcance definido.
 
-\begin{lstlisting}[style=diagrama,caption={Diagrama de límites de confianza}]
-flowchart LR
-    U[Funcionario] -->|HTTPS| W[Aplicación web]
-    A[Administrador] -->|HTTPS| W
-    W --> B[Backend]
-    B --> D[(Base de datos)]
-    B --> L[(Auditoría y logs)]
-    B -->|API autenticada| I[API institucional]
-    B -->|Integración pendiente| C[Fuentes de contactos]
-    B -->|Recordatorios| WA[WhatsApp institucional]
-    B -.->|Otros envíos| S[Gateway SMS y otros canales]
-    B -.->|Reporte autorizado| CL[Clearing de Informes]
-    B -.->|Derivación autorizada| J[Área o sistema jurídico]
-    B -.->|Enlace o integración| P[Medios de pago]
-\end{lstlisting}
+\subsection{Planificación, análisis y diseño}
 
-\subsection{Requerimientos de seguridad}
-A continuación se presentan los requerimientos de seguridad, cada uno con su identificador explícito.
+\subsubsection{Activos, actores y límites de confianza}
 
-\begin{longtable}{p{3cm}p{12cm}}
-\textbf{RSEG-01:} & Autenticación segura de usuarios mediante MFA (Multi-Factor Authentication) para acceso a funciones críticas. \\
-\textbf{RSEG-02:} & Autorización basada en roles y permisos para asegurar que los usuarios solo accedan a los recursos permitidos. \\
-\textbf{RSEG-03:} & Protección de datos mediante cifrado de datos en tránsito y en reposo. \\
-\textbf{RSEG-04:} & Trazabilidad de todas las acciones realizadas en el sistema mediante registros detallados. \\
-\textbf{RSEG-05:} & Auditoría periódica de accesos y modificaciones para detectar actividades no autorizadas. \\
-\textbf{RSEG-06:} & Integraciones seguras con servicios externos mediante autenticación y validación de datos. \\
-\textbf{RSEG-07:} & Despliegue seguro de la aplicación utilizando contenedores y configuraciones cifradas. \\
-\end{longtable}
+Se protegerán los datos personales y de contacto de contribuyentes, la información de deudas y cobros, las decisiones locales de cambio de estado, los permisos por rol, las gestiones y sus revisiones, las credenciales de integración, la auditoría y los respaldos. Intervienen funcionarios, supervisores y administradores con distintos permisos; la API institucional proporciona datos, pero no decide los cambios de estado locales.
 
-\subsection{Matriz de riesgos}
-La matriz de riesgos presenta una evaluación de los riesgos identificados, su probabilidad, impacto, nivel resultante y el tratamiento propuesto.
+Se identifican cuatro límites de confianza relevantes: el navegador frente a la API propia; la API propia frente a PostgreSQL y la auditoría; el worker frente a la API institucional y otras fuentes de datos que se incorporen; y las conexiones WebSocket frente a los canales privados. Ningún dato recibido por HTTPS se considera automáticamente correcto o suficiente para confirmar un pago o una clasificación sin validar su contenido y la regla aplicable.
 
-\begingroup
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{|L{2.7cm}|L{3cm}|L{2.7cm}|L{1.7cm}|L{1.1cm}|L{2.9cm}|}
-\caption{Matriz de riesgos} \\
+\subsubsection{Amenazas y análisis de riesgos}
+
+La matriz utiliza probabilidad (P) e impacto (I) de 1 a 5; el nivel inherente resulta de multiplicarlos: 1--4 bajo, 5--9 medio, 10--16 alto y 17--25 crítico. La tabla muestra riesgos prioritarios para el alcance actual, asociados a escenarios del modelo de amenazas. Ningún nivel indicado es residual ni acredita mitigación.
+
+\begingroup\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|L{1.5cm}|L{1.7cm}|L{5.3cm}|L{0.7cm}|L{0.7cm}|L{1.3cm}|L{3cm}|}
+\caption{Amenazas y riesgos inherentes seleccionados} \\
 \hline
-\textbf{Identificador} & \textbf{Riesgo} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Nivel} & \textbf{Tratamiento} \\
-\hline
+\textbf{Riesgo} & \textbf{Amenaza} & \textbf{Escenario} & \textbf{P} & \textbf{I} & \textbf{Nivel} & \textbf{Requisitos relacionados} \\ \hline
 \endfirsthead
 \hline
-\textbf{Identificador} & \textbf{Riesgo} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Nivel} & \textbf{Tratamiento} \\
-\hline
+\textbf{Riesgo} & \textbf{Amenaza} & \textbf{Escenario} & \textbf{P} & \textbf{I} & \textbf{Nivel} & \textbf{Requisitos relacionados} \\ \hline
 \endhead
-R-01 & Acceso no autorizado de datos personales & 3 & 5 & Alto & Implementar MFA y TLS \\
-\hline
-R-02 & Acceso a recursos fuera de rol & 3 & 5 & Alto & Matriz de permisos y autorización server-side \\
-\hline
-R-03 & Privilegios excesivos & 3 & 4 & Alto & Separación de funciones y auditoría de cambios \\
-\hline
-R-04 & Corrupción de sincronización & 4 & 4 & Alto & Validación de esquema y transacciones \\
-\hline
-R-05 & Actualización incorrecta de deuda & 3 & 5 & Alto & Definir secuencia y estados, pruebas de reversión \\
-\hline
+R-01 & AM-01 & Uso indebido de credenciales o exposición de datos personales. & 3 & 5 & Alto & SEG-AUT-01, SEG-CIF-01 \\ \hline
+R-02 & AM-02, AM-22 & Acceso a datos o canales privados fuera del rol autorizado. & 3 & 5 & Alto & SEG-AUTZ-01, SEG-TR-01 \\ \hline
+R-03 & AM-03 & Una misma persona ejecuta y revisa una gestión que requiere control posterior. & 3 & 4 & Alto & SEG-AUTZ-03, SEG-AUD-01 \\ \hline
+R-04 & AM-04 & Datos incompletos o duplicados alteran la cartera sincronizada. & 4 & 4 & Alto & SEG-INT-01, SEG-INT-02 \\ \hline
+R-05 & AM-05 & Un cobro o convenio provoca un cambio incorrecto del estado de una deuda. & 3 & 5 & Alto & SEG-INT-03, SEG-AUD-01 \\ \hline
+R-06 & AM-06, AM-09 & No se puede reconstruir una revisión o se altera su evidencia. & 3 & 4 & Alto & SEG-AUD-01, SEG-AUD-02 \\ \hline
+R-07 & AM-07 & Entradas maliciosas explotan inyección o contenido no codificado. & 3 & 4 & Alto & SEG-VAL-01 a 03 \\ \hline
+R-09 & AM-10 & Una falla de la API deja información desactualizada sin advertencia. & 4 & 4 & Alto & SEG-DISP-01 \\ \hline
+R-10 & AM-12, AM-13 & Credenciales expuestas o dependencias vulnerables. & 3 & 4 & Alto & SEG-CIF-02, SEG-SDL-02 \\ \hline
+R-11 & AM-14 & Configuración insegura expone servicios internos en producción. & 3 & 5 & Alto & SEG-OPS-01 \\ \hline
+R-14, R-15 & AM-17, AM-18 & Registro o actuación externa incorrecta, sin autorización o evidencia suficiente. & 3 & 5 & Alto & SEG-AUD-01, SEG-LEG-01/02 \\ \hline
 \end{longtable}
 \endgroup
 
-\subsection{Seguridad en el ciclo de desarrollo}
-Durante el ciclo de desarrollo, se implementarán actividades de seguridad como la revisión de código estático (SAST) y dinámico (DAST), gestión de secretos, y pruebas de penetración. Las herramientas previstas incluyen gestores de secretos, escáneres de vulnerabilidades, y plataformas de integración continua que soporten controles de seguridad. El sistema se considerará terminado desde la perspectiva de seguridad cuando todos los controles identificados en el plan SSDLC estén implementados y verificados.
+La prioridad de R-05 es especial para este sistema: el cobro documentado por la API no identifica necesariamente una factura ni cancela por sí solo toda la deuda del padrón. La confirmación hecha por un usuario autorizado modifica el estado \emph{local} y debe quedar separada del saldo informado por la fuente; si aparecen discrepancias en una consulta posterior, deben conservarse para revisión. Asimismo, una actuación registrada como realizada fuera del sistema no demuestra que el organismo destinatario la haya recibido.
 
-\subsection{Supuestos y pendientes}
+\subsubsection{Requisitos y controles previstos}
+
+Los identificadores siguientes corresponden al plan SSDLC y relacionan cada requisito con los riesgos de la tabla. Sus criterios de verificación se aplicarán durante el desarrollo y las pruebas; la auditoría de gestiones es una necesidad funcional confirmada, pero su implementación sigue pendiente.
+
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{2.4cm}|L{9.4cm}|L{3.2cm}|}
+\caption{Requisitos de seguridad priorizados y verificaciones previstas} \\
+\hline
+\textbf{ID} & \textbf{Requisito y verificación prevista} & \textbf{Riesgos} \\ \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Requisito y verificación prevista} & \textbf{Riesgos} \\ \hline
+\endhead
+SEG-AUT-01 & Autenticar a quien acceda a operaciones protegidas; probar accesos sin identidad y vencimiento de sesión. El mecanismo de usuarios institucionales sigue por definir. & R-01, R-02 \\ \hline
+SEG-AUTZ-01/02 & Denegar por defecto en el backend y comprobar permiso por rol, operación y recurso; probar accesos permitidos y denegados, también al cambiar identificadores. & R-02, R-03 \\ \hline
+SEG-AUTZ-03 & Separar registro y revisión posterior de gestiones según las reglas acordadas; probar que una identidad no revise una gestión propia si esa restricción se confirma. & R-03 \\ \hline
+SEG-VAL-01/02/03 & Validar datos en el servidor, parametrizar consultas y codificar salidas; probar entradas inválidas e inyección en contactos y observaciones. & R-04, R-07 \\ \hline
+SEG-CIF-01/02 & Proteger la entrada con HTTPS/WSS y mantener secretos fuera del código y de los artefactos; verificar certificados y ausencia de credenciales versionadas. & R-01, R-10, R-11 \\ \hline
+SEG-INT-01/02/03 & Validar e identificar cada lote de la API antes de aplicarlo, evitar duplicados y conservar origen e historial de cobros y cambios locales; probar reintentos, lotes parciales y discrepancias. & R-04, R-05 \\ \hline
+SEG-AUD-01/02 & Registrar actor, fecha, entidad y cambios relevantes de gestiones, revisiones, permisos y estados; impedir que roles operativos modifiquen la auditoría. & R-03, R-05, R-06 \\ \hline
+SEG-LEG-01/02 & Definir autorización y evidencia para registrar reportes al Clearing y actuaciones jurídicas realizadas fuera de la aplicación; comprobar permisos y conservar rectificaciones. & R-14, R-15 \\ \hline
+SEG-TR-01 & Autorizar canales privados y enviar solo datos mínimos; probar suscripciones fuera de rol y revocación de acceso. & R-01, R-02 \\ \hline
+SEG-DISP-01 & Aplicar tiempos de espera, reintentos limitados e indicar la última sincronización válida; probar fallos de la API sin interpretar una falla como cartera vacía. & R-09 \\ \hline
+SEG-SDL-01/02/03 & Revisar código y dependencias mediante SAST y SCA; ejecutar DAST sobre un ambiente autorizado y volver a probar las correcciones. & R-07, R-10 \\ \hline
+SEG-OPS-01 & Restringir la exposición a Nginx, proteger PostgreSQL y servicios internos, desactivar diagnósticos y revisar configuración antes del despliegue. & R-10, R-11 \\ \hline
+\end{longtable}
+\endgroup
+
+El registro de actuaciones externas necesitará definir qué autorización y evidencia se exigirán antes de afirmar que un reporte o derivación se realizó; no hay envío automático a Clearing ni al área jurídica. El cifrado en reposo, la retención de auditoría y los respaldos se concretarán de acuerdo con la infraestructura y la política institucional. La autenticación reforzada o MFA de cuentas privilegiadas figura como propuesta en el plan SSDLC, no como mecanismo ya aprobado o instalado.
+
+\subsection{Desarrollo: actividades previstas}
+
+Al comenzar la implementación se deberán desarrollar y probar los controles anteriores: autenticación, autorización de API y canales privados, validación de entradas, protección de secretos y conexiones cifradas, registro de auditoría y separación entre datos institucionales y estados locales. Los cambios de permisos por rol, la confirmación de cobros y la revisión posterior de gestiones requieren pruebas positivas y negativas, además de conservar evidencia del cambio.
+
+Se prevé revisión de código y análisis estático de seguridad (SAST) durante el desarrollo, con una herramienta apropiada para el código que se construya, como SonarQube o Semgrep. Los hallazgos se registrarán con versión, severidad, responsable y corrección aplicada; cada corrección deberá volver a verificarse. \textbf{Aún no se eligió ni ejecutó una herramienta SAST para esta aplicación.}
+
+\subsection{Testing y despliegue: actividades previstas}
+
+Antes del despliegue se deberá ejecutar análisis de componentes y dependencias (SCA), conservar el reporte de versiones y vulnerabilidades, y revisar las imágenes de contenedores con una herramienta compatible, como Trivy o Grype. Las pruebas dinámicas (DAST), por ejemplo con OWASP ZAP, se realizarán sobre un ambiente del proyecto autorizado, verificando especialmente autenticación, accesos fuera de rol y entradas maliciosas. Un hallazgo corregido se probará de nuevo: un reporte sin seguimiento no demuestra corrección.
+
+La revisión de hardening deberá comprobar, entre otros puntos, que solo Nginx publique puertos, que TLS y certificados estén configurados, que Laravel no muestre información de depuración, que los secretos no estén en imágenes ni repositorio, que la base y los respaldos tengan acceso restringido y que pueda restaurarse la información. Los resultados de SAST, SCA, DAST, las pruebas de permisos, la revisión de configuración y la restauración serán evidencia de la fase correspondiente \emph{cuando se realicen}; actualmente no existen resultados de esas ejecuciones.
+
+\subsection{Seguimiento del estado}
+
 \begin{itemize}
-  \item Supuesto: La autenticación institucional será validada con el cliente.
-  \item Pendiente: Falta de información sobre el mecanismo de autenticación específico.
-  \item Supuesto: La arquitectura de despliegue será revisada y validada con el cliente.
-  \item Pendiente: Detalles sobre la plataforma de despliegue aún no proporcionados.
+    \item \textbf{Analizado:} activos, amenazas, límites de confianza y riesgos iniciales; plan SSDLC documentado. Las valoraciones son preliminares.
+    \item \textbf{Previsto:} controles de desarrollo, revisión de código, SAST, SCA, DAST, hardening y nuevas pruebas tras corregir hallazgos.
+    \item \textbf{Implementado y verificado:} no se registran todavía controles o resultados de pruebas sobre una aplicación desarrollada.
 \end{itemize}
 
 
