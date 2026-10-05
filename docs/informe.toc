@@ -1,0 +1,39 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {section}{\numberline {1}Requerimientos}{3}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Análisis del dominio}{3}{subsection.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.1}Actores identificados}{3}{subsubsection.1.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.2}Casos de uso principales}{3}{subsubsection.1.1.2}%
+\contentsline {subsection}{\numberline {1.2}Requerimientos no funcionales documentados}{4}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Alcance}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Objetivo del sistema}{5}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Capacidades incluidas}{5}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Cartera y mora}{5}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Contactos}{5}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}Gestiones y supervisión}{5}{subsubsection.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}Cobros, convenios y análisis}{6}{subsubsection.2.2.4}%
+\contentsline {subsection}{\numberline {2.3}Dependencias de información}{6}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Arquitectura}{6}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Arquitectura general}{6}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Componentes del sistema}{7}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Cliente web y punto de entrada}{7}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Aplicación y procesos de segundo plano}{7}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}Capa de datos}{7}{subsubsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.3}Comunicación e interconexiones}{7}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Consideraciones de diseño y escalabilidad}{7}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Arquitectura de despliegue}{8}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Tecnologías de la Fase II}{8}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Supuestos y pendientes}{8}{subsection.3.7}%
+\contentsline {section}{\numberline {4}Validación de Prototipos de Interfaz}{8}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Objetivo de la validación}{8}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Alcance de los prototipos}{9}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Método de validación}{9}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Registro de validaciones}{9}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Requerimientos de Seguridad}{9}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Estado y enfoque SSDLC}{9}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Planificación, análisis y diseño}{9}{subsection.5.2}%
+\contentsline {subsubsection}{\numberline {5.2.1}Activos, actores y límites de confianza}{9}{subsubsection.5.2.1}%
+\contentsline {subsubsection}{\numberline {5.2.2}Amenazas y análisis de riesgos}{10}{subsubsection.5.2.2}%
+\contentsline {subsubsection}{\numberline {5.2.3}Requisitos y controles previstos}{10}{subsubsection.5.2.3}%
+\contentsline {subsection}{\numberline {5.3}Desarrollo: actividades previstas}{11}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Testing y despliegue: actividades previstas}{12}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}Seguimiento del estado}{12}{subsection.5.5}%

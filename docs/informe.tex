@@ -94,15 +94,13 @@ Borrador en revisión. El contenido se ajustará por partes antes de la entrega.
 
 \section{Requerimientos}
 
-Los casos enumeran las necesidades identificadas para el sistema; su inclusión en una entrega se trata en la sección de alcance.
-
 \subsection{Análisis del dominio}
 
-El sistema apoya a la Intendencia en la consulta de la cartera, su clasificación, la gestión de contactos y el registro trazable de actuaciones de cobranza. Un padrón se identifica mediante su CM y está asociado a un contribuyente; cada contribuyente posee un código único. La cardinalidad detallada y el formato de esos códigos aún no se fijaron. Los contactos pueden ser teléfonos o correos, provenir de distintas aplicaciones y pertenecer incluso a terceros.
+El sistema apoya a la Intendencia en la consulta de la cartera, su clasificación, la gestión de contactos y el registro trazable de actuaciones de cobranza. Un padrón se identifica mediante su CM (codigo municipal) y está asociado a un contribuyente; cada contribuyente posee un código único. Los contactos pueden ser teléfonos o correos, provenir de distintas aplicaciones y pertenecer incluso a terceros que pagaron la deuda del contribuyente por ejemplo.
 
-La clase de deudor se determina por la combinación de \texttt{PADTIPO} y código de tributo. La política identifica CIU, CIR, convenios, Impuesto Ley 12.700 y tres clases correspondientes a \texttt{FAC}. La segmentación inicial usa solamente antigüedad y rangos comunes para todas las clases: mora temprana (0 a 90 días), inicial (90 días a un año) y tardía (más de un año). La pertenencia exacta del día 90 y del límite de un año requiere precisión de la Intendencia; no se define aquí una regla de frontera.
+La clase de deudor se determina por la combinación de \texttt{PADTIPO} y código de tributo. La política identifica CIU, CIR, convenios, Impuesto Ley 12.700 y tres clases correspondientes a \texttt{FAC}. La segmentación inicial usa solamente antigüedad y rangos comunes para todas las clases: mora temprana (0 a 89 días), inicial (90 días a un año) y tardía (más de un año).
 
-Según la documentación de la API institucional, la consulta de pendientes presenta deuda vencida \emph{acumulada por padrón}, con un importe, tributos involucrados y primer y último vencimiento; no ofrece el detalle de cada factura. La consulta de canceladas presenta el último cobro por padrón dentro del intervalo solicitado. Por ello, este informe distingue la necesidad de gestionar deudas y pagos de los datos que el contrato actual pone a disposición; no presupone registros de facturas individuales ni una relación cobro--factura que no figuren en él.
+Desde la API institucional, la consulta de pendientes presenta deuda vencida \emph{acumulada por padrón}, con un importe, tributos involucrados y primer y último vencimiento. La consulta de canceladas presenta el último cobro por padrón dentro del intervalo solicitado.
 
 \subsubsection{Actores identificados}
 
@@ -114,42 +112,7 @@ Según la documentación de la API institucional, la consulta de pendientes pres
     \item \textbf{Sistema:} realiza las consultas a la API institucional y procesa la información de la cartera.
 \end{itemize}
 
-Los permisos para realizar acciones sensibles, como verificar cobros y cambiar el estado de una deuda, se asignan por rol, no individualmente por usuario.
-
-\subsection{Requerimientos funcionales y casos de uso}
-
-La tabla describe el propósito de cada caso, sin establecer todavía pantallas, permisos detallados o fórmulas de indicadores.
-
-\begingroup\small
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{|L{1cm}|L{3.1cm}|L{2.3cm}|L{8.3cm}|}
-\caption{Casos de uso identificados} \\
-\hline
-\textbf{ID} & \textbf{Caso de uso} & \textbf{Actor principal} & \textbf{Descripción} \\ \hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Caso de uso} & \textbf{Actor principal} & \textbf{Descripción} \\ \hline
-\endhead
-CU-01 & Consultar la cartera institucional & Sistema & Obtener padrones, contactos, deuda pendiente y cobros por medio de los endpoints institucionales; registrar origen y consulta. \\ \hline
-CU-02 & Consultar y filtrar la cartera & Analista & Consultar deuda vencida y filtrar por tributo, fuente, mora, estado, disponibilidad de contacto e importe. \\ \hline
-CU-03 & Clasificar y segmentar la mora & Sistema & Aplicar la clase definida por \texttt{PADTIPO} y tributo y los segmentos iniciales comunes basados en antigüedad. \\ \hline
-CU-04 & Gestionar contactos & Notificador & Consultar procedencia, seleccionar contacto principal, modificarlo y darle de baja lógicamente; identificar casos sin contacto suficiente. \\ \hline
-CU-05 & Administrar tipos de acción & Administrador & Dar de alta, consultar, modificar y dar de baja tipos de acción desde la configuración. \\ \hline
-CU-06 & Registrar gestiones de cobranza & Notificador & Registrar por deuda cada acción realizada con tipo, fecha, responsable, canal cuando corresponda y descripción; dejarla disponible para revisión posterior. \\ \hline
-CU-07 & Consultar historial de gestiones & Analista & Consultar las ejecuciones registradas sobre una deuda, incluidas las repeticiones de un mismo tipo de acción. \\ \hline
-CU-08 & Consultar convenios relacionados & Analista & Consultar convenios y recorrer su relación con las deudas en ambos sentidos. El contrato de la API recibido solo informa si existe convenio activo. \\ \hline
-CU-09 & Verificar cobros informados & Usuario autorizado & Mostrar los cobros obtenidos de la API institucional y permitir su verificación y el cambio auditado del estado local de la deuda, según los permisos del rol. \\ \hline
-CU-10 & Analizar resultados de gestiones & Analista & Consultar información que permita evaluar las acciones de cobranza; los indicadores concretos aún no están acordados. \\ \hline
-CU-11 & Administrar cuentas de usuario & Administrador & Gestionar las cuentas y asignar roles a quienes utilizan la aplicación. \\ \hline
-CU-12 & Configurar permisos por rol & Supervisor & Definir qué operaciones puede realizar cada rol, incluida la verificación de cobros y el cambio de estado de una deuda. \\ \hline
-CU-13 & Revisar gestiones de cobranza & Supervisor & Revisar las gestiones después de su registro y validarlas u observarlas sin eliminar el registro original. \\ \hline
-CU-14 & Registrar actuaciones externas & Usuario autorizado & Registrar actuaciones ante Clearing de Informes o el área jurídica realizadas fuera del sistema, sin ejecutar integraciones con esos organismos. \\ \hline
-\end{longtable}
-\endgroup
-
-\subsubsection{Casos de uso de mayor impacto arquitectónico}
-
-Se especifican las necesidades que inciden en integración, clasificación, procedencia de contactos e historial. Los pasos no fijan reglas de negocio adicionales a las fuentes.
+\subsubsection{Casos de uso principales}
 
 \begingroup
 \begin{longtable}{|L{2.8cm}|L{12cm}|}
@@ -207,11 +170,6 @@ Se especifican las necesidades que inciden en integración, clasificación, proc
     \item \textbf{RNF-04. Procedencia de datos:} los contactos obtenidos de distintas aplicaciones deben conservar y mostrar su fuente; las consultas y sincronizaciones deben ser trazables.
 \end{itemize}
 
-Los requisitos y controles de seguridad previstos se desarrollan en la sección correspondiente. No se establecen objetivos numéricos de rendimiento, frecuencia o disponibilidad sin acuerdo con la Intendencia.
-
-La política de morosidad contempla recordatorios automáticos por WhatsApp como línea de acción para la mora temprana. El alcance definido para la aplicación no incluye envíos automáticos por WhatsApp ni por otros canales; las gestiones de contacto se registrarán en su historial.
-
-
 % ---------- alcance ----------
 
 % Alcance general del producto; las definiciones operativas se ajustaran con el cliente.
@@ -219,21 +177,21 @@ La política de morosidad contempla recordatorios automáticos por WhatsApp como
 \section{Alcance}
 
 \subsection{Objetivo del sistema}
-El Sistema de Gestión de Morosidad ofrecerá a la Intendencia una plataforma web para consultar y clasificar la cartera, mantener contactos, registrar actuaciones de cobranza y seguir su resultado. Este alcance describe el producto previsto en su conjunto, sin dividirlo en entregas ni convertir cada línea de la política de morosidad en una integración automática.
+El Sistema de Gestión de Morosidad ofrecerá a la Intendencia una plataforma web para consultar y clasificar la cartera, mantener contactos, registrar actuaciones de cobranza y seguir su resultado.
 
 \subsection{Capacidades incluidas}
 
 \subsubsection{Cartera y mora}
 \begin{itemize}
     \item Consultar en la aplicación la cartera obtenida de la API institucional. Filtrar por tributo, fuente, antigüedad o segmento de mora, estado de la deuda, disponibilidad de contacto y rango de importe.
-    \item Clasificar conforme a la combinación de \texttt{PADTIPO} y tributo definida por la Intendencia y mostrar los segmentos de mora temprana, inicial y tardía según la antigüedad. Las reglas para fechas límite y acumulados con varios tributos deberán precisarse antes de aplicarse a esos casos.
+    \item Clasificar conforme a la combinación de \texttt{PADTIPO} y tributo definida por la Intendencia y mostrar los segmentos de mora temprana, inicial y tardía según la antigüedad.
     \item Mantener la procedencia de la información de cartera. Podrán incorporarse deudas de otras fuentes si la Intendencia las proporciona; el mecanismo y los datos concretos de cada incorporación se definirán con esa fuente.
 \end{itemize}
 
 \subsubsection{Contactos}
 \begin{itemize}
     \item Agregar, modificar, seleccionar un contacto principal y dar de baja lógicamente teléfonos y correos asociados a contribuyentes.
-    \item Conservar y mostrar de dónde proviene cada contacto, tanto si llega por la API como si lo ingresa un funcionario. Incorporar otras fuentes institucionales de contactos cuando se facilite el acceso y se defina su mecanismo.
+    \item Conservar y mostrar de dónde proviene cada contacto, tanto si llega por la API como si lo ingresa un funcionario.
 \end{itemize}
 
 \subsubsection{Gestiones y supervisión}
@@ -248,25 +206,14 @@ El Sistema de Gestión de Morosidad ofrecerá a la Intendencia una plataforma we
 \begin{itemize}
     \item Consultar los cobros informados por el endpoint de la API institucional y mostrarlos para su verificación. Un usuario con el permiso de su rol podrá confirmar la revisión del cobro y cambiar el estado \emph{local} de la deuda, conservando el cobro consultado, el estado anterior, el responsable y la fecha. La aplicación no modifica la fuente institucional.
     \item Si una consulta posterior todavía informa la deuda como pendiente, conservar el estado local y señalar la discrepancia para revisión, sin sobrescribir silenciosamente la decisión registrada.
-    \item Consultar convenios y navegar entre ellos y las deudas relacionadas una vez que la Intendencia facilite los datos de detalle necesarios; la API documentada actualmente solo informa la existencia de un convenio activo.
+    \item Consultar convenios y navegar entre ellos y las deudas relacionadas una vez que la Intendencia facilite los datos de detalle necesarios.
     \item Ofrecer una vista de análisis de resultados de gestiones. Los indicadores específicos se definirán con la Intendencia según los datos disponibles.
-\end{itemize}
-
-\subsection{Funciones no incluidas}
-\begin{itemize}
-    \item La aplicación no enviará automáticamente mensajes por WhatsApp, SMS, correo electrónico ni otros canales. La política de morosidad contempla recordatorios por WhatsApp, pero el sistema registrará las gestiones de contacto sin realizar esos envíos.
-    \item No ejecutará integraciones con Clearing de Informes ni con sistemas jurídicos para reportes, derivaciones u otras actuaciones; solo conservará el registro de las gestiones externas.
-    \item No recibirá actualizaciones de pagos desde otras aplicaciones: para cobros se utilizará la API institucional y la verificación registrada por usuarios autorizados.
-    \item No se incluyen avisos previos al vencimiento ni exportaciones Excel en el alcance actual, conforme a las decisiones registradas con la Intendencia.
 \end{itemize}
 
 \subsection{Dependencias de información}
 La consulta de la API institucional se encuentra documentada y utiliza autenticación HTTP Basic. Sus consultas de deuda presentan importes acumulados por padrón, y las de cobros informan el último cobro por padrón en el intervalo solicitado; no permiten identificar individualmente todas las facturas ni reconstruir una secuencia completa de pagos. La verificación por un usuario y el cambio de estado local no equivalen a modificar el saldo en los sistemas de origen.
 
-La consulta detallada de convenios, la incorporación de nuevas fuentes y la definición de indicadores dependen de que la Intendencia facilite datos y acuerdos adicionales. La frecuencia de actualización y la resolución de discrepancias necesitan definiciones operativas antes de implementar los procesos afectados. Estas dependencias no constituyen reglas inventadas para suplir información ausente.
-
-\subsection{Estado de validación del alcance}
-La política de morosidad y los acuerdos recogidos en la reunión del 04/09/2026 respaldan las necesidades funcionales señaladas. La delimitación de capacidades y las decisiones operativas descritas aquí recogen también criterios actuales del equipo y deberán ser contrastadas con la Intendencia. No hay constancia documental de aprobación del \emph{alcance completo} de la aplicación; la devolución favorable sobre las vistas de interfaz se tratará por separado en la sección de prototipos.
+La consulta detallada de convenios, la incorporación de nuevas fuentes y la definición de indicadores dependen de que la Intendencia facilite datos y acuerdos adicionales.
 
 
 % ---------- arquitectura ----------
@@ -308,7 +255,7 @@ La SPA se implementa en React con componentes shadcn/ui y estilos Tailwind CSS. 
 Laravel expone una API REST en JSON y concentra las reglas de negocio, autenticación, autorización y auditoría. Laravel Scheduler programa y encola trabajos; Laravel Queues con driver de base de datos en PostgreSQL permite al worker ejecutar sincronizaciones y procesar eventos internos. Laravel Reverb distribuye eventos por canales privados autorizados. API, worker, scheduler y Reverb son procesos de la misma aplicación, no servicios de negocio independientes. Los eventos internos no son mensajes enviados a contribuyentes.
 
 \subsubsection{Capa de datos}
-PostgreSQL almacena la cartera, las gestiones, la configuración, la auditoría, los estados de sincronización y las colas persistentes. Laravel se comunica con la base mediante el protocolo de PostgreSQL en la red interna de contenedores. La analítica de efectividad, cuando se definan sus indicadores, se resolverá mediante consultas SQL desde la propia API.
+PostgreSQL almacena la cartera, las gestiones, la configuración, la auditoría, los estados de sincronización y las colas persistentes. Laravel se comunica con la base mediante el protocolo de PostgreSQL en la red interna de contenedores.
 
 \subsection{Comunicación e interconexiones}
 
@@ -353,7 +300,7 @@ graph TD;
 
 \subsection{Tecnologías de la Fase II}
 
-El stack decidido por el equipo comprende React, shadcn/ui y Tailwind CSS para la interfaz; Laravel para la API, las colas, el planificador y Reverb; Laravel Echo para la recepción de eventos en el navegador; PostgreSQL para persistencia; Nginx como punto de entrada; y Docker Compose para el despliegue. Esta elección corresponde a una aplicación mantenible por el equipo y por la Intendencia, con una sola base de código para el backend. Las versiones concretas y la capacidad del servidor están pendientes de definir.
+El stack decidido por el equipo comprende React, shadcn/ui y Tailwind CSS para la interfaz; Laravel para la API, las colas, el planificador y Reverb; Laravel Echo para la recepción de eventos en el navegador; PostgreSQL para persistencia; Nginx como punto de entrada; y Docker Compose para el despliegue. Esta elección corresponde a una aplicación mantenible por el equipo y por la Intendencia, con una sola base de código para el backend.
 
 \subsection{Supuestos y pendientes}
 
@@ -405,14 +352,7 @@ La validación de los prototipos se presenta al cliente a través de sesiones de
 \endlastfoot
 % No se registran validaciones en el contenido del proyecto.
 \end{longtable}
-Las vistas de interfaz fueron presentadas al cliente y recibieron una devolución favorable por correo electrónico. Las capturas mostradas y el contenido del correo se incorporarán al registro de validación cuando estén disponibles para documentar con precisión qué pantallas fueron revisadas.
-
-\subsection{Criterios de aceptación de una pantalla}
-Una pantalla es considerada aceptada cuando cumple con los siguientes criterios: alineación con los requisitos del cliente, facilidad de uso demostrada por los usuarios durante las pruebas, coherencia con el diseño general del sistema, y ausencia de errores críticos que afecten la funcionalidad. Además, debe recibir la aprobación explícita del cliente tras la presentación y revisión de los prototipos.
-
-\subsection{Supuestos y pendientes}
-\textbf{Pendiente:} Incorporar las capturas de las vistas presentadas y la evidencia de la devolución recibida por correo, sin atribuir al cliente una aprobación de funcionalidades no mencionadas en esa respuesta.
-
+Las vistas de interfaz fueron presentadas al cliente y recibieron una devolución favorable por correo electrónico.
 
 % ---------- seguridad ----------
 
