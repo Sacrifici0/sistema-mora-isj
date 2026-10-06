@@ -232,7 +232,7 @@ La consulta detallada de convenios, la incorporación de nuevas fuentes y la def
 
 \subsection{Arquitectura general}
 
-La arquitectura decidida por el equipo es una aplicación web de tres capas: cliente React en el navegador, backend Laravel como monolito modular y PostgreSQL para la persistencia. Nginx sirve la aplicación web y es el único punto de entrada. Los procesos de API, worker, scheduler y Laravel Reverb comparten el código de Laravel, pero se ejecutan en contenedores separados. La interfaz realiza consultas y cambios por REST; Laravel Echo recibe los avisos en tiempo real mediante WebSocket.
+La solución se organiza en un cliente web ejecutado en el navegador, un punto de entrada para las solicitudes, una aplicación central que concentra las reglas de negocio y una base de datos para la persistencia. Los procesos de segundo plano se encargan de las sincronizaciones y de distribuir avisos internos. La aplicación consulta la API institucional como fuente externa de información. El siguiente esquema representa los componentes y sus comunicaciones.
 
 \begin{lstlisting}[style=diagrama,caption={Arquitectura general del sistema}]
 graph TD;
@@ -298,9 +298,9 @@ graph TD;
     Worker --> Externa[API institucional];
 \end{lstlisting}
 
-\subsection{Tecnologías de la Fase II}
+\subsection{Tecnologías seleccionadas}
 
-El stack decidido por el equipo comprende React, shadcn/ui y Tailwind CSS para la interfaz; Laravel para la API, las colas, el planificador y Reverb; Laravel Echo para la recepción de eventos en el navegador; PostgreSQL para persistencia; Nginx como punto de entrada; y Docker Compose para el despliegue. Esta elección corresponde a una aplicación mantenible por el equipo y por la Intendencia, con una sola base de código para el backend.
+El equipo seleccionó React con shadcn/ui y Tailwind CSS para construir la interfaz web; Laravel para la lógica de negocio, la API y los trabajos de segundo plano; Laravel Reverb y Echo para los avisos internos en tiempo real; PostgreSQL para los datos; Nginx como punto de entrada; y Docker Compose para organizar el despliegue. La elección mantiene la lógica del servidor en una sola aplicación y permite entregar el conjunto de componentes en la infraestructura de la Intendencia.
 
 \subsection{Supuestos y pendientes}
 
@@ -332,27 +332,20 @@ El objetivo de la validación de los prototipos de interfaz es asegurar que las 
 Los prototipos de interfaz abarcan las pantallas y flujos derivados de los casos de uso especificados en el proyecto. Estos prototipos se desarrollan con un nivel de fidelidad medio, lo suficientemente detallado para evaluar la usabilidad y la funcionalidad, pero no tan completo como para representar el diseño final. Los prototipos incluyen las pantallas principales y los flujos de navegación entre ellas, asegurando que cubran todas las funcionalidades críticas identificadas en los casos de uso.
 
 \subsection{Método de validación}
-La validación de los prototipos se presenta al cliente a través de sesiones de revisión en las que participan tanto el equipo de desarrollo como representantes del cliente. Durante estas sesiones, se solicita al cliente que evalúe los prototipos en términos de usabilidad, funcionalidad y alineación con los requisitos. Se recopilan comentarios y sugerencias, que se registran detalladamente para su posterior análisis y ajuste. Las devoluciones se documentan en un formato estructurado que incluye observaciones específicas y recomendaciones de mejora.
+Se compartieron vistas de la aplicación con el cliente y se recibió su devolución por correo electrónico. El resultado y las observaciones se registran a continuación.
 
 \subsection{Registro de validaciones}
-\begin{longtable}{|p{3cm}|p{3cm}|p{3cm}|p{3cm}|p{3cm}|}
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|L{2.4cm}|L{2.6cm}|L{2.5cm}|L{3.7cm}|L{3.6cm}|}
 \hline
-\textbf{Prototipo} & \textbf{Fecha} & \textbf{Participantes} & \textbf{Resultado} & \textbf{Ajustes acordados} \\
+\textbf{Prototipo} & \textbf{Fecha} & \textbf{Participantes} & \textbf{Resultado} & \textbf{Observaciones} \\
 \hline
-\endfirsthead
+Vistas de la aplicación & 10/09/2026, 13:22 & Clientes (Paula) & Valoración positiva; destacó los filtros y los indicadores. & Revisar qué mostrar de cada CM al contar con datos reales. \\
 \hline
-\textbf{Prototipo} & \textbf{Fecha} & \textbf{Participantes} & \textbf{Resultado} & \textbf{Ajustes acordados} \\
-\hline
-\endhead
-\hline
-\multicolumn{5}{|r|}{Continúa en la siguiente página} \\
-\hline
-\endfoot
-\hline
-\endlastfoot
-% No se registran validaciones en el contenido del proyecto.
 \end{longtable}
-Las vistas de interfaz fueron presentadas al cliente y recibieron una devolución favorable por correo electrónico.
+\endgroup
 
 % ---------- seguridad ----------
 
