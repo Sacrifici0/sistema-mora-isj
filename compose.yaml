@@ -1,0 +1,64 @@
+x-laravel: &laravel
+  build:
+    context: .
+    dockerfile: infra/php/Dockerfile
+    target: dev
+  volumes:
+    - ./back:/var/www/html
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-mora}
+      POSTGRES_USER: ${DB_USERNAME:-mora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    <<: *laravel
+
+  worker:
+    <<: *laravel
+    command: php artisan queue:work --tries=3
+
+  scheduler:
+    <<: *laravel
+    command: php artisan schedule:work
+
+  reverb:
+    <<: *laravel
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+
+  front:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./front:/app
+      - front_node_modules:/app/node_modules
+    command: sh -c "npm install && npm run dev -- --host"
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "${HOST_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api, reverb, front]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  front_node_modules:

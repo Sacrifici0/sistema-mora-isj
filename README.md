@@ -2,6 +2,20 @@
 
 Sistema de Gestion de Morosidad para la Intendencia de San Jose, desarrollado en el marco del Proyecto Fin de Carrera 2026 de Tecnologo en Informatica.
 
+## Ambiente de desarrollo
+
+Requiere Docker y Docker Compose.
+
+```sh
+cp .env.example .env
+docker compose up -d --build
+docker compose exec api php artisan migrate
+```
+
+La aplicacion queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con recarga en caliente),
+deriva `/api` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada dentro de la
+imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
+
 ## Documentacion
 
 Entregable: [Informe de Fase I y Fase II](docs/informe.pdf) ([fuente LaTeX](docs/informe.tex)).

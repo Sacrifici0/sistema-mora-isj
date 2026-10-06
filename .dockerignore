@@ -1,0 +1,7 @@
+.git
+docs
+back/vendor
+back/.env
+back/storage/logs/*
+front/node_modules
+front/dist

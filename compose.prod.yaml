@@ -1,0 +1,52 @@
+x-laravel: &laravel
+  build:
+    context: .
+    dockerfile: infra/php/Dockerfile
+    target: prod
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-mora}
+      POSTGRES_USER: ${DB_USERNAME:-mora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    <<: *laravel
+
+  worker:
+    <<: *laravel
+    command: php artisan queue:work --tries=3
+
+  scheduler:
+    <<: *laravel
+    command: php artisan schedule:work
+
+  reverb:
+    <<: *laravel
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+
+  proxy:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    ports:
+      - "${HOST_PORT:-8080}:80"
+    depends_on: [api, reverb]
+    restart: unless-stopped
+
+volumes:
+  pgdata:

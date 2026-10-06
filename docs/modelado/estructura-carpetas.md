@@ -2,11 +2,11 @@
 
 **Sistema de Gestión de Morosidad — Intendencia de San José**
 
-Este documento propone la organización del código para implementar la
-[arquitectura del sistema](arquitectura.md). El repositorio todavía contiene
-documentación, no aplicaciones creadas: el árbol siguiente describe destinos
-previstos y no carpetas que ya existan. Se crearán a medida que las necesiten
-las funcionalidades de cada iteración.
+Este documento describe la organización del código que implementa la
+[arquitectura del sistema](arquitectura.md). Las carpetas base ya existen en el
+repositorio (`back/`, `front/`, `infra/` y los archivos de Docker Compose); las
+carpetas por funcionalidad se crean a medida que las necesiten las
+funcionalidades de cada iteración.
 
 El equipo está integrado por tres desarrolladores que trabajan tanto en el
 backend como en el frontend. Por eso las carpetas agrupan responsabilidades y
@@ -55,9 +55,11 @@ sistema-mora-isj/
 │       ├── shared/
 │       └── styles/
 ├── infra/
-│   └── nginx/
+│   ├── nginx/                         # Configuración y imagen del proxy
+│   └── php/                           # Imagen y entrypoint de los procesos Laravel
 ├── docs/                              # Documentación existente
-└── compose.yaml                       # Servicios del despliegue
+├── compose.yaml                       # Servicios del ambiente de desarrollo
+└── compose.prod.yaml                  # Servicios del despliegue
 ```
 
 Las carpetas de cada funcionalidad y los archivos de configuración concretos
@@ -121,8 +123,10 @@ de una reconexión.
 
 | Ubicación | Responsabilidad y motivo |
 | --- | --- |
-| `compose.yaml` | Declarar `proxy`, `api`, `worker`, `scheduler`, `reverb` y `db`, y sus relaciones. La imagen de Nginx incorpora la SPA compilada; no se necesita un servicio `front` en producción. |
-| `infra/nginx/` | Configurar el punto de entrada de la SPA, `/api` y WebSocket, de acuerdo con las rutas de la arquitectura. |
+| `compose.yaml` | Declarar los servicios de desarrollo: `proxy`, `front` (Vite con recarga en caliente), `api`, `worker`, `scheduler`, `reverb` y `db`. |
+| `compose.prod.yaml` | Declarar los mismos servicios para el despliegue, sin `front`: la imagen de Nginx incorpora la SPA compilada. |
+| `infra/nginx/` | Configurar el punto de entrada de la SPA, `/api` y WebSocket (`dev.conf` y `prod.conf`), y construir la imagen de producción con el build de React. |
+| `infra/php/` | Construir la imagen que comparten `api`, `worker`, `scheduler` y `reverb`, y su script de arranque. |
 | `docs/` | Mantener arquitectura, fuentes, modelos y decisiones, sin mezclarlos con los proyectos ejecutables. |
 
 Los ejemplos de variables de entorno podrán residir junto a la aplicación o
