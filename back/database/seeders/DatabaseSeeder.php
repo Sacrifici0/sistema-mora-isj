@@ -2,24 +2,301 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use App\Models\Rol;
+use App\Models\Permiso;
+use App\Models\User;
+use App\Models\Fuente;
+use App\Models\Tributo;
+use App\Models\Canal;
+use App\Models\TipoAccion;
+use App\Models\RangoMora;
+use App\Models\Contribuyente;
+use App\Models\Padron;
+use App\Models\Deuda;
+use App\Models\Factura;
+use App\Models\Contacto;
+use App\Models\Convenio;
+use App\Models\Accion;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Roles
+        $admin = Rol::firstOrCreate(['nombre' => 'ADMINISTRADOR'], ['descripcion' => 'Rol de administrador']);
+        $notificador = Rol::firstOrCreate(['nombre' => 'NOTIFICADOR'], ['descripcion' => 'Rol de notificador']);
+        $aprobador = Rol::firstOrCreate(['nombre' => 'APROBADOR'], ['descripcion' => 'Rol de aprobador']);
+        $analista = Rol::firstOrCreate(['nombre' => 'ANALISTA'], ['descripcion' => 'Rol de analista']);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Permisos
+        $permisos = [
+            ['nombre' => 'ver_cartera', 'descripcion' => 'Ver cartera'],
+            ['nombre' => 'registrar_acciones', 'descripcion' => 'Registrar acciones'],
+            ['nombre' => 'editar_contactos', 'descripcion' => 'Editar contactos'],
+            ['nombre' => 'validar_acciones', 'descripcion' => 'Validar acciones'],
+            ['nombre' => 'configurar_rangos', 'descripcion' => 'Configurar rangos de mora'],
+            ['nombre' => 'administrar_tipos_accion', 'descripcion' => 'Administrar tipos de acción'],
+            ['nombre' => 'ver_auditoria', 'descripcion' => 'Ver auditoría'],
+            ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
+        ];
+
+        foreach ($permisos as $p) {
+            Permiso::firstOrCreate($p);
+        }
+
+        $todos = Permiso::all()->pluck('id')->toArray();
+        $analistaPermisos = [1, 2, 3, 7];
+        $notificadorPermisos = [1, 2];
+        $aprobadorPermisos = [1, 4, 7];
+
+        $admin->permisos()->sync($todos);
+        $analista->permisos()->sync($analistaPermisos);
+        $notificador->permisos()->sync($notificadorPermisos);
+        $aprobador->permisos()->sync($aprobadorPermisos);
+
+        // Usuarios
+        $userAdmin = User::firstOrCreate(
+            ['email' => 'silvana.pereyra@imsj.gub.uy'],
+            [
+                'name' => 'Silvana Pereyra',
+                'password' => Hash::make('password'),
+                'estado' => 'activo'
+            ]
+        );
+        $userAdmin->roles()->sync([$admin->id]);
+
+        $userAnalista = User::firstOrCreate(
+            ['email' => 'martin.cabrera@imsj.gub.uy'],
+            [
+                'name' => 'Martin Cabrera',
+                'password' => Hash::make('password'),
+                'estado' => 'activo'
+            ]
+        );
+        $userAnalista->roles()->sync([$analista->id]);
+
+        $userNotificador = User::firstOrCreate(
+            ['email' => 'lorena.bentancor@imsj.gub.uy'],
+            [
+                'name' => 'Lorena Bentancor',
+                'password' => Hash::make('password'),
+                'estado' => 'activo'
+            ]
+        );
+        $userNotificador->roles()->sync([$notificador->id]);
+
+        $userAprobador = User::firstOrCreate(
+            ['email' => 'gustavo.methol@imsj.gub.uy'],
+            [
+                'name' => 'Gustavo Methol',
+                'password' => Hash::make('password'),
+                'estado' => 'activo'
+            ]
+        );
+        $userAprobador->roles()->sync([$aprobador->id]);
+
+        // Fuentes
+        $fuentes = [
+            ['nombre' => 'SUCIVE', 'tipo' => 'externa'],
+            ['nombre' => 'Intendencia', 'tipo' => 'interna'],
+            ['nombre' => 'App Padrones', 'tipo' => 'interna'],
+            ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
+            ['nombre' => 'Terceros', 'tipo' => 'externa'],
+        ];
+
+        foreach ($fuentes as $fuente) {
+            Fuente::firstOrCreate($fuente);
+        }
+
+        // Tributos
+        $tributos = [
+            ['codigo' => 'PU', 'nombre' => 'Patente urbana'],
+            ['codigo' => 'PR', 'nombre' => 'Patente rural'],
+            ['codigo' => 'CI', 'nombre' => 'Contribucion inmobiliaria'],
+            ['codigo' => 'MT', 'nombre' => 'Multas de transito'],
+        ];
+
+        foreach ($tributos as $tributo) {
+            Tributo::firstOrCreate($tributo);
+        }
+
+        // Canales
+        $canales = [
+            ['nombre' => 'SMS'],
+            ['nombre' => 'WhatsApp'],
+            ['nombre' => 'Email'],
+            ['nombre' => 'Carta'],
+            ['nombre' => 'Llamada'],
+        ];
+
+        foreach ($canales as $canal) {
+            Canal::firstOrCreate($canal);
+        }
+
+        // TipoAccion
+        $tipos = [
+            ['nombre' => 'Aviso de deuda', 'medio_asociado' => 'SMS'],
+            ['nombre' => 'Intimacion', 'medio_asociado' => 'Carta'],
+            ['nombre' => 'Contacto telefonico', 'medio_asociado' => 'Llamada'],
+            ['nombre' => 'Correo de recordatorio', 'medio_asociado' => 'Email'],
+        ];
+
+        foreach ($tipos as $tipo) {
+            TipoAccion::firstOrCreate($tipo);
+        }
+
+        // RangosMora
+        $rangos = [
+            ['tributo_id' => null, 'nombre' => 'Temprana', 'dia_desde' => 0, 'dia_hasta' => 90, 'nivel' => 1, 'activo' => true],
+            ['tributo_id' => null, 'nombre' => 'Inicial', 'dia_desde' => 91, 'dia_hasta' => 365, 'nivel' => 2, 'activo' => true],
+            ['tributo_id' => null, 'nombre' => 'Tardia', 'dia_desde' => 366, 'dia_hasta' => null, 'nivel' => 3, 'activo' => true],
+        ];
+
+        foreach ($rangos as $rango) {
+            RangoMora::firstOrCreate($rango);
+        }
+
+        // Nombres de demostracion: personas y razones sociales verosimiles de la
+        // zona. No corresponden a contribuyentes reales de la Intendencia.
+        $personas = [
+            'Alvarez Sosa, Rodrigo', 'Barrios Cuello, Mariela', 'Methol Pereyra, Juan Ignacio',
+            'Silveira Duarte, Alma', 'Caraballo Nunez, Walter', 'Estevez Rossi, Carolina',
+            'Dominguez Olivera, Hector', 'Fagundez Lima, Natalia', 'Gimenez Artigas, Pablo',
+            'Hernandez Viera, Lucia', 'Izaguirre Pose, Daniel', 'Jaureguiberry Soto, Valeria',
+            'Larrosa Medina, Fernando', 'Machado Ferreira, Soledad', 'Nin Castro, Agustin',
+            'Olivera Techera, Beatriz', 'Pintos Garcia, Ramiro', 'Quintana Mendez, Virginia',
+            'Rodriguez Umpierrez, Sergio', 'Sanguinetti Lopez, Adriana', 'Tabarez Cruz, Milton',
+            'Urruzola Diaz, Paula', 'Vazquez Correa, Leonardo', 'Zunino Balbi, Gabriela',
+            'Acosta Freire, Nicolas', 'Benitez Mujica, Rosario', 'Cardozo Elizalde, Marcelo',
+            'Delgado Sarmiento, Fatima', 'Echeverria Pons, Tomas', 'Ferrari Antunez, Mabel',
+        ];
+        $empresas = [
+            'Molinos del Rio Santa Lucia S.A.', 'Transportes Delta Sur S.R.L.',
+            'Agropecuaria Rincon del Pino S.A.', 'Panificadora La Estacion S.R.L.',
+            'Metalurgica San Jose S.A.', 'Frigorifico Ruta 3 S.A.',
+            'Distribuidora Ciudad del Plata S.R.L.', 'Tambo Las Violetas S.R.L.',
+            'Constructora Mangrullo S.A.', 'Supermercados Libertad Centro S.R.L.',
+            'Forestal Cerro Chato S.A.', 'Automotora Kiyu S.R.L.',
+            'Cooperativa Agraria Rodriguez', 'Textiles Villa Maria S.A.',
+            'Logistica Puerto Viejo S.R.L.', 'Hormigones del Oeste S.A.',
+            'Vivero Costa Azul S.R.L.', 'Carpinteria Delta Norte S.R.L.',
+            'Servicios Rurales Capurro S.A.', 'Avicola San Gregorio S.R.L.',
+            'Estancia La Cantera S.A.', 'Taller Mecanico Progreso S.R.L.',
+            'Comercial Playa Pascual S.A.', 'Lacteos Mal Abrigo S.R.L.',
+            'Areneras del Santa Lucia S.A.', 'Garage Ituzaingo S.R.L.',
+            'Inmobiliaria Plaza 33 S.R.L.', 'Granja Don Bosco S.A.',
+            'Electricidad Rodo S.R.L.', 'Barraca Ecilda Paullier S.A.',
+        ];
+
+        // Demo Cartera
+        for ($i = 1; $i <= 60; $i++) {
+            $tipoPersona = ($i % 2 == 0) ? 'FISICA' : 'JURIDICA';
+            $nombre = $tipoPersona === 'FISICA'
+                ? $personas[intdiv($i - 1, 2) % count($personas)]
+                : $empresas[intdiv($i - 1, 2) % count($empresas)];
+
+            $contribuyente = Contribuyente::create([
+                'codigo_contribuyente' => sprintf('%06d', 104200 + $i * 83),
+                'nombre' => $nombre,
+                'tipo_persona' => $tipoPersona,
+                'estado' => 'activo'
+            ]);
+
+            $padrones = ['URBANO', 'RURAL', 'VEHICULO'];
+            $padronTipo = $padrones[($i - 1) % count($padrones)];
+
+            $padron = Padron::create([
+                'cm' => sprintf('48-%06d', 11407 + $i * 613),
+                'contribuyente_id' => $contribuyente->id,
+                'pad_tipo' => $padronTipo,
+                'estado' => 'activo'
+            ]);
+
+            $tributosIds = Tributo::pluck('id')->toArray();
+            $fuenteIds = Fuente::pluck('id')->toArray();
+
+            $tributoId = $tributosIds[($i - 1) % count($tributosIds)];
+            $fuenteId = $fuenteIds[($i - 1) % count($fuenteIds)];
+
+            $diasMora = ($i * 37) % 900;
+            $rangoMora = RangoMora::where('dia_desde', '<=', $diasMora)
+                ->where(function ($query) use ($diasMora) {
+                    $query->where('dia_hasta', '>=', $diasMora)
+                          ->orWhereNull('dia_hasta');
+                })
+                ->first();
+
+            $importeVencido = round(14380 + (($i * 8123) % 486420) + ($i * 37) % 100 + 0.4 * (($i * 13) % 7), 2);
+            $importeTotal = round($importeVencido * 1.1, 2);
+
+            $deuda = Deuda::create([
+                'padron_id' => $padron->id,
+                'tributo_id' => $tributoId,
+                'fuente_id' => $fuenteId,
+                'estado' => 'vencida',
+                'dias_mora' => $diasMora,
+                'rango_mora_id' => $rangoMora->id,
+                'importe_vencido' => $importeVencido,
+                'importe_total' => $importeTotal,
+                'fecha_primera_vencida' => now()->subDays($diasMora)
+            ]);
+
+            for ($n = 1; $n <= 2; $n++) {
+                Factura::create([
+                    'deuda_id' => $deuda->id,
+                    'numero_factura' => sprintf('%04d-%06d', 2024 + $n, 318045 + $i * 29 + $n),
+                    'fecha_emision' => now()->subDays($diasMora + 30),
+                    'fecha_vencimiento' => now()->subDays($diasMora),
+                    'importe' => $importeVencido / 2,
+                    'saldo' => $importeVencido / 2,
+                    'estado' => 'VENCIDA',
+                    'posicion_secuencia' => $n
+                ]);
+            }
+
+            if ($i % 3 != 0) {
+                $fuentePadrones = Fuente::where('nombre', 'App Padrones')->first();
+                $tipoContacto = ($i % 2 == 0) ? 'Llamada' : 'Email';
+                $valor = ($tipoContacto === 'Llamada') ?
+                    sprintf('+598 4%d %d %d', 34 + $i % 5, 200 + ($i * 7) % 790, 100 + ($i * 31) % 890) :
+                    strtolower(str_replace([' ', ',', '.'], ['', '', ''], mb_substr($nombre, 0, 12))) . $i . '@correo.uy';
+
+                Contacto::create([
+                    'contribuyente_id' => $contribuyente->id,
+                    'fuente_id' => $fuentePadrones->id,
+                    'tipo' => $tipoContacto,
+                    'valor' => $valor,
+                    'principal' => true,
+                    'estado' => 'activo',
+                    'fecha_obtencion' => now()->subMonths(3)
+                ]);
+            }
+
+            if ($i % 7 == 0) {
+                Convenio::create([
+                    'codigo' => sprintf('CV-2026-%04d', 1180 + $i * 7),
+                    'contribuyente_id' => $contribuyente->id,
+                    'estado' => 'vigente',
+                    'fecha_inicio' => now()->subMonths(2)
+                ]);
+            }
+
+            if ($i % 4 == 0) {
+                $tipoAccion = TipoAccion::first();
+                $canal = Canal::first();
+                Accion::create([
+                    'deuda_id' => $deuda->id,
+                    'tipo_accion_id' => $tipoAccion->id,
+                    'canal_id' => $canal->id,
+                    'user_id' => $userAnalista->id,
+                    'fecha_hora' => now()->subDays($i),
+                    'resultado' => 'sin respuesta',
+                    'hubo_respuesta' => false,
+                    'estado' => 'REGISTRADA'
+                ]);
+            }
+        }
     }
 }

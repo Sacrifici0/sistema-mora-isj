@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+
+class Deuda extends Model
+{
+    protected $table = 'deudas';
+
+    protected $guarded = [];
+
+    protected $casts = [
+        'importe_total' => 'decimal:2',
+        'importe_vencido' => 'decimal:2',
+        'fecha_primera_vencida' => 'date',
+    ];
+
+    public function padron(): BelongsTo
+    {
+        return $this->belongsTo(Padron::class);
+    }
+
+    public function tributo(): BelongsTo
+    {
+        return $this->belongsTo(Tributo::class);
+    }
+
+    public function fuente(): BelongsTo
+    {
+        return $this->belongsTo(Fuente::class);
+    }
+
+    public function claseDeudor(): BelongsTo
+    {
+        return $this->belongsTo(ClaseDeudor::class, 'clase_deudor_id');
+    }
+
+    public function rangoMora(): BelongsTo
+    {
+        return $this->belongsTo(RangoMora::class, 'rango_mora_id');
+    }
+
+    public function facturas(): HasMany
+    {
+        return $this->hasMany(Factura::class);
+    }
+
+    public function acciones(): HasMany
+    {
+        return $this->hasMany(Accion::class);
+    }
+
+    public function historialMora(): HasMany
+    {
+        return $this->hasMany(HistorialMora::class);
+    }
+}

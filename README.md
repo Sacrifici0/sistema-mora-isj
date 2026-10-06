@@ -13,8 +13,16 @@ docker compose exec api php artisan migrate
 ```
 
 La aplicacion queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con recarga en caliente),
-deriva `/api` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada dentro de la
-imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
+deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada
+dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
+
+Usuarios de demostracion que crea el seeder (contrasena `password` en todos):
+`silvana.pereyra@imsj.gub.uy` (ADMINISTRADOR), `martin.cabrera@imsj.gub.uy` (ANALISTA),
+`lorena.bentancor@imsj.gub.uy` (NOTIFICADOR), `gustavo.methol@imsj.gub.uy` (APROBADOR).
+Son datos de desarrollo: no representan usuarios reales de la Intendencia.
+
+Las pruebas (`docker compose exec api php artisan test`) corren sobre la base `mora_test` de
+PostgreSQL, que crea `infra/postgres/init.sql` al inicializar el volumen.
 
 ## Documentacion
 

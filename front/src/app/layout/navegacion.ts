@@ -1,0 +1,37 @@
+import {
+  Buildings,
+  ChartBar,
+  ClipboardText,
+  FileText,
+  Gear,
+  Handshake,
+  ListChecks,
+  PaperPlaneTilt,
+  SealCheck,
+  Users,
+  type Icon,
+} from '@phosphor-icons/react'
+
+export type ItemNav = {
+  clave: string
+  etiqueta: string
+  icono: Icon
+  ruta?: string
+}
+
+/**
+ * Secciones del sistema segun el diseño. Solo Cartera tiene ruta: el resto se
+ * habilita cuando se implemente cada capacidad.
+ */
+export const navegacion: ItemNav[] = [
+  { clave: 'cartera', etiqueta: 'Cartera', icono: Buildings, ruta: '/cartera' },
+  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ClipboardText },
+  { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
+  { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
+  { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
+  { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
+  { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
+  { clave: 'auditoria', etiqueta: 'Auditoria', icono: ListChecks },
+  { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
+  { clave: 'configuracion', etiqueta: 'Configuracion', icono: Gear },
+]

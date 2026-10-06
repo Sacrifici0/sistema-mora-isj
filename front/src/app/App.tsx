@@ -1,21 +1,46 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from '@/shared/auth/AuthContext'
+import { useAuth } from '@/shared/auth/useAuth'
+import { AppLayout } from '@/app/layout/AppLayout'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { CarteraPage } from '@/features/cartera/CarteraPage'
 
 export default function App() {
-  const [health, setHealth] = useState<string>()
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Rutas />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
+
+function Rutas() {
+  const { usuario, cargando } = useAuth()
+
+  if (cargando) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background text-sm text-muted-foreground">
+        Verificando sesion…
+      </div>
+    )
+  }
+
+  if (!usuario) {
+    return (
+      <Routes>
+        <Route path="/ingresar" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/ingresar" replace />} />
+      </Routes>
+    )
+  }
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">Sistema de Gestion de Morosidad</h1>
-      <Button
-        onClick={async () => {
-          const res = await fetch('/api/health')
-          setHealth(JSON.stringify(await res.json()))
-        }}
-      >
-        Probar /api/health
-      </Button>
-      {health && <pre className="text-sm text-muted-foreground">{health}</pre>}
-    </main>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/cartera" element={<CarteraPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/cartera" replace />} />
+    </Routes>
   )
 }

@@ -1,4 +1,5 @@
 x-laravel: &laravel
+  user: "${UID:-1000}:${GID:-1000}"
   build:
     context: .
     dockerfile: infra/php/Dockerfile
@@ -19,6 +20,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mora}"]
       interval: 5s
