@@ -30,6 +30,7 @@ provisionales adoptadas. Las propuestas del registro no son acuerdos del cliente
 ### Modelado
 
 - [Arquitectura del sistema (stack y despliegue)](docs/modelado/arquitectura.md)
+- [Estructura de carpetas recomendada (backend, frontend e infraestructura)](docs/modelado/estructura-carpetas.md)
 - [Diagrama tecnico de contenedores y comunicaciones (draw.io)](docs/modelado/arquitectura-tecnica.drawio) (tambien en Mermaid dentro del documento de arquitectura)
 - [Diagrama tecnico en LaTeX/TikZ](docs/modelado/arquitectura-tecnica.tex) ([PDF](docs/modelado/arquitectura-tecnica.pdf), documento independiente en A3 horizontal)
 - [Diagrama de arquitectura logica (draw.io)](docs/modelado/arquitectura-logica.drawio)
