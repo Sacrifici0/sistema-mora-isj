@@ -13,7 +13,7 @@ export type Usuario = {
 type AuthState = {
   usuario: Usuario | null
   cargando: boolean
-  ingresar: (email: string, password: string) => Promise<void>
+  ingresar: (email: string, password: string, recordarme?: boolean) => Promise<void>
   salir: () => Promise<void>
   puede: (permiso: string) => boolean
 }
@@ -32,8 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setCargando(false))
   }, [])
 
-  const ingresar = useCallback(async (email: string, password: string) => {
-    setUsuario(await api.post<Usuario>('/login', { email, password }))
+  const ingresar = useCallback(async (email: string, password: string, recordarme = false) => {
+    setUsuario(await api.post<Usuario>('/login', { email, password, recordarme }))
   }, [])
 
   const salir = useCallback(async () => {

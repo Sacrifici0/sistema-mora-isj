@@ -141,4 +141,16 @@
   .font-mono, table {
     font-variant-numeric: tabular-nums;
     }
+  /* Chrome pinta su propio fondo al autocompletar y rompe el tema oscuro.
+     El box-shadow interior es la unica forma de taparlo. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  input:autofill {
+    -webkit-text-fill-color: var(--foreground);
+    -webkit-box-shadow: 0 0 0 1000px var(--input) inset;
+    box-shadow: 0 0 0 1000px var(--input) inset;
+    caret-color: var(--foreground);
+    }
 }
