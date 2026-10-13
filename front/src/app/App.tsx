@@ -4,6 +4,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
+import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ function Rutas() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/cartera" element={<CarteraPage />} />
+        <Route path="/sincronizacion" element={<SincronizacionPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/cartera" replace />} />
     </Routes>

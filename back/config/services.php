@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | API institucional (GeoPagos / GeoPat)
+    |--------------------------------------------------------------------------
+    |
+    | Solo lectura, HTTP Basic en cada solicitud. Las credenciales no se
+    | versionan: se cargan en back/.env. Ver docs/modelado/api-institucional.md.
+    |
+    */
+
+    'institucional' => [
+        'base_url' => env('INSTITUCIONAL_BASE_URL', 'https://servicios.sanjose.gub.uy/utec_geopagos_service'),
+        'usuario' => env('INSTITUCIONAL_USUARIO'),
+        'password' => env('INSTITUCIONAL_PASSWORD'),
+    ],
+
 ];

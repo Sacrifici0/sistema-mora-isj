@@ -40,21 +40,23 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'administrar_tipos_accion', 'descripcion' => 'Administrar tipos de acción'],
             ['nombre' => 'ver_auditoria', 'descripcion' => 'Ver auditoría'],
             ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
+            ['nombre' => 'ver_sincronizacion', 'descripcion' => 'Ver estado de la sincronización'],
+            ['nombre' => 'sincronizar', 'descripcion' => 'Ejecutar la sincronización con la API institucional'],
         ];
 
         foreach ($permisos as $p) {
             Permiso::firstOrCreate($p);
         }
 
-        $todos = Permiso::all()->pluck('id')->toArray();
-        $analistaPermisos = [1, 2, 3, 7];
-        $notificadorPermisos = [1, 2];
-        $aprobadorPermisos = [1, 4, 7];
+        // Por nombre y no por id: los ids dependen del orden de insercion y la
+        // asignacion se rompe en silencio al agregar un permiso.
+        // Reparto provisorio sujeto a USR-01 (la matriz no esta validada).
+        $porNombre = fn (array $nombres) => Permiso::whereIn('nombre', $nombres)->pluck('id')->toArray();
 
-        $admin->permisos()->sync($todos);
-        $analista->permisos()->sync($analistaPermisos);
-        $notificador->permisos()->sync($notificadorPermisos);
-        $aprobador->permisos()->sync($aprobadorPermisos);
+        $admin->permisos()->sync(Permiso::pluck('id')->toArray());
+        $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
+        $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
+        $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria']));
 
         // Usuarios
         $userAdmin = User::firstOrCreate(
@@ -104,6 +106,8 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'App Padrones', 'tipo' => 'interna'],
             ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
             ['nombre' => 'Terceros', 'tipo' => 'externa'],
+            ['nombre' => 'GeoPagos', 'tipo' => 'externa'],
+            ['nombre' => 'GeoPat', 'tipo' => 'externa'],
         ];
 
         foreach ($fuentes as $fuente) {

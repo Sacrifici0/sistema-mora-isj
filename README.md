@@ -24,6 +24,28 @@ Son datos de desarrollo: no representan usuarios reales de la Intendencia.
 Las pruebas (`docker compose exec api php artisan test`) corren sobre la base `mora_test` de
 PostgreSQL, que crea `infra/postgres/init.sql` al inicializar el volumen.
 
+### API institucional
+
+La conexion con GeoPagos/GeoPat se configura en `back/.env` (las credenciales las provee la
+Intendencia y no se versionan). Swagger de pruebas del servicio:
+<https://servicios.sanjose.gub.uy/utec_geopagos_service/>.
+
+```sh
+INSTITUCIONAL_BASE_URL=https://servicios.sanjose.gub.uy/utec_geopagos_service
+INSTITUCIONAL_USUARIO=
+INSTITUCIONAL_PASSWORD=
+```
+
+Para verificar la conexion sin pasar por la interfaz:
+
+```sh
+docker compose exec api php artisan institucional:probar
+```
+
+Sin credenciales cargadas, la prueba falla con un mensaje explicito y queda registrada
+igual en la tabla `sincronizaciones`. El detalle de la API esta en
+[docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
+
 ## Documentacion
 
 Entregable: [Informe de Fase I y Fase II](docs/informe.pdf) ([fuente LaTeX](docs/informe.tex)).

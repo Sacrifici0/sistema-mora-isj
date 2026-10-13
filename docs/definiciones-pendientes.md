@@ -247,12 +247,16 @@ Las decisiones técnicas ARQ-01 a ARQ-05 se mantienen en la sección 8 de ARQ.
 
 ### Nuevas adopciones y resoluciones
 
-La tabla comienza sin decisiones nuevas. Una adopción provisional **no** cierra la
+Una adopción provisional **no** cierra la
 pregunta: cambiar el estado a «Supuesto adoptado» y completar esta evidencia.
 No borrar una decisión reemplazada: registrar otra fila que la sustituya.
 
 | Fecha | ID de pendiente | Acción / estado resultante | Decisión y alcance del incremento | Responsable de la decisión | Evidencia | Impacto y documentos/tareas afectados | Revisar cuando / reemplaza |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 12/10/2026 | USR-01 | Supuesto adoptado (provisional) | Se crean los permisos `ver_sincronizacion` y `sincronizar`, asignados solamente a ADMINISTRADOR por mínimo acceso. La asignación previa de los otros cuatro roles se conserva sin cambios: solo se migró de identificadores numéricos a nombres, porque dependía del orden de inserción. No es una matriz validada y mantiene la discrepancia conocida (`exportar` solo en ADMINISTRADOR, aunque el CU «Exportar cartera» es del ANALISTA). | Equipo (técnica) | Seeder y pruebas automatizadas de 403 por permiso faltante. | Autorización de `/api/cartera*` y `/api/sincronizacion/*`; tareas GM-17 y GM-5. | Al validar la matriz recurso/acción/rol con el cliente: reemplaza esta fila. |
+| 12/10/2026 | INT-09 | Supuesto adoptado (provisional) | Los errores de la API institucional se registran y se muestran únicamente como status y endpoint (por ejemplo `HTTP 401`). Nunca se loguea ni se devuelve el cuerpo de la respuesta, porque el servicio tiene depuración activa y sus 404/405 incluyen rutas del servidor. Reintento único solo ante 503; 500 se informa sin reintentar. | Equipo (técnica) | Prueba automatizada que verifica que el cuerpo de un 401 no llega a la base. | Cliente de integración y pantalla de sincronización. | Cuando se confirme por canal institucional el estado del hallazgo de depuración. |
+| 12/10/2026 | INT-03 | Supuesto adoptado (provisional) | La prueba de conexión usa `facturas/canceladas` con ventana de un día, único endpoint con parámetros: el resto devuelve el volcado completo y la API no pagina. Tiempos de espera 10 s de conexión y 120 s totales, tomados del manual. No se fija frecuencia ni se automatiza ninguna ejecución periódica. | Equipo (técnica) | Manual de la API institucional; registro de intentos en la tabla `sincronizaciones`. | Esqueleto de sincronización; condiciona las tareas GM-14 y GM-15. | Al medir volumen y duración real por endpoint con credenciales. |
+| 12/10/2026 | INT-01 | Verificado parcialmente | Primera corrida autenticada real contra el ambiente institucional: `php artisan institucional:probar` respondió 200 sobre `facturas/canceladas` con 294 registros en una ventana de un día. Queda demostrado que las credenciales funcionan y que el servicio devuelve datos reales. **No cierra INT-01**: siguen sin verificarse los otros cinco endpoints, las versiones del contrato y la entrega/rotación de secretos. | Equipo | Salida del comando del 12/10/2026 con el usuario provisto por la Intendencia; Swagger de pruebas disponible en el servicio. | Cierra el Sprint 1 y habilita GM-14 (los seis endpoints) y GM-15. | Al ejercitar los seis endpoints con datos reales: completar con esa evidencia. |
 
 Evidencia aceptable: enlace a minuta o confirmación del cliente, contrato versionado,
 resultado de prueba autorizado o decisión técnica del equipo. Una prueba de formato
@@ -263,3 +267,4 @@ no confirma por sí sola una regla de negocio.
 | Fecha | Cambio |
 | --- | --- |
 | 02/10/2026 | Registro inicial: consolida preguntas funcionales, verificaciones técnicas y diferencias documentales; propuestas pendientes de adopción explícita. |
+| 12/10/2026 | Adopciones provisionales al implementar el esqueleto de sincronización y la autorización por permisos (USR-01, INT-09, INT-03). Primera conexión autenticada real contra la API institucional: INT-01 verificado parcialmente, no cerrado. |

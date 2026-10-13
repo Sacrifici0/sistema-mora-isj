@@ -1,4 +1,5 @@
 import {
+  ArrowsClockwise,
   Buildings,
   ChartBar,
   ClipboardText,
@@ -32,6 +33,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoria', icono: ListChecks },
+  { clave: 'sincronizacion', etiqueta: 'Sincronizacion', icono: ArrowsClockwise, ruta: '/sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   { clave: 'configuracion', etiqueta: 'Configuracion', icono: Gear },
 ]

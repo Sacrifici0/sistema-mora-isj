@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { api } from '@/shared/api/http'
+import { useAuth } from '@/shared/auth/useAuth'
+import { cn } from '@/shared/lib/utils'
+import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+
+type Sincronizacion = {
+  id: number
+  endpoint: string | null
+  estado: string
+  fecha_inicio: string
+  fecha_fin: string | null
+  cantidad_registros: number
+  cantidad_errores: number
+  detalle_error: string | null
+}
+
+type Estado = {
+  ultima_exitosa: Sincronizacion | null
+  historial: Sincronizacion[]
+}
+
+const COLUMNAS = ['Inicio', 'Fin', 'Endpoint', 'Estado', 'Registros', 'Errores', 'Detalle']
+
+/** El diseño no tiene token de exito: se usa el verde de mora temprana. */
+const colorEstado: Record<string, string> = {
+  ok: 'border-mora-temprana/40 text-mora-temprana',
+  error: 'border-destructive/40 text-destructive',
+}
+
+const mensajeDeError = (e: unknown) =>
+  e instanceof Error ? e.message : 'No se pudo completar la operacion.'
+
+export function SincronizacionPage() {
+  const { puede } = useAuth()
+  const [estado, setEstado] = useState<Estado | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string>()
+  const [probando, setProbando] = useState(false)
+  const [resultado, setResultado] = useState<{ texto: string; falla: boolean }>()
+
+  const cargar = useCallback(async () => {
+    try {
+      setEstado(await api.get<Estado>('/sincronizacion/estado'))
+      setError(undefined)
+    } catch (e: unknown) {
+      setError(mensajeDeError(e))
+    } finally {
+      setCargando(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void cargar()
+  }, [cargar])
+
+  const probar = async () => {
+    setProbando(true)
+    try {
+      const { message } = await api.post<{ message: string }>('/sincronizacion/probar')
+      setResultado({ texto: message, falla: false })
+    } catch (e: unknown) {
+      setResultado({ texto: mensajeDeError(e), falla: true })
+    } finally {
+      setProbando(false)
+      // El intento queda registrado salga bien o mal, asi que se recarga igual.
+      await cargar()
+    }
+  }
+
+  const ultima = estado?.ultima_exitosa
+
+  return (
+    <div className="space-y-4">
+      {resultado && (
+        <p
+          className={cn(
+            'rounded-sm border bg-card px-3 py-2 text-xs',
+            resultado.falla
+              ? 'border-destructive/40 text-destructive'
+              : 'border-mora-temprana/40 text-mora-temprana',
+          )}
+          role="status"
+        >
+          {resultado.texto}
+        </p>
+      )}
+
+      {error && (
+        <p className="rounded-sm border border-destructive/40 bg-card px-3 py-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-6">
+        <Dato etiqueta="Ultima sincronizacion exitosa" valor={formatearFecha(ultima?.fecha_inicio ?? null)} />
+        <Dato
+          etiqueta="Registros"
+          valor={ultima ? formatearEntero(ultima.cantidad_registros) : SIN_DATO}
+        />
+
+        {puede('sincronizar') && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="ml-auto h-8 rounded-sm"
+            onClick={() => void probar()}
+            disabled={probando}
+          >
+            {probando ? 'Probando...' : 'Probar conexion'}
+          </Button>
+        )}
+      </div>
+
+      <div className="max-h-[calc(100svh-19rem)] overflow-auto rounded-sm border border-border">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="sticky top-0 z-10 border-b border-border-strong bg-card">
+              {COLUMNAS.map((columna) => (
+                <th
+                  key={columna}
+                  scope="col"
+                  className={cn(
+                    'px-3 py-2 text-left font-mono text-[10px] font-normal uppercase tracking-wider text-muted-foreground',
+                    ['Registros', 'Errores'].includes(columna) && 'text-right',
+                  )}
+                >
+                  {columna}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {cargando &&
+              Array.from({ length: 4 }).map((_, i) => (
+                <tr key={i} className="border-b border-border/60">
+                  {COLUMNAS.map((columna) => (
+                    <td key={columna} className="px-3 py-2.5">
+                      <Skeleton className="h-3.5 w-full" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+
+            {!cargando && !estado?.historial.length && (
+              <tr>
+                <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
+                  Todavia no se registraron sincronizaciones.
+                </td>
+              </tr>
+            )}
+
+            {!cargando &&
+              estado?.historial.map((fila) => (
+                <tr key={fila.id} className="border-b border-border/60">
+                  <td className="px-3 py-2.5">{formatearFecha(fila.fecha_inicio)}</td>
+                  <td className="px-3 py-2.5">{formatearFecha(fila.fecha_fin)}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs">{fila.endpoint ?? SIN_DATO}</td>
+                  <td className="px-3 py-2.5">
+                    <span
+                      className={cn(
+                        'rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase',
+                        colorEstado[fila.estado] ?? 'border-border text-muted-foreground',
+                      )}
+                    >
+                      {fila.estado}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-right">{formatearEntero(fila.cantidad_registros)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatearEntero(fila.cantidad_errores)}</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">{fila.detalle_error ?? SIN_DATO}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+        {etiqueta}
+      </span>
+      <span className="text-sm">{valor}</span>
+    </span>
+  )
+}

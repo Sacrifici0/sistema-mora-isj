@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Integrations\Institucional\ClienteInstitucional;
+use App\Models\Fuente;
+use App\Models\Sincronizacion;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
+use RuntimeException;
+
+class SincronizacionController extends Controller
+{
+    public function __construct(private readonly ClienteInstitucional $cliente) {}
+
+    public function estado(): JsonResponse
+    {
+        $ultimaExitosa = $this->fila(Sincronizacion::where('estado', 'ok')->orderByDesc('fecha_inicio')->first());
+        $historial = Sincronizacion::orderByDesc('fecha_inicio')->limit(20)->get()->map(fn ($s) => $this->fila($s))->toArray();
+
+        return response()->json([
+            'ultima_exitosa' => $ultimaExitosa,
+            'historial' => $historial,
+        ]);
+    }
+
+    public function probar(): JsonResponse
+    {
+        $inicio = now();
+        try {
+            $resultado = $this->cliente->probar();
+            $fila = $this->registrar([
+                'estado' => 'ok',
+                'endpoint' => $resultado['endpoint'],
+                'cantidad_registros' => $resultado['registros'],
+                'cantidad_errores' => 0,
+                'detalle_error' => null,
+            ], $inicio);
+
+            return response()->json([
+                'message' => 'Conexion correcta.',
+                'sincronizacion' => $this->fila($fila),
+            ], 200);
+        } catch (RequestException $e) {
+            $fila = $this->registrar([
+                'estado' => 'error',
+                'endpoint' => 'facturas/canceladas',
+                'cantidad_errores' => 1,
+                'detalle_error' => 'HTTP '.$e->response->status(),
+            ], $inicio);
+
+            return response()->json([
+                'message' => 'La API institucional respondio con error.',
+                'sincronizacion' => $this->fila($fila),
+            ], 502);
+        } catch (RuntimeException $e) {
+            $fila = $this->registrar([
+                'estado' => 'error',
+                'cantidad_errores' => 1,
+                'detalle_error' => $e->getMessage(),
+            ], $inicio);
+
+            return response()->json([
+                'message' => $e->getMessage(),
+                'sincronizacion' => $this->fila($fila),
+            ], 503);
+        }
+    }
+
+    private function fila(?Sincronizacion $s): ?array
+    {
+        if (! $s) {
+            return null;
+        }
+
+        return [
+            'id' => $s->id,
+            'endpoint' => $s->endpoint,
+            'estado' => $s->estado,
+            'fecha_inicio' => $s->fecha_inicio,
+            'fecha_fin' => $s->fecha_fin,
+            'cantidad_registros' => $s->cantidad_registros,
+            'cantidad_errores' => $s->cantidad_errores,
+            'detalle_error' => $s->detalle_error,
+        ];
+    }
+
+    private function registrar(array $atributos, Carbon $inicio): Sincronizacion
+    {
+        $fuenteId = Fuente::where('nombre', 'GeoPagos')->value('id');
+
+        return Sincronizacion::create(array_merge($atributos, [
+            'fuente_id' => $fuenteId,
+            'fecha_inicio' => $inicio,
+            'fecha_fin' => now(),
+        ]));
+    }
+}

@@ -7,7 +7,6 @@ use App\Models\Deuda;
 use App\Models\Padron;
 use App\Models\RangoMora;
 use App\Models\Tributo;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,14 +46,18 @@ class CarteraTest extends TestCase
         $this->getJson('/api/cartera')->assertUnauthorized();
     }
 
+    public function test_la_cartera_exige_el_permiso_ver_cartera(): void
+    {
+        $this->actingAs($this->usuarioCon('registrar_acciones'));
+
+        $this->getJson('/api/cartera')->assertForbidden();
+        $this->getJson('/api/cartera/resumen')->assertForbidden();
+    }
+
     public function test_lista_ordenada_por_mora_y_filtra_por_segmento(): void
     {
         $this->cargarCartera();
-        $this->actingAs(User::create([
-            'name' => 'Analista',
-            'email' => 'analista@test.uy',
-            'password' => 'secreta123',
-        ]));
+        $this->actingAs($this->usuarioCon('ver_cartera'));
 
         $respuesta = $this->getJson('/api/cartera')->assertOk();
         $respuesta->assertJsonCount(3, 'data');
@@ -80,11 +83,7 @@ class CarteraTest extends TestCase
     public function test_el_resumen_agrega_por_segmento(): void
     {
         $this->cargarCartera();
-        $this->actingAs(User::create([
-            'name' => 'Analista',
-            'email' => 'analista2@test.uy',
-            'password' => 'secreta123',
-        ]));
+        $this->actingAs($this->usuarioCon('ver_cartera'));
 
         $this->getJson('/api/cartera/resumen')
             ->assertOk()
