@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Contribuyente extends Model
 {
+    use HasFactory;
+
     protected $table = 'contribuyentes';
 
     protected $guarded = [];
@@ -27,4 +29,3 @@ class Contribuyente extends Model
         return $this->hasMany(Convenio::class);
     }
 }
-

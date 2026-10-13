@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Accion;
+use App\Models\Contacto;
 use App\Models\Contribuyente;
+use App\Models\Convenio;
 use App\Models\Deuda;
 use App\Models\Padron;
 use App\Models\RangoMora;
@@ -16,29 +19,26 @@ class CarteraTest extends TestCase
 
     private function cargarCartera(): void
     {
-        $tributo = Tributo::create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
-        $temprana = RangoMora::create(['nombre' => 'Temprana', 'dia_desde' => 0, 'dia_hasta' => 90, 'nivel' => 1]);
-        $tardia = RangoMora::create(['nombre' => 'Tardia', 'dia_desde' => 366, 'dia_hasta' => null, 'nivel' => 3]);
+        $tributo = Tributo::factory()->create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
 
-        $datos = [
-            ['Molino del Sur', 'C-001', '48-000001', 20, $temprana->id, 10000],
-            ['Panaderia Centro', 'C-002', '48-000002', 500, $tardia->id, 250000],
-            ['Taller Norte', 'C-003', '48-000003', 700, $tardia->id, 90000],
-        ];
+        $this->deudaDe('Molino del Sur', '48-000001', $tributo, RangoMora::factory()->temprana()->create(), 20, 10000);
 
-        foreach ($datos as [$nombre, $codigo, $cm, $dias, $rango, $importe]) {
-            $contribuyente = Contribuyente::create(['codigo_contribuyente' => $codigo, 'nombre' => $nombre]);
-            $padron = Padron::create(['cm' => $cm, 'contribuyente_id' => $contribuyente->id, 'pad_tipo' => 'URBANO']);
-            Deuda::create([
-                'padron_id' => $padron->id,
-                'tributo_id' => $tributo->id,
-                'rango_mora_id' => $rango,
-                'estado' => 'vencida',
-                'dias_mora' => $dias,
-                'importe_vencido' => $importe,
-                'importe_total' => $importe,
-            ]);
-        }
+        $tardia = RangoMora::factory()->tardia()->create();
+        $this->deudaDe('Panaderia Centro', '48-000002', $tributo, $tardia, 500, 250000);
+        $this->deudaDe('Taller Norte', '48-000003', $tributo, $tardia, 700, 90000);
+    }
+
+    private function deudaDe(string $nombre, string $cm, Tributo $tributo, RangoMora $rango, int $dias, float $importe): Deuda
+    {
+        $padron = Padron::factory()
+            ->for(Contribuyente::factory()->state(['nombre' => $nombre]))
+            ->create(['cm' => $cm]);
+
+        return Deuda::factory()->vencida($dias, $importe)->create([
+            'padron_id' => $padron->id,
+            'tributo_id' => $tributo->id,
+            'rango_mora_id' => $rango->id,
+        ]);
     }
 
     public function test_la_cartera_exige_sesion(): void
@@ -91,5 +91,54 @@ class CarteraTest extends TestCase
             ->assertJsonPath('deuda_vencida', 350000)
             ->assertJsonPath('segmentos.1.nombre', 'Tardia')
             ->assertJsonPath('segmentos.1.padrones', 2);
+    }
+
+    public function test_la_fila_marca_contacto_y_convenio(): void
+    {
+        $this->cargarCartera();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+
+        // Solo el primero recibe contacto activo y convenio vigente.
+        $conTodo = Deuda::query()->orderBy('id')->firstOrFail();
+        $contribuyente = $conTodo->padron->contribuyente;
+        Contacto::factory()->principal()->for($contribuyente)->create();
+        Convenio::factory()->for($contribuyente)->create();
+
+        $filas = collect($this->getJson('/api/cartera')->assertOk()->json('data'))->keyBy('id');
+
+        $this->assertTrue($filas[$conTodo->id]['tiene_contacto']);
+        $this->assertTrue($filas[$conTodo->id]['tiene_convenio']);
+
+        $otra = Deuda::query()->where('id', '!=', $conTodo->id)->firstOrFail();
+        $this->assertFalse($filas[$otra->id]['tiene_contacto']);
+        $this->assertFalse($filas[$otra->id]['tiene_convenio']);
+    }
+
+    public function test_filtra_por_presencia_de_contacto(): void
+    {
+        $this->cargarCartera();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+
+        $conContacto = Deuda::query()->orderBy('id')->firstOrFail();
+        Contacto::factory()->for($conContacto->padron->contribuyente)->create();
+
+        $this->getJson('/api/cartera?con_contacto=1')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/cartera?con_contacto=0')->assertOk()->assertJsonCount(2, 'data');
+    }
+
+    public function test_la_fila_expone_la_ultima_gestion(): void
+    {
+        $this->cargarCartera();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+
+        $deuda = Deuda::query()->orderBy('id')->firstOrFail();
+        Accion::factory()->for($deuda)->enFecha('2026-09-01 10:00:00')->create();
+        Accion::factory()->for($deuda)->enFecha('2026-10-05 16:30:00')->create();
+
+        $fila = collect($this->getJson('/api/cartera')->assertOk()->json('data'))
+            ->firstWhere('id', $deuda->id);
+
+        $this->assertNotNull($fila['ultima_gestion']);
+        $this->assertStringStartsWith('2026-10-05', $fila['ultima_gestion']);
     }
 }
