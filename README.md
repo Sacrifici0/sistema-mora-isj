@@ -61,6 +61,9 @@ El informe actual es un **borrador pendiente de alineacion** con las fuentes vig
   preguntas, evidencia conocida, criterios provisionales propuestos, impacto y momento de resolucion.
 - [Agenda de reuniones](docs/reuniones/preguntas-proxima-reunion.md): seleccion de temas
   por incremento, referenciados mediante IDs del registro.
+- [Revision de arquitectura del 12/10/2026](docs/revision-arquitectura-2026-10-12.md): trece
+  candidatos de profundizacion con evidencia, que entra ahora y que se difiere, y los bugs
+  encontrados de paso.
 
 Antes de implementar una capacidad, revisar sus pendientes y registrar las decisiones
 provisionales adoptadas. Las propuestas del registro no son acuerdos del cliente.
