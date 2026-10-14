@@ -1,6 +1,7 @@
 import { DotsThree } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearFecha, formatearImporte } from '@/shared/lib/formato'
 import type { FilaCartera } from '../types/cartera'
@@ -127,12 +128,26 @@ export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargan
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-right">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs" disabled title="Pendiente de implementacion">
-                    Gestionar
-                  </Button>
-                  <Button variant="ghost" size="icon" className="size-7" disabled aria-label="Mas acciones">
-                    <DotsThree className="size-4" aria-hidden />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span tabIndex={0} aria-label="Gestionar (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs" disabled>
+                          Gestionar
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>Gestionar: pendiente de implementacion</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span tabIndex={0} aria-label="Mas acciones (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+                        <Button variant="ghost" size="icon" className="size-7" disabled aria-label="Mas acciones">
+                          <DotsThree className="size-4" aria-hidden />
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>Mas acciones: pendiente de implementacion</TooltipContent>
+                  </Tooltip>
                 </td>
               </tr>
             ))}

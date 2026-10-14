@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { SignOut } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/shared/lib/utils'
 import { useAuth } from '@/shared/auth/useAuth'
+import { ThemeToggle } from '@/shared/theme/ThemeToggle'
 import { navegacion } from './navegacion'
 
 export function AppLayout() {
@@ -25,9 +27,12 @@ export function AppLayout() {
         <header className="flex h-14 items-center gap-4 border-b border-border px-4 lg:px-6">
           <h1 className="text-sm font-medium">{seccion?.etiqueta ?? 'Sistema'}</h1>
 
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="ml-auto h-auto gap-2.5 py-1 pl-2 pr-1.5">
+              <Button variant="ghost" className="h-auto gap-2.5 py-1 pl-2 pr-1.5">
                 <span className="hidden text-right leading-tight sm:block">
                   <span className="block text-xs">{usuario?.nombre ?? 'Sin identificar'}</span>
                   <span className="block font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -78,35 +83,39 @@ function Rail() {
         className="mb-3 size-9 rounded-sm bg-white/95 p-1"
       />
 
-      {navegacion.map(({ clave, etiqueta, icono: Icono, ruta }) =>
-        ruta ? (
-          <NavLink
-            key={clave}
-            to={ruta}
-            title={etiqueta}
-            className={({ isActive }) =>
-              cn(
-                'relative flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                isActive &&
-                  'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-accent',
-              )
-            }
-          >
-            <Icono className="size-5" weight="regular" aria-hidden />
-            <span className="sr-only">{etiqueta}</span>
-          </NavLink>
-        ) : (
-          <span
-            key={clave}
-            title={`${etiqueta}: pendiente de implementacion`}
-            aria-disabled
-            className="flex size-9 cursor-not-allowed items-center justify-center rounded-sm text-muted-foreground/30"
-          >
-            <Icono className="size-5" weight="light" aria-hidden />
-            <span className="sr-only">{etiqueta} (no disponible)</span>
-          </span>
-        ),
-      )}
+      {navegacion.map(({ clave, etiqueta, icono: Icono, ruta }) => (
+        <Tooltip key={clave}>
+          <TooltipTrigger asChild>
+            {ruta ? (
+              <NavLink
+                to={ruta}
+                className={({ isActive }) =>
+                  cn(
+                    'relative flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                    isActive &&
+                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-accent',
+                  )
+                }
+              >
+                <Icono className="size-5" weight="regular" aria-hidden />
+                <span className="sr-only">{etiqueta}</span>
+              </NavLink>
+            ) : (
+              <span
+                tabIndex={0}
+                aria-disabled
+                className="flex size-9 cursor-not-allowed items-center justify-center rounded-sm text-muted-foreground/30 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Icono className="size-5" weight="light" aria-hidden />
+                <span className="sr-only">{etiqueta} (no disponible)</span>
+              </span>
+            )}
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            {ruta ? etiqueta : `${etiqueta}: pendiente de implementacion`}
+          </TooltipContent>
+        </Tooltip>
+      ))}
     </nav>
   )
 }

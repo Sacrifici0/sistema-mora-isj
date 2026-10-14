@@ -58,6 +58,7 @@
 }
 
 :root {
+    color-scheme: light;
     /* Tokens del diseño (Claude Design · tema claro) */
     --background: oklch(0.975 0.004 258);
     --foreground: oklch(0.215 0.014 258);
@@ -94,6 +95,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     /* Tokens del diseño (Claude Design · tema oscuro, por defecto) */
     --background: oklch(0.175 0.014 258);
     --foreground: oklch(0.965 0.006 258);
@@ -125,6 +127,36 @@
     --sidebar-accent-foreground: oklch(0.945 0.008 258);
     --sidebar-border: oklch(0.315 0.018 258);
     --sidebar-ring: oklch(0.640 0.030 262);
+}
+
+/* La nueva paleta aparece sobre la anterior, sin pasar por un fondo vacio. */
+/* El fundido global reemplaza temporalmente las transiciones de cada control. */
+html[data-theme-changing] *,
+html[data-theme-changing] *::before,
+html[data-theme-changing] *::after {
+    transition: none !important;
+}
+
+::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+    animation: tema-aparecer 220ms ease-out both;
+    mix-blend-mode: normal;
+}
+
+@keyframes tema-aparecer {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
 }
 
 @layer base {

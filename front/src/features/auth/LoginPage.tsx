@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/shared/api/http'
 import { useAuth } from '@/shared/auth/useAuth'
+import { ThemeToggle } from '@/shared/theme/ThemeToggle'
 
 /**
  * Lectura de diseño (skill taste): redisenio preserve de una superficie de
@@ -47,7 +48,10 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background px-6 py-12">
+    <main className="relative flex min-h-svh items-center justify-center bg-background px-6 py-12">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <form onSubmit={onSubmit} className="w-full max-w-[20rem]" noValidate>
         <div className="flex flex-col items-center text-center">
           <img
