@@ -118,8 +118,8 @@ class DatabaseSeeder extends Seeder
         $tributos = [
             ['codigo' => 'PU', 'nombre' => 'Patente urbana'],
             ['codigo' => 'PR', 'nombre' => 'Patente rural'],
-            ['codigo' => 'CI', 'nombre' => 'Contribucion inmobiliaria'],
-            ['codigo' => 'MT', 'nombre' => 'Multas de transito'],
+            ['codigo' => 'CI', 'nombre' => 'Contribución inmobiliaria'],
+            ['codigo' => 'MT', 'nombre' => 'Multas de tránsito'],
         ];
 
         foreach ($tributos as $tributo) {
@@ -142,7 +142,7 @@ class DatabaseSeeder extends Seeder
         // TipoAccion
         $tipos = [
             ['nombre' => 'Aviso de deuda', 'medio_asociado' => 'SMS'],
-            ['nombre' => 'Intimacion', 'medio_asociado' => 'Carta'],
+            ['nombre' => 'Intimación', 'medio_asociado' => 'Carta'],
             ['nombre' => 'Contacto telefonico', 'medio_asociado' => 'Llamada'],
             ['nombre' => 'Correo de recordatorio', 'medio_asociado' => 'Email'],
         ];
@@ -155,7 +155,7 @@ class DatabaseSeeder extends Seeder
         $rangos = [
             ['tributo_id' => null, 'nombre' => 'Temprana', 'dia_desde' => 0, 'dia_hasta' => 90, 'nivel' => 1, 'activo' => true],
             ['tributo_id' => null, 'nombre' => 'Inicial', 'dia_desde' => 91, 'dia_hasta' => 365, 'nivel' => 2, 'activo' => true],
-            ['tributo_id' => null, 'nombre' => 'Tardia', 'dia_desde' => 366, 'dia_hasta' => null, 'nivel' => 3, 'activo' => true],
+            ['tributo_id' => null, 'nombre' => 'Tardía', 'dia_desde' => 366, 'dia_hasta' => null, 'nivel' => 3, 'activo' => true],
         ];
 
         foreach ($rangos as $rango) {

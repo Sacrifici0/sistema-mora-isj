@@ -34,7 +34,7 @@ export function CarteraPage() {
             <Input
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="CM, codigo o nombre"
+              placeholder="CM, código o nombre"
               aria-label="Buscar en la cartera"
               className="h-8 w-64 rounded-sm pl-8 text-xs"
             />
@@ -84,7 +84,7 @@ export function CarteraPage() {
             aplicar({ orden: filtros.orden === 'mora' ? 'importe' : 'mora', direccion: 'desc' })
           }
         >
-          Orden: {filtros.orden === 'importe' ? 'importe' : 'dias de mora'} desc
+          Orden: {filtros.orden === 'importe' ? 'importe' : 'días de mora'} desc.
         </button>
       </div>
 

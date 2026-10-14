@@ -13,17 +13,17 @@ class ProbarApiInstitucional extends Command
 {
     protected $signature = 'institucional:probar';
 
-    protected $description = 'Prueba la conexion con la API institucional (GeoPagos) y muestra el resultado.';
+    protected $description = 'Prueba la conexión con la API institucional (GeoPagos) y muestra el resultado.';
 
     public function handle(ClienteInstitucional $cliente): int
     {
         try {
             $resultado = $cliente->probar();
-            $this->info("Conexion correcta con {$resultado['endpoint']}: {$resultado['registros']} registros en la ventana de un dia.");
+            $this->info("Conexión correcta con {$resultado['endpoint']}: {$resultado['registros']} registros en la ventana de un día.");
 
             return self::SUCCESS;
         } catch (RequestException $e) {
-            $this->error('La API institucional respondio HTTP '.$e->response->status().'.');
+            $this->error('La API institucional respondió HTTP '.$e->response->status().'.');
 
             return self::FAILURE;
         } catch (RuntimeException $e) {

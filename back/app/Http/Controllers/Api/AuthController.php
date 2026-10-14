@@ -19,7 +19,7 @@ class AuthController extends Controller
 
         if (! Auth::attempt($datos, $request->boolean('recordarme'))) {
             throw ValidationException::withMessages([
-                'email' => 'Las credenciales no son validas.',
+                'email' => 'Las credenciales no son válidas.',
             ]);
         }
 
@@ -45,7 +45,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return response()->json(['mensaje' => 'Sesion cerrada.']);
+        return response()->json(['mensaje' => 'Sesión cerrada.']);
     }
 
     public function me(Request $request): JsonResponse

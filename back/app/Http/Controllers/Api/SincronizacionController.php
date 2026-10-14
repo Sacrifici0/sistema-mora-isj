@@ -42,7 +42,7 @@ class SincronizacionController extends Controller
             ], $inicio);
 
             return response()->json([
-                'message' => 'Conexion correcta.',
+                'message' => 'Conexión correcta.',
                 'sincronizacion' => $this->fila($fila),
             ], 200);
         } catch (RequestException $e) {
@@ -54,7 +54,7 @@ class SincronizacionController extends Controller
             ], $inicio);
 
             return response()->json([
-                'message' => 'La API institucional respondio con error.',
+                'message' => 'La API institucional respondió con error.',
                 'sincronizacion' => $this->fila($fila),
             ], 502);
         } catch (RuntimeException $e) {

@@ -55,7 +55,7 @@ class ClienteInstitucional
         ])->filter(fn ($valor) => blank($valor))->keys();
 
         if ($faltan->isNotEmpty()) {
-            throw new RuntimeException('La API institucional no esta configurada: falta definir '.$faltan->implode(', ').' en back/.env.');
+            throw new RuntimeException('La API institucional no está configurada: falta definir '.$faltan->implode(', ').' en back/.env.');
         }
 
         return Http::baseUrl($base.'/api/v1/utec')

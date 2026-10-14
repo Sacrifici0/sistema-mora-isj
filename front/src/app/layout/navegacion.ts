@@ -32,8 +32,8 @@ export const navegacion: ItemNav[] = [
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
-  { clave: 'auditoria', etiqueta: 'Auditoria', icono: ListChecks },
-  { clave: 'sincronizacion', etiqueta: 'Sincronizacion', icono: ArrowsClockwise, ruta: '/sincronizacion' },
+  { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks },
+  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
-  { clave: 'configuracion', etiqueta: 'Configuracion', icono: Gear },
+  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear },
 ]

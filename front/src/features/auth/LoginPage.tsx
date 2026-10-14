@@ -56,12 +56,12 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <img
             src="/escudo-imsj.png"
-            alt="Escudo de la Intendencia de San Jose"
+            alt="Escudo de la Intendencia de San José"
             className="size-14 rounded-sm bg-white/95 p-1.5"
           />
-          <p className="mt-3 text-sm text-muted-foreground">Intendencia de San Jose</p>
+          <p className="mt-3 text-sm text-muted-foreground">Intendencia de San José</p>
           <h1 className="mt-1.5 text-xl font-semibold tracking-tight">
-            Sistema de Gestion de Morosidad
+            Sistema de Gestión de Morosidad
           </h1>
         </div>
 
@@ -88,7 +88,7 @@ export function LoginPage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="password" className="text-xs font-normal text-muted-foreground">
-              Contrasena
+              Contraseña
             </Label>
             <div className="relative">
               <Input
@@ -106,7 +106,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setVerPassword((v) => !v)}
-                aria-label={verPassword ? 'Ocultar contrasena' : 'Mostrar contrasena'}
+                aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 aria-pressed={verPassword}
                 className="absolute right-0 top-0 flex h-full w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
@@ -127,7 +127,7 @@ export function LoginPage() {
               onCheckedChange={(valor) => setRecordarme(valor === true)}
             />
             <Label htmlFor="recordarme" className="text-xs font-normal text-muted-foreground">
-              Mantener la sesion iniciada
+              Mantener la sesión iniciada
             </Label>
           </div>
 
@@ -152,8 +152,8 @@ export function LoginPage() {
         </div>
 
         <p className="mt-9 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground">
-          Si no podes ingresar, contacta a la administracion del sistema. La integracion con el
-          directorio de usuarios de la Intendencia esta pendiente de definicion.
+          Si no podés ingresar, contactá a la administración del sistema. La integración con el
+          directorio de usuarios de la Intendencia está pendiente de definición.
         </p>
       </form>
     </main>

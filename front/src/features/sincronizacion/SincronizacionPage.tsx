@@ -31,7 +31,7 @@ const colorEstado: Record<string, string> = {
 }
 
 const mensajeDeError = (e: unknown) =>
-  e instanceof Error ? e.message : 'No se pudo completar la operacion.'
+  e instanceof Error ? e.message : 'No se pudo completar la operación.'
 
 export function SincronizacionPage() {
   const { puede } = useAuth()
@@ -95,7 +95,7 @@ export function SincronizacionPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-6">
-        <Dato etiqueta="Ultima sincronizacion exitosa" valor={formatearFecha(ultima?.fecha_inicio ?? null)} />
+        <Dato etiqueta="Última sincronización exitosa" valor={formatearFecha(ultima?.fecha_inicio ?? null)} />
         <Dato
           etiqueta="Registros"
           valor={ultima ? formatearEntero(ultima.cantidad_registros) : SIN_DATO}
@@ -109,7 +109,7 @@ export function SincronizacionPage() {
             onClick={() => void probar()}
             disabled={probando}
           >
-            {probando ? 'Probando...' : 'Probar conexion'}
+            {probando ? 'Probando…' : 'Probar conexión'}
           </Button>
         )}
       </div>
@@ -147,7 +147,7 @@ export function SincronizacionPage() {
             {!cargando && !estado?.historial.length && (
               <tr>
                 <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
-                  Todavia no se registraron sincronizaciones.
+                  Todavía no se registraron sincronizaciones.
                 </td>
               </tr>
             )}

@@ -50,7 +50,7 @@ export function AppLayout() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void salir()}>
-                <SignOut className="size-4" aria-hidden /> Cerrar sesion
+                <SignOut className="size-4" aria-hidden /> Cerrar sesión
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -79,7 +79,7 @@ function Rail() {
     >
       <img
         src="/escudo-imsj.png"
-        alt="Intendencia de San Jose"
+        alt="Intendencia de San José"
         className="mb-3 size-9 rounded-sm bg-white/95 p-1"
       />
 
@@ -112,7 +112,7 @@ function Rail() {
             )}
           </TooltipTrigger>
           <TooltipContent side="right">
-            {ruta ? etiqueta : `${etiqueta}: pendiente de implementacion`}
+            {ruta ? etiqueta : `${etiqueta}: pendiente de implementación`}
           </TooltipContent>
         </Tooltip>
       ))}

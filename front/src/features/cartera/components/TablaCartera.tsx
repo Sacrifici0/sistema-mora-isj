@@ -15,7 +15,7 @@ const COLUMNAS = [
   'Segmento de mora',
   'Deuda vencida',
   'Fac.',
-  'Ult. gestion',
+  'Últ. gestión',
   'Contacto',
   'Convenio',
   '',
@@ -115,7 +115,7 @@ export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargan
                 </td>
                 <td className="px-3 py-2.5 text-xs">
                   {fila.tiene_contacto ? (
-                    <span className="text-accent">si</span>
+                    <span className="text-accent">sí</span>
                   ) : (
                     <span className="text-muted-foreground">sin datos</span>
                   )}
@@ -136,17 +136,17 @@ export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargan
                         </Button>
                       </span>
                     </TooltipTrigger>
-                    <TooltipContent>Gestionar: pendiente de implementacion</TooltipContent>
+                    <TooltipContent>Gestionar: pendiente de implementación</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <span tabIndex={0} aria-label="Mas acciones (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                        <Button variant="ghost" size="icon" className="size-7" disabled aria-label="Mas acciones">
+                      <span tabIndex={0} aria-label="Más acciones (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+                        <Button variant="ghost" size="icon" className="size-7" disabled aria-label="Más acciones">
                           <DotsThree className="size-4" aria-hidden />
                         </Button>
                       </span>
                     </TooltipTrigger>
-                    <TooltipContent>Mas acciones: pendiente de implementacion</TooltipContent>
+                    <TooltipContent>Más acciones: pendiente de implementación</TooltipContent>
                   </Tooltip>
                 </td>
               </tr>

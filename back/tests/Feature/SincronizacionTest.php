@@ -76,7 +76,7 @@ class SincronizacionTest extends TestCase
             ->postJson('/api/sincronizacion/probar')
             ->assertStatus(502)
             // 'message' es la clave que lee front/src/shared/api/http.ts
-            ->assertJsonPath('message', 'La API institucional respondio con error.');
+            ->assertJsonPath('message', 'La API institucional respondió con error.');
 
         $this->assertDatabaseHas('sincronizaciones', [
             'estado' => 'error',
