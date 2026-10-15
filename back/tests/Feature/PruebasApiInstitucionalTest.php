@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Integrations\Institucional\EndpointsInstitucionales;
+use App\Models\Rol;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class PruebasApiInstitucionalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'services.institucional.base_url' => 'https://institucional.test',
+            'services.institucional.usuario' => 'usuario-secreto',
+            'services.institucional.password' => 'clave-secreta',
+        ]);
+        Http::preventStrayRequests();
+    }
+
+    private function administrador(): User
+    {
+        $usuario = $this->usuarioCon('sincronizar');
+        $usuario->forceFill(['estado' => 'activo'])->save();
+        $usuario->roles()->syncWithoutDetaching([Rol::firstOrCreate(['nombre' => 'ADMINISTRADOR'])->id]);
+
+        return $usuario;
+    }
+
+    public function test_exige_sesion_y_rol_administrador_ademas_del_permiso(): void
+    {
+        $this->getJson('/api/pruebas-api/endpoints')->assertUnauthorized();
+        $this->postJson('/api/pruebas-api/probar', [])->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('sincronizar'));
+        $this->getJson('/api/pruebas-api/endpoints')->assertForbidden();
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_el_catalogo_tiene_seis_endpoints_y_no_depende_del_entorno(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->actingAs($this->administrador())->getJson('/api/pruebas-api/endpoints')
+            ->assertOk()->assertJsonCount(6, 'endpoints')
+            ->assertJsonPath('endpoints.1.requiere_fechas', true)
+            ->assertJsonPath('endpoints.0.requiere_fechas', false);
+        Http::assertNothingSent();
+    }
+
+    public static function endpoints(): array
+    {
+        $casos = [];
+        foreach (EndpointsInstitucionales::CATALOGO as $endpoint => $datos) {
+            $casos[$endpoint] = [$endpoint, $datos['requiere_fechas']];
+        }
+
+        return $casos;
+    }
+
+    #[DataProvider('endpoints')]
+    public function test_consulta_cada_endpoint_sin_exponer_datos_ni_guardar_cartera(string $endpoint, bool $conFechas): void
+    {
+        Http::fake(['*' => Http::response(['data' => [['DOCUMENTO' => 'dato-personal', 'CM' => 123]]], 200)]);
+        $parametros = $conFechas ? ['fecha_desde' => '2026-10-13', 'fecha_hasta' => '2026-10-14'] : [];
+
+        $respuesta = $this->actingAs($this->administrador())->postJson('/api/pruebas-api/probar', ['endpoint' => $endpoint, ...$parametros])
+            ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('status_http', 200)
+            ->assertJsonPath('cantidad_registros', 1)->assertJsonPath('endpoint', $endpoint)
+            ->assertJsonStructure(['duracion_ms', 'fecha']);
+        $this->assertStringNotContainsString('dato-personal', $respuesta->getContent());
+        $this->assertStringNotContainsString('clave-secreta', $respuesta->getContent());
+        Http::assertSent(fn ($request) => $request->method() === 'GET'
+            && str_starts_with($request->url(), 'https://institucional.test/api/v1/utec/'.$endpoint)
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('usuario-secreto:clave-secreta'))
+            && ($conFechas ? $request['fecha_desde'] === '2026-10-13' : !str_contains($request->url(), '?')));
+        $this->assertDatabaseCount('deudas', 0);
+        $this->assertDatabaseCount('sincronizaciones', 0);
+    }
+
+    public function test_valida_endpoint_y_fechas_antes_de_contactar_el_servicio(): void
+    {
+        $this->actingAs($this->administrador());
+        foreach (['https://otro.test', '../config', ['facturas/pendientes']] as $endpoint) {
+            $this->postJson('/api/pruebas-api/probar', ['endpoint' => $endpoint])->assertUnprocessable()->assertJsonValidationErrors('endpoint');
+        }
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/canceladas'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['fecha_desde', 'fecha_hasta']);
+        $this->postJson('/api/pruebas-api/probar', [
+            'endpoint' => 'geopat/facturas/canceladas', 'fecha_desde' => '2026-10-14', 'fecha_hasta' => '2026-10-14',
+        ])->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes', 'fecha_desde' => '2026-10-13'])
+            ->assertUnprocessable()->assertJsonValidationErrors('fecha_desde');
+        Http::assertNothingSent();
+    }
+
+    public function test_un_resultado_vacio_es_correcto_pero_json_invalido_no(): void
+    {
+        Http::fakeSequence()->push(['data' => []])->push(['message' => 'sin data'])->push('HTML privado');
+        $this->actingAs($this->administrador());
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
+            ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('cantidad_registros', 0);
+        foreach ([1, 2] as $intento) {
+            $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
+                ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', 200)
+                ->assertJsonPath('cantidad_registros', null);
+        }
+    }
+
+    public static function errores(): array
+    {
+        return [[401, 1], [422, 1], [500, 1], [503, 2]];
+    }
+
+    #[DataProvider('errores')]
+    public function test_errores_sanitizados_y_reintento_solo_ante_503(int $status, int $intentos): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'ruta-privada-del-servidor'], $status)]);
+        $respuesta = $this->actingAs($this->administrador())
+            ->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
+            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', $status);
+        $this->assertStringNotContainsString('ruta-privada', $respuesta->getContent());
+        Http::assertSentCount($intentos);
+    }
+
+    public function test_fallo_de_conexion_y_configuracion_sin_filtrar_secretos(): void
+    {
+        $this->actingAs($this->administrador());
+        Http::fake(['*' => Http::failedConnection('error-con-secreto')]);
+        $respuesta = $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
+            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', null);
+        $this->assertStringNotContainsString('error-con-secreto', $respuesta->getContent());
+
+        config(['services.institucional.password' => null]);
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
+            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('cantidad_registros', null);
+    }
+
+    public function test_administrador_inactivo_no_puede_consultar(): void
+    {
+        $usuario = $this->administrador();
+        $usuario->forceFill(['estado' => 'inactivo'])->save();
+        $this->actingAs($usuario)->getJson('/api/pruebas-api/endpoints')->assertForbidden();
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_limita_las_pruebas_a_seis_por_minuto(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []])]);
+        $this->actingAs($this->administrador());
+        for ($i = 0; $i < 6; $i++) {
+            $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertOk();
+        }
+        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertStatus(429);
+        Http::assertSentCount(6);
+    }
+}

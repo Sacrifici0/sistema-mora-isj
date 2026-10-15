@@ -25,6 +25,21 @@ class ClienteInstitucional
         return $this->http()->get($endpoint, $query)->throw()->json('data', []);
     }
 
+    /** Resumen de diagnóstico: nunca devuelve registros ni cuerpos de error (INT-09). */
+    public function diagnosticar(string $endpoint, array $query = []): array
+    {
+        $respuesta = $this->http()->withoutRedirecting()->get($endpoint, $query)->throw();
+        $filas = $respuesta->json('data');
+        $valido = $respuesta->successful() && is_array($filas) && array_is_list($filas)
+            && collect($filas)->every(fn ($fila) => is_array($fila));
+
+        return [
+            'status_http' => $respuesta->status(),
+            'formato_valido' => $valido,
+            'cantidad_registros' => $valido ? count($filas) : null,
+        ];
+    }
+
     /**
      * Sonda de conectividad. La API no tiene paginacion, asi que usa el unico
      * endpoint con parametros con una ventana de un dia: el resto devuelve el

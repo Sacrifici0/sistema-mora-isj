@@ -72,6 +72,9 @@ function iniciales(nombre?: string) {
 }
 
 function Rail() {
+  const { usuario, puede } = useAuth()
+  const elementos = navegacion.filter((item) => !item.soloAdministrador
+    || (usuario?.roles.includes('ADMINISTRADOR') && puede('sincronizar')))
   return (
     <nav
       aria-label="Secciones"
@@ -83,7 +86,7 @@ function Rail() {
         className="mb-3 size-9 rounded-sm bg-white/95 p-1"
       />
 
-      {navegacion.map(({ clave, etiqueta, icono: Icono, ruta }) => (
+      {elementos.map(({ clave, etiqueta, icono: Icono, ruta }) => (
         <Tooltip key={clave}>
           <TooltipTrigger asChild>
             {ruta ? (

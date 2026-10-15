@@ -19,8 +19,8 @@ class SincronizacionController extends Controller
 
     public function estado(): JsonResponse
     {
-        $ultimaExitosa = $this->fila(Sincronizacion::where('estado', 'ok')->orderByDesc('fecha_inicio')->first());
-        $historial = Sincronizacion::orderByDesc('fecha_inicio')->limit(20)->get()->map(fn ($s) => $this->fila($s))->toArray();
+        $ultimaExitosa = $this->fila(Sincronizacion::with('fuente:id,nombre')->where('estado', 'ok')->orderByDesc('fecha_inicio')->first());
+        $historial = Sincronizacion::with('fuente:id,nombre')->orderByDesc('fecha_inicio')->limit(20)->get()->map(fn ($s) => $this->fila($s))->toArray();
 
         return response()->json([
             'ultima_exitosa' => $ultimaExitosa,
@@ -79,6 +79,7 @@ class SincronizacionController extends Controller
 
         return [
             'id' => $s->id,
+            'origen' => $s->fuente?->nombre,
             'endpoint' => $s->endpoint,
             'estado' => $s->estado,
             'fecha_inicio' => $s->fecha_inicio,

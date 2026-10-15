@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CarteraController;
 use App\Http\Controllers\Api\SincronizacionController;
+use App\Http\Controllers\Api\PruebasApiInstitucionalController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -34,4 +35,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('can:ver_sincronizacion');
     Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar'])
         ->middleware('can:sincronizar');
+
+    Route::middleware('can:sincronizar')->group(function () {
+        Route::get('/pruebas-api/endpoints', [PruebasApiInstitucionalController::class, 'index']);
+        Route::post('/pruebas-api/probar', [PruebasApiInstitucionalController::class, 'probar'])
+            ->middleware('throttle:6,1');
+    });
 });

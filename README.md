@@ -46,6 +46,25 @@ Sin credenciales cargadas, la prueba falla con un mensaje explicito y queda regi
 igual en la tabla `sincronizaciones`. El detalle de la API esta en
 [docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
 
+#### Pruebas manuales de los seis endpoints
+
+Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
+en el menú o <http://localhost:8080/pruebas-api>. Elegir un endpoint y ejecutar
+una consulta a la vez. Los endpoints de facturas canceladas requieren fechas:
+la inicial se incluye y la final se excluye. Los demás consultan el conjunto
+completo, sin paginación. Límite local de diagnóstico: seis pruebas por minuto.
+
+El resultado muestra el estado HTTP **institucional**, cantidad de registros y
+duración total (incluidos los reintentos). Un arreglo vacío es válido. Un HTTP
+200 con formato inesperado no se considera una prueba correcta. El HTTP 200
+de `/api/pruebas-api/probar` significa que terminó el diagnóstico: su campo
+`estado` indica si la consulta externa fue correcta.
+
+Las credenciales permanecen en Laravel. No se devuelve el contenido de los
+registros ni cuerpos de error institucionales, y no se actualizan la cartera ni
+el historial de sincronizaciones. Esta herramienta temporal no está limitada
+por entorno: eliminar su página, rutas y acceso del menú antes de producción.
+
 ## Documentacion
 
 Entregable: [Informe de Fase I y Fase II](docs/informe.pdf) ([fuente LaTeX](docs/informe.tex)).

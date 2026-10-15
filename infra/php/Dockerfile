@@ -6,6 +6,7 @@ RUN apk add --no-cache postgresql-dev icu-dev libzip-dev oniguruma-dev \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY infra/php/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
+COPY infra/php/logging.ini /usr/local/etc/php/conf.d/zz-logging.ini
 
 WORKDIR /var/www/html
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

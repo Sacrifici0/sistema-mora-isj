@@ -4,6 +4,7 @@ import {
   ChartBar,
   ClipboardText,
   FileText,
+  Flask,
   Gear,
   Handshake,
   ListChecks,
@@ -18,6 +19,7 @@ export type ItemNav = {
   etiqueta: string
   icono: Icon
   ruta?: string
+  soloAdministrador?: boolean
 }
 
 /**
@@ -34,6 +36,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks },
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion' },
+  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', soloAdministrador: true },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear },
 ]

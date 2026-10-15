@@ -57,6 +57,7 @@ class SincronizacionTest extends TestCase
             ->postJson('/api/sincronizacion/probar')
             ->assertOk()
             ->assertJsonPath('sincronizacion.estado', 'ok')
+            ->assertJsonPath('sincronizacion.origen', 'GeoPagos')
             ->assertJsonPath('sincronizacion.cantidad_registros', 2);
 
         $this->assertDatabaseHas('sincronizaciones', [
@@ -102,5 +103,26 @@ class SincronizacionTest extends TestCase
         $this->assertDatabaseHas('sincronizaciones', [
             'estado' => 'error',
         ]);
+    }
+
+    public function test_el_historial_expone_el_origen_guardado_y_tolera_fuente_ausente(): void
+    {
+        foreach (['GeoPagos', 'GeoPat', null] as $indice => $origen) {
+            $fuente = $origen ? Fuente::create(['nombre' => $origen, 'tipo' => 'externa']) : null;
+            Sincronizacion::create([
+                'fuente_id' => $fuente?->id,
+                'fecha_inicio' => now()->subMinutes($indice),
+                'fecha_fin' => now()->subMinutes($indice),
+                'estado' => 'ok',
+            ]);
+        }
+
+        $this->actingAs($this->usuarioCon('ver_sincronizacion'))
+            ->getJson('/api/sincronizacion/estado')
+            ->assertOk()
+            ->assertJsonPath('ultima_exitosa.origen', 'GeoPagos')
+            ->assertJsonPath('historial.0.origen', 'GeoPagos')
+            ->assertJsonPath('historial.1.origen', 'GeoPat')
+            ->assertJsonPath('historial.2.origen', null);
     }
 }

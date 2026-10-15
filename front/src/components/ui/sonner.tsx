@@ -18,7 +18,7 @@ export function Toaster(props: ToasterProps) {
         classNames: {
           toast: 'mora-toast !bg-popover !text-popover-foreground !font-sans !shadow-md',
           description: '!text-muted-foreground',
-          closeButton: '!border-border !bg-popover !text-popover-foreground',
+          closeButton: '!top-0 !right-0 !left-auto ![transform:translate(35%,-35%)] !border-border !bg-popover !text-popover-foreground',
         },
       }}
       {...props}

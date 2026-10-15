@@ -10,6 +10,7 @@ import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
 
 type Sincronizacion = {
   id: number
+  origen: string | null
   endpoint: string | null
   estado: string
   fecha_inicio: string
@@ -24,7 +25,7 @@ type Estado = {
   historial: Sincronizacion[]
 }
 
-const COLUMNAS = ['Inicio', 'Fin', 'Endpoint', 'Estado', 'Registros', 'Errores', 'Detalle']
+const COLUMNAS = ['Inicio', 'Fin', 'Origen', 'Endpoint', 'Estado', 'Registros', 'Errores', 'Detalle']
 
 /** El diseño no tiene token de exito: se usa el verde de mora temprana. */
 const colorEstado: Record<string, string> = {
@@ -160,6 +161,7 @@ export function SincronizacionPage() {
                 <tr key={fila.id} className="border-b border-border/60">
                   <td className="px-3 py-2.5">{formatearFecha(fila.fecha_inicio)}</td>
                   <td className="px-3 py-2.5">{formatearFecha(fila.fecha_fin)}</td>
+                  <td className="px-3 py-2.5">{fila.origen ?? SIN_DATO}</td>
                   <td className="px-3 py-2.5 font-mono text-xs">{fila.endpoint ?? SIN_DATO}</td>
                   <td className="px-3 py-2.5">
                     <span
