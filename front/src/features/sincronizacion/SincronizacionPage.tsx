@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { CircleNotch } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/shared/api/http'
@@ -39,34 +41,47 @@ export function SincronizacionPage() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string>()
   const [probando, setProbando] = useState(false)
-  const [resultado, setResultado] = useState<{ texto: string; falla: boolean }>()
+  const solicitud = useRef<AbortController | null>(null)
+  const pruebaEnCurso = useRef(false)
 
   const cargar = useCallback(async () => {
+    solicitud.current?.abort()
+    const controlador = new AbortController()
+    solicitud.current = controlador
     try {
-      setEstado(await api.get<Estado>('/sincronizacion/estado'))
+      const datos = await api.get<Estado>('/sincronizacion/estado', { signal: controlador.signal })
+      if (controlador.signal.aborted) return
+      setEstado(datos)
       setError(undefined)
     } catch (e: unknown) {
+      if (controlador.signal.aborted) return
       setError(mensajeDeError(e))
     } finally {
-      setCargando(false)
+      if (!controlador.signal.aborted) setCargando(false)
     }
   }, [])
 
   useEffect(() => {
     void cargar()
+    return () => solicitud.current?.abort()
   }, [cargar])
 
   const probar = async () => {
+    if (pruebaEnCurso.current) return
+    pruebaEnCurso.current = true
     setProbando(true)
     try {
       const { message } = await api.post<{ message: string }>('/sincronizacion/probar')
-      setResultado({ texto: message, falla: false })
+      toast.success(message)
     } catch (e: unknown) {
-      setResultado({ texto: mensajeDeError(e), falla: true })
+      toast.error(mensajeDeError(e), { duration: 10000 })
     } finally {
-      setProbando(false)
       // El intento queda registrado salga bien o mal, asi que se recarga igual.
-      await cargar()
+      if (!solicitud.current?.signal.aborted) {
+        await cargar()
+        if (!solicitud.current?.signal.aborted) setProbando(false)
+      }
+      pruebaEnCurso.current = false
     }
   }
 
@@ -74,22 +89,8 @@ export function SincronizacionPage() {
 
   return (
     <div className="space-y-4">
-      {resultado && (
-        <p
-          className={cn(
-            'rounded-sm border bg-card px-3 py-2 text-xs',
-            resultado.falla
-              ? 'border-destructive/40 text-destructive'
-              : 'border-mora-temprana/40 text-mora-temprana',
-          )}
-          role="status"
-        >
-          {resultado.texto}
-        </p>
-      )}
-
       {error && (
-        <p className="rounded-sm border border-destructive/40 bg-card px-3 py-2 text-xs text-destructive">
+        <p role="alert" className="rounded-sm border border-destructive/40 bg-card px-3 py-2 text-xs text-destructive">
           {error}
         </p>
       )}
@@ -108,7 +109,9 @@ export function SincronizacionPage() {
             className="ml-auto h-8 rounded-sm"
             onClick={() => void probar()}
             disabled={probando}
+            aria-busy={probando}
           >
+            {probando && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
             {probando ? 'Probando…' : 'Probar conexión'}
           </Button>
         )}
@@ -144,7 +147,7 @@ export function SincronizacionPage() {
                 </tr>
               ))}
 
-            {!cargando && !estado?.historial.length && (
+            {!cargando && !error && !estado?.historial.length && (
               <tr>
                 <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
                   Todavía no se registraron sincronizaciones.

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from '@/shared/auth/AuthContext'
 import { useAuth } from '@/shared/auth/useAuth'
@@ -5,6 +6,10 @@ import { AppLayout } from '@/app/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
+
+const NotificacionesPruebaPage = import.meta.env.DEV
+  ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
+  : null
 
 export default function App() {
   return (
@@ -41,6 +46,16 @@ function Rutas() {
       <Route element={<AppLayout />}>
         <Route path="/cartera" element={<CarteraPage />} />
         <Route path="/sincronizacion" element={<SincronizacionPage />} />
+        {NotificacionesPruebaPage && (
+          <Route
+            path="/dev/notificaciones"
+            element={
+              <Suspense fallback={<p role="status">Cargando pruebas…</p>}>
+                <NotificacionesPruebaPage />
+              </Suspense>
+            }
+          />
+        )}
       </Route>
       <Route path="*" element={<Navigate to="/cartera" replace />} />
     </Routes>

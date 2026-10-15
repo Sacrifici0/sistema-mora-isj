@@ -129,6 +129,51 @@
     --sidebar-ring: oklch(0.640 0.030 262);
 }
 
+/* Degradados suaves sobre el fondo del tema, con texto de alto contraste. */
+[data-sonner-toast].mora-toast {
+    --toast-tint: var(--ring);
+    background-image: linear-gradient(
+        110deg,
+        color-mix(in oklch, var(--toast-tint) 26%, transparent),
+        color-mix(in oklch, var(--toast-tint) 7%, transparent)
+    ) !important;
+    /* Sonner inyecta un shorthand background: no debe borrar el degradado. */
+    border-color: color-mix(in oklch, var(--toast-tint) 45%, var(--border)) !important;
+}
+
+[data-sonner-toast].mora-toast[data-type='success'] { --toast-tint: oklch(0.48 0.14 150); }
+[data-sonner-toast].mora-toast[data-type='error'] { --toast-tint: oklch(0.50 0.18 27); }
+[data-sonner-toast].mora-toast[data-type='warning'] { --toast-tint: oklch(0.54 0.13 65); }
+[data-sonner-toast].mora-toast[data-type='info'],
+[data-sonner-toast].mora-toast[data-type='loading'] { --toast-tint: oklch(0.50 0.15 255); }
+
+.dark [data-sonner-toast].mora-toast[data-type='success'] { --toast-tint: oklch(0.78 0.15 150); }
+.dark [data-sonner-toast].mora-toast[data-type='error'] { --toast-tint: oklch(0.75 0.15 27); }
+.dark [data-sonner-toast].mora-toast[data-type='warning'] { --toast-tint: oklch(0.83 0.14 80); }
+.dark [data-sonner-toast].mora-toast[data-type='info'],
+.dark [data-sonner-toast].mora-toast[data-type='loading'] { --toast-tint: oklch(0.77 0.13 255); }
+
+[data-sonner-toast].mora-toast [data-icon] {
+    color: var(--toast-tint);
+}
+
+/* Entrada lateral sin alterar los desplazamientos verticales del apilado. */
+[data-sonner-toaster][data-y-position='top'][data-x-position='right'] [data-sonner-toast] {
+    translate: 0 0;
+    transition: translate 250ms ease-out, transform 400ms, opacity 250ms, height 400ms, box-shadow 200ms;
+}
+
+[data-sonner-toaster][data-y-position='top'][data-x-position='right'] [data-sonner-toast][data-mounted='false'] {
+    transform: translateY(0);
+    translate: calc(100% + var(--offset-right, 32px)) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-sonner-toaster][data-y-position='top'][data-x-position='right'] [data-sonner-toast] {
+        transition: none;
+    }
+}
+
 /* La nueva paleta aparece sobre la anterior, sin pasar por un fondo vacio. */
 /* El fundido global reemplaza temporalmente las transiciones de cada control. */
 html[data-theme-changing] *,

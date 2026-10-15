@@ -25,11 +25,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true)
 
   useEffect(() => {
+    const controlador = new AbortController()
     api
-      .get<Usuario>('/me')
-      .then(setUsuario)
-      .catch(() => setUsuario(null))
-      .finally(() => setCargando(false))
+      .get<Usuario>('/me', { signal: controlador.signal })
+      .then((perfil) => {
+        if (!controlador.signal.aborted) setUsuario(perfil)
+      })
+      .catch(() => {
+        if (!controlador.signal.aborted) setUsuario(null)
+      })
+      .finally(() => {
+        if (!controlador.signal.aborted) setCargando(false)
+      })
+
+    return () => controlador.abort()
   }, [])
 
   const ingresar = useCallback(async (email: string, password: string, recordarme = false) => {
