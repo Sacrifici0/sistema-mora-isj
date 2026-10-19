@@ -14,8 +14,14 @@ import { ThemeToggle } from '@/shared/theme/ThemeToggle'
  * institucional, sobre los tokens del proyecto.
  * Dials: variance 3 / motion 2 / density 4.
  *
- * Composicion tomada de la referencia (Remote): columna unica centrada, escudo
- * arriba, campos angostos y fila de "mantener la sesion".
+ * Composicion tomada de la referencia (Remote): columna unica centrada, campos
+ * angostos y fila de "mantener la sesion". El escudo de San José y el nombre de
+ * la aplicación, con la estructura y una tipografía cercana a la del logo,
+ * encabezan el formulario.
+ * El formulario va sobre la superficie `card`, sin borde y con sombra tenida al tono
+ * del tema, para separarlo del fondo de la página en ambos temas.
+ * Campos y botón de 40 px, etiquetas de 14 px en color de texto y el azul
+ * institucional (`--marca`, que es `--primary`) como único acento.
  * Lo que no se toma: etiquetas visibles en vez de placeholder como etiqueta, y
  * sin enlaces a flujos que el sistema no tiene (alta de cuenta, recuperacion de
  * contrasena, SSO).
@@ -52,22 +58,27 @@ export function LoginPage() {
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
-      <form onSubmit={onSubmit} className="w-full max-w-[20rem]" noValidate>
-        <div className="flex flex-col items-center text-center">
-          <img
-            src="/escudo-imsj.png"
-            alt="Escudo de la Intendencia de San José"
-            className="size-14 rounded-sm bg-white/95 p-1.5"
-          />
-          <p className="mt-3 text-sm text-muted-foreground">Intendencia de San José</p>
-          <h1 className="mt-1.5 text-xl font-semibold tracking-tight">
-            Sistema de Gestión de Morosidad
-          </h1>
-        </div>
+      <form
+        onSubmit={onSubmit}
+        className="w-full max-w-[24rem] rounded-md bg-card px-6 py-9 text-card-foreground shadow-[0_1px_3px_oklch(0.215_0.014_258/0.08),0_16px_40px_-16px_oklch(0.215_0.014_258/0.25)] sm:px-8 dark:shadow-[0_1px_2px_oklch(0.10_0.014_258/0.5),0_20px_48px_-16px_oklch(0.10_0.014_258/0.8)]"
+        noValidate
+      >
+        <img
+          src="/escudo-san-jose.png"
+          alt="Escudo de San José"
+          width={266}
+          height={241}
+          className="mx-auto h-16 w-auto"
+        />
+        {/* Nombre de la aplicación con la misma estructura del logo: primera línea liviana y segunda en negrita. */}
+        <h1 className="mt-5 text-center font-marca text-[1.75rem] leading-[1.05] text-marca-texto">
+          <span className="block font-normal">Sistema de</span>
+          <strong className="block font-bold">Gestión de Morosidad</strong>
+        </h1>
 
-        <div className="mt-9 space-y-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-xs font-normal text-muted-foreground">
+        <div className="mt-7 space-y-5 border-t border-border pt-7">
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-sm font-medium">
               Correo institucional
             </Label>
             <Input
@@ -82,12 +93,12 @@ export function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? idError : undefined}
-              className="rounded-sm"
+              className="h-10 rounded-sm"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="password" className="text-xs font-normal text-muted-foreground">
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-sm font-medium">
               Contraseña
             </Label>
             <div className="relative">
@@ -101,7 +112,7 @@ export function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? idError : undefined}
-                className="rounded-sm pr-10"
+                className="h-10 rounded-sm pr-10"
               />
               <button
                 type="button"
@@ -126,7 +137,7 @@ export function LoginPage() {
               checked={recordarme}
               onCheckedChange={(valor) => setRecordarme(valor === true)}
             />
-            <Label htmlFor="recordarme" className="text-xs font-normal text-muted-foreground">
+            <Label htmlFor="recordarme" className="text-sm font-normal text-muted-foreground">
               Mantener la sesión iniciada
             </Label>
           </div>
@@ -143,18 +154,13 @@ export function LoginPage() {
 
           <Button
             type="submit"
-            className="w-full rounded-sm active:translate-y-px"
+            className="mt-1 h-10 w-full rounded-sm active:translate-y-px"
             disabled={enviando}
           >
             {enviando && <CircleNotch className="size-4 animate-spin" aria-hidden />}
             {enviando ? 'Verificando' : 'Ingresar'}
           </Button>
         </div>
-
-        <p className="mt-9 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground">
-          Si no podés ingresar, contactá a la administración del sistema. La integración con el
-          directorio de usuarios de la Intendencia está pendiente de definición.
-        </p>
       </form>
     </main>
   )

@@ -1,38 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from '@phosphor-icons/react'
-
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  obtenerContribuyente,
-  obtenerPadronDetalle,
-} from './api/contribuyentes'
+import { cn } from '@/shared/lib/utils'
+import { SIN_DATO, formatearEntero, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
+import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
+import type { ContribuyenteDetalle, PadronDetalle } from './types/contribuyente'
 
-import type {
-  ContribuyenteDetalle,
-  PadronDetalle,
-} from './types/contribuyente'
-
-const moneda = new Intl.NumberFormat('es-UY', {
-  style: 'currency',
-  currency: 'UYU',
-  maximumFractionDigits: 2,
-})
+const COLUMNAS = ['Tributo', 'Segmento', 'Primer vencimiento', 'Deuda total', 'Deuda vencida']
 
 export function ContribuyentePage() {
   const { id } = useParams<{ id: string }>()
-
-  const [contribuyente, setContribuyente] =
-    useState<ContribuyenteDetalle | null>(null)
-
+  const [contribuyente, setContribuyente] = useState<ContribuyenteDetalle | null>(null)
   const [padrones, setPadrones] = useState<PadronDetalle[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const controlador = new AbortController()
-    let vigente = true
+    const { signal } = controlador
 
     async function cargar() {
       setCargando(true)
@@ -41,7 +28,6 @@ export function ContribuyentePage() {
       setPadrones([])
 
       const contribuyenteId = Number(id)
-
       if (!Number.isSafeInteger(contribuyenteId) || contribuyenteId <= 0) {
         setError('El identificador del contribuyente no es válido.')
         setCargando(false)
@@ -49,284 +35,176 @@ export function ContribuyentePage() {
       }
 
       try {
-        const datos = await obtenerContribuyente(contribuyenteId)
-
-        if (!vigente) return
-
+        const datos = await obtenerContribuyente(contribuyenteId, signal)
         const detalles = await Promise.all(
-          (datos.padrones ?? []).map((padron) =>
-            obtenerPadronDetalle(padron.id),
-          ),
+          (datos.padrones ?? []).map((padron) => obtenerPadronDetalle(padron.id, signal)),
         )
-
-        if (!vigente) return
-
+        if (signal.aborted) return
         setContribuyente(datos)
         setPadrones(detalles)
       } catch {
-        if (vigente) {
-          setError('No se pudo cargar la ficha del contribuyente.')
-        }
+        if (!signal.aborted) setError('No se pudo cargar la ficha del contribuyente.')
       } finally {
-        if (vigente) setCargando(false)
+        if (!signal.aborted) setCargando(false)
       }
     }
 
     void cargar()
-
-    return () => {
-      vigente = false
-      controlador.abort()
-    }
+    return () => controlador.abort()
   }, [id])
 
   const resumen = useMemo(() => {
     const deudas = padrones.flatMap((padron) => padron.deudas ?? [])
-
     return {
-      cantidadPadrones: padrones.length,
-      cantidadDeudas: deudas.length,
-      importeTotal: deudas.reduce(
-        (total, deuda) => total + Number(deuda.importe_total ?? 0),
-        0,
-      ),
-      importeVencido: deudas.reduce(
-        (total, deuda) => total + Number(deuda.importe_vencido ?? 0),
-        0,
-      ),
+      deudas: deudas.length,
+      total: deudas.reduce((suma, deuda) => suma + Number(deuda.importe_total ?? 0), 0),
+      vencida: deudas.reduce((suma, deuda) => suma + Number(deuda.importe_vencido ?? 0), 0),
     }
   }, [padrones])
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">
-            Ficha del contribuyente
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Información general y situación de morosidad
-          </p>
-        </div>
-
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/cartera">
-            <ArrowLeft size={16} />
-            Volver a cartera
-          </Link>
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <Link
+        to="/cartera"
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Volver a la cartera
+      </Link>
 
       {cargando && (
-        <div className="space-y-4" role="status">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-48 w-full" />
+        <div role="status" aria-label="Cargando la ficha" className="space-y-4">
+          <Skeleton className="h-8 w-72" />
+          <Skeleton className="h-4 w-96" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-64 w-full" />
         </div>
       )}
 
       {!cargando && error && (
-        <div
-          role="alert"
-          className="rounded-sm border border-destructive/40 p-4 text-sm text-destructive"
-        >
+        <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           {error}
-        </div>
+        </p>
       )}
 
       {!cargando && contribuyente && (
         <>
-          <section className="rounded-sm border border-border bg-card p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">
-                  {contribuyente.nombre}
-                </h2>
-                <p className="font-mono text-xs text-muted-foreground">
-                  Código: {contribuyente.codigo}
-                </p>
-              </div>
+          <header>
+            <h2 className="text-2xl font-semibold tracking-tight">{contribuyente.nombre}</h2>
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+              <Dato etiqueta="Código" valor={contribuyente.codigo} mono />
+              <Dato etiqueta="Documento" valor={contribuyente.documento ?? SIN_DATO} mono />
+              <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(contribuyente.tipo_persona)} />
+              <Dato etiqueta="Estado" valor={etiquetaEstado(contribuyente.estado)} />
+            </dl>
+          </header>
 
-              <span className="rounded-sm border border-border px-2 py-1 text-xs">
-                {contribuyente.estado ?? 'Sin estado'}
-              </span>
+          <section
+            aria-label="Resumen de deuda"
+            className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-sm border border-border bg-card px-5 py-4"
+          >
+            <div>
+              <p className="text-sm text-muted-foreground">Deuda vencida</p>
+              <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
             </div>
-
-            <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  Documento
-                </p>
-                <p>{contribuyente.documento ?? 'Sin datos'}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  Tipo de persona
-                </p>
-                <p>{contribuyente.tipo_persona ?? 'Sin datos'}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  Estado
-                </p>
-                <p>{contribuyente.estado ?? 'Sin datos'}</p>
-              </div>
-            </div>
+            <Cifra etiqueta="Deuda total" valor={formatearImporte(resumen.total)} />
+            <Cifra etiqueta="Padrones" valor={formatearEntero(padrones.length)} />
+            <Cifra etiqueta="Deudas" valor={formatearEntero(resumen.deudas)} />
           </section>
 
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                titulo: 'Deuda total',
-                valor: moneda.format(resumen.importeTotal),
-              },
-              {
-                titulo: 'Deuda vencida',
-                valor: moneda.format(resumen.importeVencido),
-              },
-              {
-                titulo: 'Padrones',
-                valor: String(resumen.cantidadPadrones),
-              },
-              {
-                titulo: 'Deudas',
-                valor: String(resumen.cantidadDeudas),
-              },
-            ].map((item) => (
-              <div
-                key={item.titulo}
-                className="rounded-sm border border-border bg-card p-4"
-              >
-                <p className="text-xs text-muted-foreground">
-                  {item.titulo}
-                </p>
-                <p className="mt-2 text-xl font-semibold">
-                  {item.valor}
-                </p>
-              </div>
-            ))}
-          </section>
+          <section className="space-y-3">
+            <h3 className="text-base font-semibold">Deudas por padrón</h3>
 
-          <section className="rounded-sm border border-border bg-card">
-            <div className="border-b border-border p-4">
-              <h2 className="font-semibold">Padrones asociados</h2>
-              <p className="text-xs text-muted-foreground">
-                Padrones registrados para este contribuyente
+            {padrones.length === 0 ? (
+              <p className="rounded-sm border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+                El contribuyente no tiene padrones asociados.
               </p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[550px] text-sm">
-                <thead className="bg-secondary/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 text-left">CM</th>
-                    <th className="px-4 py-3 text-left">Tipo</th>
-                    <th className="px-4 py-3 text-left">Estado</th>
-                    <th className="px-4 py-3 text-right">Deudas</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {padrones.map((padron) => (
-                    <tr
-                      key={padron.id}
-                      className="border-t border-border"
-                    >
-                      <td className="px-4 py-3 font-mono">
-                        {padron.cm}
-                      </td>
-                      <td className="px-4 py-3">
-                        {padron.pad_tipo ?? 'Sin datos'}
-                      </td>
-                      <td className="px-4 py-3">
-                        {padron.estado ?? 'Sin datos'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {padron.deudas?.length ?? 0}
-                      </td>
+            ) : (
+              <div className="overflow-x-auto rounded-sm border border-border bg-card">
+                <table className="w-full min-w-[44rem] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      {COLUMNAS.map((columna, i) => (
+                        <th
+                          key={columna}
+                          scope="col"
+                          className={cn('px-4 py-2.5 text-xs font-medium text-muted-foreground', i >= 3 ? 'text-right' : 'text-left')}
+                        >
+                          {columna}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
+                  </thead>
+                  <tbody>
+                    {padrones.map((padron) => (
+                      <Fragment key={padron.id}>
+                        <tr className="border-b border-border bg-secondary/60">
+                          <th scope="rowgroup" colSpan={COLUMNAS.length} className="px-4 py-2 text-left font-normal">
+                            <span className="font-mono text-xs font-medium">{padron.cm}</span>
+                            <span className="ml-3 text-xs text-muted-foreground">
+                              {etiquetaTipoPadron(padron.pad_tipo)}, {etiquetaEstado(padron.estado).toLowerCase()}
+                            </span>
+                          </th>
+                        </tr>
 
-                  {padrones.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-4 py-8 text-center text-muted-foreground"
-                      >
-                        No hay padrones asociados.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                        {(padron.deudas ?? []).length === 0 && (
+                          <tr className="border-b border-border last:border-b-0">
+                            <td colSpan={COLUMNAS.length} className="px-4 py-3 text-muted-foreground">
+                              Sin deudas registradas en este padrón.
+                            </td>
+                          </tr>
+                        )}
 
-          <section className="rounded-sm border border-border bg-card">
-            <div className="border-b border-border p-4">
-              <h2 className="font-semibold">Deudas asociadas</h2>
-              <p className="text-xs text-muted-foreground">
-                Deudas correspondientes a todos sus padrones
-              </p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-sm">
-                <thead className="bg-secondary/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 text-left">CM</th>
-                    <th className="px-4 py-3 text-left">Tributo</th>
-                    <th className="px-4 py-3 text-left">Estado</th>
-                    <th className="px-4 py-3 text-right">Días mora</th>
-                    <th className="px-4 py-3 text-right">Deuda vencida</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {padrones.flatMap((padron) =>
-                    (padron.deudas ?? []).map((deuda) => (
-                      <tr
-                        key={deuda.id}
-                        className="border-t border-border"
-                      >
-                        <td className="px-4 py-3 font-mono">
-                          {padron.cm}
-                        </td>
-                        <td className="px-4 py-3">
-                          {deuda.tributo ?? 'Sin datos'}
-                        </td>
-                        <td className="px-4 py-3">
-                          {deuda.estado ?? 'Sin datos'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {deuda.dias_mora ?? '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono">
-                          {moneda.format(Number(deuda.importe_vencido))}
-                        </td>
-                        
-                      </tr>
-                    )),
-                  )}
-
-                  {resumen.cantidadDeudas === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-4 py-8 text-center text-muted-foreground"
-                      >
-                        No hay deudas asociadas.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        {(padron.deudas ?? []).map((deuda) => (
+                          <tr key={deuda.id} className="border-b border-border last:border-b-0">
+                            <td className="px-4 py-2.5">
+                              <span className="block">{deuda.tributo ?? SIN_DATO}</span>
+                              <span className="block text-xs text-muted-foreground">{deuda.fuente ?? SIN_DATO}</span>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <span className="block">{deuda.rango_mora ?? SIN_DATO}</span>
+                              <span className="block text-xs text-muted-foreground tabular-nums">
+                                {deuda.dias_mora === null ? SIN_DATO : `${formatearEntero(deuda.dias_mora)} días`}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
+                              {formatearFecha(deuda.fecha_primera_vencida)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                              {formatearImporte(Number(deuda.importe_total))}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-medium tabular-nums">
+                              {formatearImporte(Number(deuda.importe_vencido))}
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </>
       )}
+    </div>
+  )
+}
+
+function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string; mono?: boolean }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+      <dd className={mono ? 'mt-0.5 font-mono text-[13px]' : 'mt-0.5'}>{valor}</dd>
+    </div>
+  )
+}
+
+function Cifra({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{etiqueta}</p>
+      <p className="mt-1 text-lg font-medium tabular-nums">{valor}</p>
     </div>
   )
 }

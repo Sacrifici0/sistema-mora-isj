@@ -156,7 +156,7 @@ export default function NotificacionesPruebaPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {/* oxlint-disable-next-line react/refs -- Las refs solo se leen al ejecutar eventos, no al renderizar las tarjetas. */}
         {pruebas.map(({ nombre, detalle, ejecutar }) => (
-          <div key={nombre} className="flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-4">
+          <div key={nombre} className="flex flex-col items-start gap-3 rounded-sm border border-border bg-card p-4">
             <h3 className="text-sm font-medium">{nombre}</h3>
             <p className="flex-1 text-xs text-muted-foreground">{detalle}</p>
             <Button variant="secondary" onClick={() => ejecutar()}>Probar {nombre.toLowerCase()}</Button>

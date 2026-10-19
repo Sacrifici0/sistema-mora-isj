@@ -11,21 +11,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/shared/lib/utils'
+import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { useAuth } from '@/shared/auth/useAuth'
 import { ThemeToggle } from '@/shared/theme/ThemeToggle'
-import { navegacion } from './navegacion'
+import { navegacion, type ItemNav } from './navegacion'
+
+const perteneceA = (item: ItemNav, pathname: string) =>
+  [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta))
 
 export function AppLayout() {
   const { usuario, salir } = useAuth()
   const { pathname } = useLocation()
-  const seccion = navegacion.find((item) => item.ruta && pathname.startsWith(item.ruta))
+  const seccion = navegacion.find((item) => perteneceA(item, pathname))
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <Rail />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center gap-4 border-b border-border px-4 lg:px-6">
-          <h1 className="text-sm font-medium">{seccion?.etiqueta ?? 'Sistema'}</h1>
+          <h1 className="text-sm font-semibold">{seccion?.etiqueta ?? 'Sistema de Gestión de Morosidad'}</h1>
 
           <div className="ml-auto">
             <ThemeToggle />
@@ -34,12 +38,12 @@ export function AppLayout() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-auto gap-2.5 py-1 pl-2 pr-1.5">
                 <span className="hidden text-right leading-tight sm:block">
-                  <span className="block text-xs">{usuario?.nombre ?? 'Sin identificar'}</span>
-                  <span className="block font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-                    {usuario?.roles[0] ?? 'sin rol'}
+                  <span className="block text-xs font-medium">{usuario?.nombre ?? 'Sin identificar'}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {etiquetaRol(usuario?.roles[0])}
                   </span>
                 </span>
-                <span className="flex size-7 items-center justify-center rounded-sm border border-border-strong font-mono text-[10px]">
+                <span className="flex size-7 items-center justify-center rounded-sm bg-secondary text-[11px] font-medium">
                   {iniciales(usuario?.nombre)}
                 </span>
               </Button>
@@ -73,52 +77,49 @@ function iniciales(nombre?: string) {
 
 function Rail() {
   const { usuario, puede } = useAuth()
-  const elementos = navegacion.filter((item) => !item.soloAdministrador
-    || (usuario?.roles.includes('ADMINISTRADOR') && puede('sincronizar')))
+  const { pathname } = useLocation()
+  const esAdministrador = usuario?.roles.includes('ADMINISTRADOR') ?? false
+  // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
+  const elementos = navegacion.filter((item) => item.ruta
+    && (!item.permiso || puede(item.permiso))
+    && (!item.soloAdministrador || esAdministrador))
+
   return (
     <nav
       aria-label="Secciones"
-      className="flex w-14 shrink-0 flex-col items-center gap-0.5 border-r border-border bg-sidebar py-3"
+      className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-sidebar py-3"
     >
       <img
-        src="/escudo-imsj.png"
+        src="/escudo-san-jose.png"
         alt="Intendencia de San José"
-        className="mb-3 size-9 rounded-sm bg-white/95 p-1"
+        width={266}
+        height={241}
+        className="mb-4 h-9 w-auto"
       />
 
-      {elementos.map(({ clave, etiqueta, icono: Icono, ruta }) => (
-        <Tooltip key={clave}>
-          <TooltipTrigger asChild>
-            {ruta ? (
+      {elementos.map((item) => {
+        const { clave, etiqueta, icono: Icono, ruta } = item
+        return (
+          <Tooltip key={clave}>
+            <TooltipTrigger asChild>
               <NavLink
-                to={ruta}
+                to={ruta ?? '/'}
                 className={({ isActive }) =>
                   cn(
                     'relative flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                    isActive &&
-                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-accent',
+                    (isActive || perteneceA(item, pathname)) &&
+                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
                   )
                 }
               >
                 <Icono className="size-5" weight="regular" aria-hidden />
                 <span className="sr-only">{etiqueta}</span>
               </NavLink>
-            ) : (
-              <span
-                tabIndex={0}
-                aria-disabled
-                className="flex size-9 cursor-not-allowed items-center justify-center rounded-sm text-muted-foreground/30 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Icono className="size-5" weight="light" aria-hidden />
-                <span className="sr-only">{etiqueta} (no disponible)</span>
-              </span>
-            )}
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            {ruta ? etiqueta : `${etiqueta}: pendiente de implementación`}
-          </TooltipContent>
-        </Tooltip>
-      ))}
+            </TooltipTrigger>
+            <TooltipContent side="right">{etiqueta}</TooltipContent>
+          </Tooltip>
+        )
+      })}
     </nav>
   )
 }

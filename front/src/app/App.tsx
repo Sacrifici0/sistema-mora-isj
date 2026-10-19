@@ -48,7 +48,12 @@ function Rutas() {
       <Route element={<AppLayout />}>
         <Route path="/cartera" element={<CarteraPage />} />
         <Route path="/contribuyentes/:id" element={<ContribuyentePage />} />
-        <Route path="/sincronizacion" element={<SincronizacionPage />} />
+        <Route
+          path="/sincronizacion"
+          element={usuario.permisos.includes('ver_sincronizacion')
+            ? <SincronizacionPage />
+            : <Navigate to="/cartera" replace />}
+        />
         <Route
           path="/pruebas-api"
           element={usuario.roles.includes('ADMINISTRADOR') && usuario.permisos.includes('sincronizar')

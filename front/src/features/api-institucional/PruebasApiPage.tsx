@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError } from '@/shared/api/http'
 import { formatearEntero, SIN_DATO } from '@/shared/lib/formato'
 import { cn } from '@/shared/lib/utils'
@@ -106,24 +107,26 @@ export function PruebasApiPage() {
       </div>
 
       {cargando && <p role="status" className="flex items-center gap-2 text-sm"><CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />Cargando endpoints…</p>}
-      {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
       {!cargando && endpoints.length === 0 && (
         <Button variant="outline" onClick={() => { setCargando(true); setIntentoCarga((valor) => valor + 1) }}>Reintentar carga</Button>
       )}
 
       {endpoints.length > 0 && (
-        <form onSubmit={(evento) => void probar(evento)} className="rounded-lg border border-border bg-card p-4">
+        <form onSubmit={(evento) => void probar(evento)} className="rounded-sm border border-border bg-card p-5">
           <fieldset disabled={probando} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="endpoint-institucional">Endpoint</Label>
-              <select
-                id="endpoint-institucional"
-                value={seleccion}
-                onChange={(evento) => setSeleccion(evento.target.value)}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-              >
-                {endpoints.map((item) => <option key={item.endpoint} value={item.endpoint}>{item.origen} · {item.nombre}</option>)}
-              </select>
+              <Select value={seleccion} onValueChange={setSeleccion} disabled={probando}>
+                <SelectTrigger id="endpoint-institucional" className="h-9 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {endpoints.map((item) => (
+                    <SelectItem key={item.endpoint} value={item.endpoint}>{item.origen}: {item.nombre}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <p className="break-all font-mono text-xs text-muted-foreground">GET /api/v1/utec/{seleccion}</p>
             </div>
 
@@ -144,7 +147,7 @@ export function PruebasApiPage() {
                 </p>
               </div>
             ) : (
-              <p className="rounded-md border border-border bg-muted p-3 text-sm">
+              <p className="rounded-sm bg-muted px-3 py-2.5 text-sm">
                 Este endpoint devuelve el conjunto completo, sin filtros ni paginación. Puede tardar y consumir más recursos.
               </p>
             )}
@@ -161,7 +164,7 @@ export function PruebasApiPage() {
       )}
 
       {resultado && (
-        <div role="status" className={cn('space-y-4 rounded-lg border bg-card p-4', resultado.estado === 'ok' ? 'border-border' : 'border-destructive/40')}>
+        <div role="status" className={cn('space-y-4 rounded-sm border bg-card p-5', resultado.estado === 'ok' ? 'border-border' : 'border-destructive/40')}>
           <h3 className="text-sm font-semibold">{resultado.message}</h3>
           <p className="break-all font-mono text-xs text-muted-foreground">GET /api/v1/utec/{resultado.endpoint}</p>
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -181,5 +184,5 @@ export function PruebasApiPage() {
 }
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return <div><dt className="text-xs text-muted-foreground">{etiqueta}</dt><dd className="mt-1 font-mono">{valor}</dd></div>
+  return <div><dt className="text-xs text-muted-foreground">{etiqueta}</dt><dd className="mt-1 font-medium tabular-nums">{valor}</dd></div>
 }

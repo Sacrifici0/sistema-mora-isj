@@ -19,15 +19,19 @@ export type ItemNav = {
   etiqueta: string
   icono: Icon
   ruta?: string
+  /** Otras rutas que pertenecen a la sección (la ficha de un contribuyente es parte de Cartera). */
+  prefijos?: string[]
+  /** Permiso del backend necesario para ver la sección. */
+  permiso?: string
   soloAdministrador?: boolean
 }
 
 /**
- * Secciones del sistema segun el diseño. Solo Cartera tiene ruta: el resto se
- * habilita cuando se implemente cada capacidad.
+ * Secciones del sistema según el diseño. La barra lateral muestra solo las que
+ * tienen ruta: el resto aparece cuando se implemente cada capacidad.
  */
 export const navegacion: ItemNav[] = [
-  { clave: 'cartera', etiqueta: 'Cartera', icono: Buildings, ruta: '/cartera' },
+  { clave: 'cartera', etiqueta: 'Cartera', icono: Buildings, ruta: '/cartera', prefijos: ['/contribuyentes'] },
   { clave: 'gestiones', etiqueta: 'Gestiones', icono: ClipboardText },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
@@ -35,8 +39,8 @@ export const navegacion: ItemNav[] = [
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks },
-  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion' },
-  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', soloAdministrador: true },
+  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
+  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear },
 ]

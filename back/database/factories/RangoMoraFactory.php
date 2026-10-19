@@ -51,7 +51,7 @@ class RangoMoraFactory extends Factory
     public function tardia(): static
     {
         return $this->state(fn (array $attributes) => [
-            'nombre' => 'Tardia',
+            'nombre' => 'Tardía',
             'dia_desde' => 366,
             'dia_hasta' => null,
             'nivel' => 3,
