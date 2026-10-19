@@ -5,7 +5,9 @@ RUN apk add --no-cache postgresql-dev icu-dev libzip-dev oniguruma-dev \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY infra/php/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+COPY infra/php/init-dev.sh /usr/local/bin/init-dev.sh
+COPY infra/php/runtime-dev.sh /usr/local/bin/runtime-dev.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/init-dev.sh /usr/local/bin/runtime-dev.sh
 COPY infra/php/logging.ini /usr/local/etc/php/conf.d/zz-logging.ini
 
 WORKDIR /var/www/html
@@ -14,6 +16,8 @@ CMD ["php-fpm"]
 
 # Desarrollo: el codigo llega por bind mount.
 FROM base AS dev
+ENTRYPOINT ["/usr/local/bin/runtime-dev.sh"]
+CMD ["php-fpm"]
 
 FROM base AS prod
 COPY back/ /var/www/html

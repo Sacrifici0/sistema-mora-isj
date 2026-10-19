@@ -7,11 +7,22 @@ x-laravel: &laravel
   volumes:
     - ./back:/var/www/html
   depends_on:
-    db:
-      condition: service_healthy
+    init:
+      condition: service_completed_successfully
   restart: unless-stopped
 
 services:
+  init:
+    <<: *laravel
+    entrypoint: ["/usr/local/bin/init-dev.sh"]
+    command: []
+    environment:
+      COMPOSER_CACHE_DIR: /tmp/composer-cache
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   db:
     image: postgres:17-alpine
     environment:

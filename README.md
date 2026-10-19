@@ -4,25 +4,147 @@ Sistema de Gestion de Morosidad para la Intendencia de San Jose, desarrollado en
 
 ## Ambiente de desarrollo
 
-Requiere Docker y Docker Compose.
+Requiere Docker y Docker Compose v2 actualizado (`docker compose version`). En Windows,
+iniciar Docker Desktop con contenedores Linux. No es necesario instalar PHP, Composer,
+Node ni PostgreSQL en la PC.
 
-```sh
-cp .env.example .env
-docker compose up -d --build
-docker compose exec api php artisan migrate
+### Primer arranque
+
+Desde la raíz del proyecto, crear el archivo de configuración **solo si no existe**.
+
+PowerShell (Windows):
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-La aplicacion queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con recarga en caliente),
-deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada
-dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
+Linux/macOS:
 
-Usuarios de demostracion que crea el seeder (contrasena `password` en todos):
+```sh
+[ -f .env ] || cp .env.example .env
+```
+
+En Linux, ajustar `UID` y `GID` en `.env` con los resultados de `id -u` e `id -g`.
+En Docker Desktop se pueden conservar los valores predeterminados.
+
+Luego, en cualquiera de los sistemas:
+
+```sh
+docker compose up -d --build
+```
+
+El servicio `init` espera a PostgreSQL, crea `back/.env` si falta, instala/verifica las
+dependencias de Composer, genera `APP_KEY` solo si está vacía y aplica las migraciones
+pendientes. No carga datos de demostración. API, worker, scheduler y Reverb esperan a que
+termine correctamente; ya no instalan dependencias ni generan claves en paralelo.
+La primera instalación necesita acceso a Internet y puede demorar varios minutos.
+
+La aplicación queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con recarga en caliente),
+deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb.
+
+### Datos de demostración (opcionales, una sola vez)
+
+Sobre una base recién creada, después de que `init` termine:
+
+```sh
+docker compose exec api php artisan db:seed
+```
+
+No repetir sobre una base que ya tenga la demostración: el seeder actual no es idempotente
+y puede fallar por datos duplicados. El arranque nunca lo ejecuta automáticamente.
+
+Usuarios de demostración que crea el seeder (contraseña `password` en todos):
 `silvana.pereyra@imsj.gub.uy` (ADMINISTRADOR), `martin.cabrera@imsj.gub.uy` (ANALISTA),
 `lorena.bentancor@imsj.gub.uy` (NOTIFICADOR), `gustavo.methol@imsj.gub.uy` (APROBADOR).
 Son datos de desarrollo: no representan usuarios reales de la Intendencia.
 
+### Instalaciones existentes y arranques posteriores
+
+Para incorporar cambios de infraestructura o dependencias, detener los servicios antes de
+reconstruir. Esto evita modificar `vendor` mientras los procesos PHP lo están usando:
+
+```sh
+docker compose down
+docker compose up -d --build
+```
+
+`down` sin `-v` conserva la base de datos y los volúmenes. No eliminar volúmenes ni usar
+`migrate:fresh` para actualizar. Se conservan `back/.env`, `APP_KEY` y los datos existentes.
+Antes de la primera actualización, respaldar la base: el nuevo arranque aplica migraciones
+pendientes automáticamente. Una migración con restricciones incompatibles con los datos
+existentes puede fallar; revisar el error, no borrar datos para forzar el arranque.
+
+Para levantar el mismo código después de un apagado:
+
+```sh
+docker compose up -d
+```
+
+Usar `up`, no `start` ni `restart`, para pasar por la coordinación de inicialización.
+El servicio `init` terminado con código `0` es normal. Una falla devuelve un error y bloquea
+el inicio de los servicios PHP dependientes; no detiene procesos que ya estuvieran corriendo.
+
+### Configuración y diagnóstico
+
+- `.env` de la raíz configura Compose: puerto publicado, PostgreSQL y UID/GID.
+- `back/.env` configura Laravel y la API institucional. No se sobrescribe al arrancar.
+- Si cambiás `DB_DATABASE`, `DB_USERNAME` o `DB_PASSWORD`, mantenelos alineados en ambos
+  archivos. Cambiar el `.env` no cambia las credenciales de un volumen PostgreSQL existente.
+- Si cambiás `HOST_PORT`, ajustá también `APP_URL` en `back/.env`.
+- No ejecutar varias inicializaciones o instalaciones de Composer simultáneamente sobre
+  el mismo directorio `back`.
+
+```sh
+docker compose ps -a
+docker compose logs --tail=100 -f init
+docker compose logs --tail=100 api worker scheduler reverb front
+```
+
+Si Composer falla por una descarga, corregir la conexión y volver a ejecutar
+`docker compose up -d`. Si informa archivos faltantes o una instalación incompleta de
+`vendor`, detener los servicios y eliminar **solo las dependencias descargadas**:
+
+```sh
+docker compose down
+```
+
+PowerShell:
+
+```powershell
+if (Test-Path .\back\vendor) { Remove-Item -LiteralPath .\back\vendor -Recurse -Force }
+```
+
+Linux/macOS:
+
+```sh
+rm -rf -- back/vendor
+```
+
+Después ejecutar `docker compose up -d --build`. No eliminar `composer.lock`, `back/.env`
+ni la base de datos; no usar `composer update` como reparación. Si hay errores de permisos,
+revisar UID/GID y la escritura en `back/storage` y `back/bootstrap/cache`, sin aplicar
+cambios recursivos de propietario indiscriminadamente.
+
+### Producción y pruebas
+
+El servicio `init` es exclusivo de desarrollo. El arranque de producción no cambia:
+`docker compose -f compose.prod.yaml up -d --build`; utiliza la SPA compilada dentro de
+la imagen de Nginx y requiere su propia configuración y ejecución de migraciones.
+
 Las pruebas (`docker compose exec api php artisan test`) corren sobre la base `mora_test` de
 PostgreSQL, que crea `infra/postgres/init.sql` al inicializar el volumen.
+
+Para probar el arranque en una copia temporal y una base aislada (sin modificar la
+instalación actual), ejecutar desde PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File infra/tests/local-startup.ps1
+```
+
+Verifica instalación limpia, migraciones, demostración opcional, conservación de `.env`,
+clave y datos, recuperación del autoloader y bloqueo ante dependencias incompletas o fallas
+de Composer. Al terminar elimina solo los contenedores y volúmenes de prueba; conserva
+la copia temporal para diagnóstico. Requiere acceso a Internet y espacio para esa copia.
 
 ### API institucional
 
