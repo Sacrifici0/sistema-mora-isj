@@ -7,6 +7,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
+import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -46,6 +47,7 @@ function Rutas() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/cartera" element={<CarteraPage />} />
+        <Route path="/contribuyentes/:id" element={<ContribuyentePage />} />
         <Route path="/sincronizacion" element={<SincronizacionPage />} />
         <Route
           path="/pruebas-api"

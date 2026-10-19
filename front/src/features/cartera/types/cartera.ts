@@ -69,3 +69,76 @@ export type FiltrosCartera = {
   page?: number;
   per_page?: number;
 };
+
+
+export type ContactoDeuda = {
+  id: number
+  tipo: string
+  valor: string
+  principal: boolean
+  estado: string
+  pertenece_a_tercero: boolean
+}
+
+export type ConvenioDeuda = {
+  id: number
+  estado: string
+}
+
+export type FacturaDeuda = {
+  id: number
+  numero_factura: string
+  fecha_emision: string | null
+  fecha_vencimiento: string | null
+  importe: string
+  saldo: string
+  estado: string
+  fecha_pago: string | null
+}
+
+export type AccionDeuda = {
+  id: number
+  fecha_hora?: string | null
+  estado?: string | null
+  tipo_accion?: Referencia | null
+  canal?: Referencia | null
+  usuario?: {
+    id: number
+    nombre?: string
+  } | null
+}
+
+export type DetalleDeuda = {
+  id: number
+  padron_id: number
+  estado: string
+  importe_total: string
+  importe_vencido: string
+  fecha_primera_vencida: string | null
+  dias_mora: number
+
+  padron: {
+    id: number
+    cm: string
+    pad_tipo: string
+    estado: string
+    contribuyente: {
+      id: number
+      codigo_contribuyente: string
+      nombre: string
+      tipo_persona: string
+      documento: string | null
+      estado: string
+      contactos: ContactoDeuda[]
+      convenios: ConvenioDeuda[]
+    }
+  }
+
+  tributo: Referencia | null
+  fuente: Referencia | null
+  clase_deudor: Referencia | null
+  rango_mora: Segmento | null
+  facturas: FacturaDeuda[]
+  acciones: AccionDeuda[]
+}
+

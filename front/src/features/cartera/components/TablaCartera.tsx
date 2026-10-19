@@ -1,4 +1,4 @@
-import { DotsThree } from '@phosphor-icons/react'
+import { ArrowUpRight, DotsThree } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -28,7 +28,15 @@ const colorSegmento: Record<number, string> = {
   3: 'text-mora-tardia border-mora-tardia/50',
 }
 
-export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargando: boolean }) {
+type Props = {
+  filas: FilaCartera[]
+  cargando: boolean
+  onVerDetalle: (id: number) => void
+  onVerContribuyente: (id: number) => void
+
+}
+
+export function TablaCartera({ filas, cargando, onVerDetalle, onVerContribuyente}: Props) {
   return (
     <div className="max-h-[calc(100svh-19rem)] overflow-auto rounded-sm border border-border">
       <table className="w-full min-w-[1100px] border-collapse text-sm">
@@ -72,12 +80,28 @@ export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargan
             filas.map((fila) => (
               <tr key={fila.id} className="border-b border-border/60 transition-colors hover:bg-secondary/50">
                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs">{fila.cm}</td>
-                <td className="px-3 py-2.5">
-                  <div className="truncate">{fila.contribuyente.nombre}</div>
-                  <div className="font-mono text-[10px] text-muted-foreground">
-                    {fila.contribuyente.codigo}
-                  </div>
-                </td>
+                
+                  <td className="px-3 py-2.5">
+                    <div className="truncate">
+                      {fila.contribuyente.nombre}
+                    </div>
+
+                    <div className="mt-1 flex items-center gap-3">
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {fila.contribuyente.codigo}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => onVerContribuyente(fila.contribuyente.id)}
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline"
+                      >
+                        Ver contribuyente
+                        <ArrowUpRight size={12} />
+                      </button>
+                    </div>
+                  </td>
+
                 <td className="px-3 py-2.5">
                   <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                     {fila.pad_tipo ?? SIN_DATO}
@@ -131,9 +155,42 @@ export function TablaCartera({ filas, cargando }: { filas: FilaCartera[]; cargan
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span tabIndex={0} aria-label="Gestionar (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                        <Button variant="ghost" size="sm" className="h-7 text-xs" disabled>
-                          Gestionar
-                        </Button>
+                        
+                        <div className="flex items-center justify-end gap-1">
+                          {/* Botón para consultar el detalle */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 whitespace-nowrap text-xs"
+                            onClick={() => onVerDetalle(fila.id)}
+                          >
+                            Ver detalle
+                          </Button>
+
+                          {/* Botón de gestión: pendiente de implementación */}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span
+                                tabIndex={0}
+                                aria-label="Gestionar (no disponible)"
+                                className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 whitespace-nowrap text-xs"
+                                  disabled
+                                >
+                                  Gestionar
+                                </Button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Gestionar: pendiente de implementación
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+
                       </span>
                     </TooltipTrigger>
                     <TooltipContent>Gestionar: pendiente de implementación</TooltipContent>

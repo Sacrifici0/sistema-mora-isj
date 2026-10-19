@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\SincronizacionController;
 use App\Http\Controllers\Api\PruebasApiInstitucionalController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\ContribuyenteController;
+use App\Http\Controllers\Api\PadronController;
 
 Route::get('/health', function () {
     try {
@@ -29,6 +31,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);
         Route::get('/cartera', [CarteraController::class, 'index']);
+        Route::get('/contribuyentes', [ContribuyenteController::class, 'index']);
+        Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);
+        Route::get('/padrones', [PadronController::class, 'index']);
+        Route::get('/padrones/{padron}', [PadronController::class, 'show']);
     });
 
     Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado'])

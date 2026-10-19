@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Services\Padrones;
+
+use App\Models\Padron;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class PadronService
+{
+    public function listar(array $filtros): LengthAwarePaginator
+    {
+        $query = Padron::query()
+            ->with('contribuyente')
+            ->withCount('deudas');
+
+        if (!empty($filtros['q'])) {
+            $patron = '%' . $filtros['q'] . '%';
+
+            $query->where(function ($q) use ($patron) {
+                $q->where('cm', 'ILIKE', $patron)
+                    ->orWhereHas('contribuyente', function ($c) use ($patron) {
+                        $c->where('nombre', 'ILIKE', $patron)
+                            ->orWhere('codigo_contribuyente', 'ILIKE', $patron);
+                    });
+            });
+        }
+
+        if (!empty($filtros['contribuyente_id'])) {
+            $query->where(
+                'contribuyente_id',
+                $filtros['contribuyente_id']
+            );
+        }
+
+        if (!empty($filtros['pad_tipo'])) {
+            $query->where('pad_tipo', $filtros['pad_tipo']);
+        }
+
+        if (!empty($filtros['estado'])) {
+            $query->where('estado', $filtros['estado']);
+        }
+
+        return $query
+            ->orderBy('cm')
+            ->orderBy('id')
+            ->paginate($filtros['per_page'] ?? 25);
+    }
+
+    public function obtener(Padron $padron): Padron
+    {
+        return $padron->load([
+            'contribuyente',
+            'deudas.tributo',
+            'deudas.fuente',
+            'deudas.rangoMora',
+        ]);
+    }
+}
