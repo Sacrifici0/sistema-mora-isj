@@ -1,29 +1,34 @@
 import { api } from '@/shared/api/http';
 import type {
+  DetalleDeuda,
   FiltrosCartera,
   RespuestaCartera,
   ResumenCartera
 } from '../types/cartera';
 
+
 export function construirQuery(filtros: FiltrosCartera): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams()
+
   for (const [key, value] of Object.entries(filtros)) {
     if (
       value === undefined ||
       value === null ||
-      value === '' ||
-      (typeof value === 'boolean' && !value)
+      value === ''
     ) {
-      continue;
+      continue
     }
+
     if (typeof value === 'boolean') {
-      params.append(key, value ? '1' : '0');
+      params.append(key, value ? '1' : '0')
     } else {
-      params.append(key, String(value));
+      params.append(key, String(value))
     }
   }
-  return params.toString() ? `?${params.toString()}` : '';
+
+  return params.toString() ? `?${params.toString()}` : ''
 }
+
 
 export async function listarCartera(
   filtros: FiltrosCartera
@@ -37,4 +42,10 @@ export async function obtenerResumen(
 ): Promise<ResumenCartera> {
   const query = construirQuery(filtros);
   return api.get<ResumenCartera>(`/cartera/resumen${query}`);
+}
+
+export async function obtenerDetalleDeuda(
+  id: number
+): Promise<DetalleDeuda> {
+  return api.get<DetalleDeuda>(`/cartera/${id}`)
 }
