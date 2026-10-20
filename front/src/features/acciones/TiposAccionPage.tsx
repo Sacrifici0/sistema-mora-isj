@@ -218,6 +218,12 @@ export function TiposAccionPage() {
   }
 
   const segmentos = catalogos?.segmentos ?? []
+  // Los eliminados van al final, también cuando se eliminan o restauran sin recargar.
+  const tiposOrdenados = [...tipos].sort(
+    (a, b) =>
+      Number(a.estado === 'inactivo') - Number(b.estado === 'inactivo') ||
+      a.nombre.localeCompare(b.nombre, 'es'),
+  )
 
   return (
     <div className="space-y-6">
@@ -294,7 +300,7 @@ export function TiposAccionPage() {
             )}
 
             {!cargando &&
-              tipos.map((tipo) => (
+              tiposOrdenados.map((tipo) => (
                 <FilaTipoAccion
                   key={tipo.id}
                   tipo={tipo}
