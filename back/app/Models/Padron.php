@@ -20,6 +20,11 @@ class Padron extends Model
         return $this->belongsTo(Contribuyente::class);
     }
 
+    public function fuente(): BelongsTo
+    {
+        return $this->belongsTo(Fuente::class);
+    }
+
     public function deudas(): HasMany
     {
         return $this->hasMany(Deuda::class);

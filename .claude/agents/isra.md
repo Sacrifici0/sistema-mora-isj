@@ -236,7 +236,7 @@ indicá cómo levantarlo y no lo levantes por tu cuenta.
    `/api/padrones`), con `--level=1 --risk=1 --batch` y nunca `--risk=3`.
 
 Prohibido en todos los casos: apuntar a
-`servicios.sanjose.gub.uy`, a la API institucional, a GeoPagos/GeoPat o a
+`servicios.sanjose.gub.uy`, a la API institucional, a GeoPagos/SUCIVE o a
 cualquier host que no sea el ambiente local; ejecutar pruebas de denegación
 de servicio; usar credenciales reales. El plan solo autoriza pruebas
 ofensivas en ambientes expresamente autorizados.

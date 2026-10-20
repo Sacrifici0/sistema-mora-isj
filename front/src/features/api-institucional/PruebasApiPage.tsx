@@ -101,7 +101,7 @@ export function PruebasApiPage() {
       <div>
         <h2 className="text-lg font-semibold">Pruebas de la API institucional</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Consultas reales de solo lectura a GeoPagos y GeoPat. Las credenciales se utilizan
+          Consultas reales de solo lectura a GeoPagos y SUCIVE. Las credenciales se utilizan
           únicamente en Laravel; esta pantalla no muestra datos personales ni importa la cartera.
         </p>
       </div>
@@ -170,7 +170,7 @@ export function PruebasApiPage() {
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <Dato etiqueta="Resultado" valor={resultado.estado === 'ok' ? 'Correcto' : 'Error'} />
             <Dato etiqueta="HTTP institucional" valor={resultado.status_http === null ? 'Sin respuesta HTTP' : String(resultado.status_http)} />
-            <Dato etiqueta="Registros" valor={resultado.cantidad_registros === null ? SIN_DATO : formatearEntero(resultado.cantidad_registros)} />
+            <Dato etiqueta="Total informado por la API" valor={resultado.cantidad_registros === null ? SIN_DATO : formatearEntero(resultado.cantidad_registros)} />
             <Dato etiqueta="Duración total" valor={`${(resultado.duracion_ms / 1000).toLocaleString('es-UY', { maximumFractionDigits: 2 })} s`} />
           </dl>
           <p className="text-xs text-muted-foreground">

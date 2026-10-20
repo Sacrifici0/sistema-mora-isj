@@ -110,7 +110,7 @@ flowchart LR
         end
     end
 
-    I["API institucional<br/>GeoPagos / GeoPat · solo lectura"]
+    I["API institucional<br/>GeoPagos / SUCIVE · solo lectura"]
 
     U <-->|"HTTPS: SPA, REST y autorizacion"| N
     U <-->|"WSS: suscripciones y eventos"| N
@@ -146,7 +146,7 @@ Solo Nginx publica puertos hacia la red de usuarios.
 | Navegador / Echo | Nginx -> Reverb | WSS hasta Nginx; WS en la red interna | Mensajes del protocolo compatible con Pusher usado por Reverb | Suscripciones a canales privados autorizadas por Laravel | Conexion persistente |
 | API, scheduler y worker | PostgreSQL (`db`) | Protocolo PostgreSQL en la red interna | SQL / resultados | Credenciales de base inyectadas en el despliegue | A demanda y consumo de colas |
 | Worker | Reverb | HTTP interno, API de publicacion `/apps` | Eventos JSON | Solicitudes firmadas con las credenciales de broadcasting del servidor | Al procesar eventos encolados o informar avances persistidos |
-| Worker | API institucional UTEC GeoPagos / GeoPat | HTTPS `GET` | JSON | HTTP Basic, credenciales entregadas por la IMSJ | Periodica, frecuencia configurable (pendiente de acordar) |
+| Worker | API institucional UTEC GeoPagos / SUCIVE | HTTPS `GET` | JSON | HTTP Basic, credenciales entregadas por la IMSJ | Periodica, frecuencia configurable (pendiente de acordar) |
 | Worker | Proveedor WhatsApp / otros canales | Segun contrato pendiente | Segun proveedor | Credenciales del proveedor, solo en el servidor | Segun reglas de envio |
 
 El sistema **solo consume** la API institucional; no escribe en los sistemas de origen.
@@ -214,7 +214,7 @@ por REST. Los trabajos fallidos quedan registrados y tienen reintentos limitados
 
 La actualizacion en tiempo real comienza cuando el sistema conoce y procesa un
 cambio. La API institucional sigue consultandose periodicamente mediante HTTPS;
-no hay WebSocket con GeoPagos/GeoPat ni conocimiento inmediato de pagos externos.
+no hay WebSocket con GeoPagos/SUCIVE ni conocimiento inmediato de pagos externos.
 
 ## 5. Despliegue
 

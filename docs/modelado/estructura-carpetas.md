@@ -83,7 +83,7 @@ responsabilidades en el código.
 | `app/Models/` | Representar los datos persistidos con Eloquent; no copiar aquí automáticamente todas las clases del diagrama de dominio. |
 | `app/Policies/` | Centralizar las decisiones de acceso a recursos; el frontend no reemplaza la autorización del servidor. |
 | `app/Services/` | Agrupar casos de uso y reglas por funcionalidad, por ejemplo `Cartera/` o `Gestiones/`, cuando se implementen. Evita acumular lógica de negocio en controladores. |
-| `app/Integrations/` | Aislar los clientes y adaptadores externos. `Institucional/` podrá contener el acceso y la normalización de GeoPagos/GeoPat sin propagar sus formatos al resto del sistema. |
+| `app/Integrations/` | Aislar los clientes y adaptadores externos. `Institucional/` podrá contener el acceso y la normalización de GeoPagos/SUCIVE sin propagar sus formatos al resto del sistema. |
 | `app/Jobs/` | Ejecutar trabajo asíncrono, como sincronizaciones, mediante el worker de colas. Un job coordina la operación y reutiliza los servicios correspondientes. |
 | `app/Events/` | Representar eventos que otras partes del sistema necesitan conocer, incluidos los publicados por Reverb. |
 | `database/migrations/`, `factories/`, `seeders/` | Versionar el esquema y preparar datos de desarrollo o prueba sin confundirlos con información institucional real. |

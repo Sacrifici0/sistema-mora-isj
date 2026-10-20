@@ -10,8 +10,8 @@ final class EndpointsInstitucionales
         'contribuyentes-geopagos' => ['nombre' => 'Contribuyentes', 'origen' => 'GeoPagos', 'requiere_fechas' => false],
         'facturas/canceladas' => ['nombre' => 'Facturas canceladas', 'origen' => 'GeoPagos', 'requiere_fechas' => true],
         'facturas/pendientes' => ['nombre' => 'Facturas pendientes', 'origen' => 'GeoPagos', 'requiere_fechas' => false],
-        'geopat/contribuyentes' => ['nombre' => 'Contribuyentes', 'origen' => 'GeoPat', 'requiere_fechas' => false],
-        'geopat/facturas/canceladas' => ['nombre' => 'Facturas canceladas', 'origen' => 'GeoPat', 'requiere_fechas' => true],
-        'geopat/facturas/pendientes' => ['nombre' => 'Facturas pendientes', 'origen' => 'GeoPat', 'requiere_fechas' => false],
+        'sucive/contribuyentes' => ['nombre' => 'Contribuyentes', 'origen' => 'SUCIVE', 'requiere_fechas' => false],
+        'sucive/facturas/canceladas' => ['nombre' => 'Facturas canceladas', 'origen' => 'SUCIVE', 'requiere_fechas' => true],
+        'sucive/facturas/pendientes' => ['nombre' => 'Facturas pendientes', 'origen' => 'SUCIVE', 'requiere_fechas' => false],
     ];
 }

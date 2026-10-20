@@ -26,7 +26,7 @@ PostgreSQL, que crea `infra/postgres/init.sql` al inicializar el volumen.
 
 ### API institucional
 
-La conexion con GeoPagos/GeoPat se configura en `back/.env` (las credenciales las provee la
+La conexion con GeoPagos/SUCIVE se configura en `back/.env` (las credenciales las provee la
 Intendencia y no se versionan). Swagger de pruebas del servicio:
 <https://servicios.sanjose.gub.uy/utec_geopagos_service/>.
 
@@ -102,7 +102,7 @@ provisionales adoptadas. Las propuestas del registro no son acuerdos del cliente
 - [Diagrama de arquitectura logica (draw.io)](docs/modelado/arquitectura-logica.drawio)
 - [Modelo de dominio](docs/modelado/modelo-dominio.md) (exportacion de `uml.drawio.xml`)
 - [Casos de uso](docs/modelado/casos-de-uso.md) (diagramas de secuencia en `dss.drawio.xml`)
-- [Referencia de la API institucional (GeoPagos y GeoPat)](docs/modelado/api-institucional.md)
+- [Referencia de la API institucional (GeoPagos y SUCIVE)](docs/modelado/api-institucional.md)
 
 ### Reuniones
 

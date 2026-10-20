@@ -107,7 +107,6 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
             ['nombre' => 'Terceros', 'tipo' => 'externa'],
             ['nombre' => 'GeoPagos', 'tipo' => 'externa'],
-            ['nombre' => 'GeoPat', 'tipo' => 'externa'],
         ];
 
         foreach ($fuentes as $fuente) {
@@ -211,18 +210,20 @@ class DatabaseSeeder extends Seeder
             $padrones = ['URBANO', 'RURAL', 'VEHICULO'];
             $padronTipo = $padrones[($i - 1) % count($padrones)];
 
-            $padron = Padron::create([
-                'cm' => sprintf('48-%06d', 11407 + $i * 613),
-                'contribuyente_id' => $contribuyente->id,
-                'pad_tipo' => $padronTipo,
-                'estado' => 'activo'
-            ]);
-
             $tributosIds = Tributo::pluck('id')->toArray();
             $fuenteIds = Fuente::pluck('id')->toArray();
 
             $tributoId = $tributosIds[($i - 1) % count($tributosIds)];
             $fuenteId = $fuenteIds[($i - 1) % count($fuenteIds)];
+
+            // El CM identifica al padron dentro de su fuente, no entre fuentes.
+            $padron = Padron::create([
+                'cm' => sprintf('48-%06d', 11407 + $i * 613),
+                'contribuyente_id' => $contribuyente->id,
+                'fuente_id' => $fuenteId,
+                'pad_tipo' => $padronTipo,
+                'estado' => 'activo'
+            ]);
 
             $diasMora = ($i * 37) % 900;
             $rangoMora = RangoMora::where('dia_desde', '<=', $diasMora)
