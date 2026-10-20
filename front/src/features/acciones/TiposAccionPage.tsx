@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Check, CircleNotch, Plus } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Check, CircleNotch, Plus, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,27 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
   const [descripcion, setDescripcion] = useState(tipo?.descripcion ?? '')
   const [guardando, setGuardando] = useState(false)
   const [errores, setErrores] = useState<Record<string, string[]>>({})
+  // El padre pasa una función nueva en cada render: con la ref, el efecto solo corre al abrir.
+  const cancelarRef = useRef(onCancelar)
+  const nombreRef = useRef<HTMLInputElement>(null)
+  // Se toma en el render, antes de que el efecto mueva el foco al nombre.
+  const [focoOriginal] = useState(() => document.activeElement as HTMLElement | null)
+
+  useEffect(() => {
+    cancelarRef.current = onCancelar
+  })
+
+  useEffect(() => {
+    nombreRef.current?.focus()
+    const manejadorTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelarRef.current()
+    }
+    document.addEventListener('keydown', manejadorTecla)
+    return () => {
+      document.removeEventListener('keydown', manejadorTecla)
+      focoOriginal?.focus()
+    }
+  }, [focoOriginal])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -44,11 +65,6 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
         ? await actualizarTipoAccion(tipo.id, datos)
         : await crearTipoAccion(datos)
       toast.success(tipo ? 'Tipo de acción actualizado.' : 'Tipo de acción agregado.')
-      if (!tipo) {
-        setNombre('')
-        setDescripcion('')
-      }
-      setErrores({})
       onGuardado(resultado)
     } catch (e: unknown) {
       if (e instanceof ApiError && e.status === 422) {
@@ -62,68 +78,94 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-sm border border-border bg-card p-4">
-      {tipo && (
-        <p className="mb-3 text-sm font-medium">
-          Editando «{tipo.nombre}»
-        </p>
-      )}
-      <div className="grid gap-x-3 gap-y-1.5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:grid-rows-[auto_auto_auto]">
-        <div className="grid gap-1.5 md:row-span-3 md:grid-rows-subgrid">
-          <Label htmlFor="tipo-nombre">Nombre</Label>
-          <Input
-            id="tipo-nombre"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            maxLength={120}
-            required
-            className="rounded-sm"
-            aria-invalid={!!errores.nombre}
-            aria-describedby={errores.nombre ? 'error-nombre' : undefined}
-          />
-          <p id="error-nombre" className="text-xs text-destructive empty:hidden">
-            {errores.nombre?.[0]}
-          </p>
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]"
+        onClick={onCancelar}
+      />
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-formulario-tipo"
+        onSubmit={handleSubmit}
+        className="relative flex h-full w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl"
+      >
+        <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+          <div className="min-w-0">
+            <h2 id="titulo-formulario-tipo" className="text-base font-semibold">
+              {tipo ? 'Editar tipo de acción' : 'Nuevo tipo de acción'}
+            </h2>
+            {tipo && <p className="mt-0.5 truncate text-sm text-muted-foreground">{tipo.nombre}</p>}
+          </div>
+          <Button type="button" variant="ghost" size="icon" onClick={onCancelar} aria-label="Cerrar">
+            <X className="size-4" aria-hidden />
+          </Button>
+        </header>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <div className="grid gap-1.5">
+            <Label htmlFor="tipo-nombre">Nombre</Label>
+            <Input
+              id="tipo-nombre"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              maxLength={120}
+              required
+              ref={nombreRef}
+              className="rounded-sm"
+              aria-invalid={!!errores.nombre}
+              aria-describedby={errores.nombre ? 'error-nombre' : undefined}
+            />
+            {errores.nombre && (
+              <p id="error-nombre" className="text-xs text-destructive">
+                {errores.nombre[0]}
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="tipo-descripcion">Descripción (opcional)</Label>
+            <textarea
+              id="tipo-descripcion"
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              maxLength={500}
+              rows={3}
+              className="w-full resize-y rounded-sm border border-border-strong bg-transparent px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30"
+              aria-invalid={!!errores.descripcion}
+              aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
+            />
+            {errores.descripcion && (
+              <p id="error-descripcion" className="text-xs text-destructive">
+                {errores.descripcion[0]}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="mt-2 grid gap-1.5 md:row-span-3 md:mt-0 md:grid-rows-subgrid">
-          <Label htmlFor="tipo-descripcion">Descripción (opcional)</Label>
-          <Input
-            id="tipo-descripcion"
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-            maxLength={500}
-            className="rounded-sm"
-            aria-invalid={!!errores.descripcion}
-            aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
-          />
-          <p id="error-descripcion" className="text-xs text-destructive empty:hidden">
-            {errores.descripcion?.[0]}
-          </p>
-        </div>
-        <div className="mt-2 flex gap-2 md:col-start-3 md:row-start-2 md:mt-0">
+
+        <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <Button type="button" variant="ghost" className="h-8 rounded-sm" onClick={onCancelar}>
+            Cancelar
+          </Button>
           <Button
             type="submit"
-            className="h-8 rounded-sm"
+            className="h-8 gap-1.5 rounded-sm leading-none"
             disabled={guardando || nombre.trim() === ''}
             aria-busy={guardando}
           >
             {guardando ? (
-              <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              <CircleNotch className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
             ) : tipo ? (
-              <Check className="size-4" aria-hidden />
+              <Check className="size-3.5" aria-hidden />
             ) : (
-              <Plus className="size-4" aria-hidden />
+              <Plus className="size-3.5" aria-hidden />
             )}
             {guardando ? 'Guardando…' : tipo ? 'Guardar cambios' : 'Agregar'}
           </Button>
-          {tipo && (
-            <Button type="button" variant="ghost" className="h-8 rounded-sm" onClick={onCancelar}>
-              Cancelar
-            </Button>
-          )}
-        </div>
-      </div>
-    </form>
+        </footer>
+      </form>
+    </div>
   )
 }
 
@@ -132,7 +174,8 @@ export function TiposAccionPage() {
   const [catalogos, setCatalogos] = useState<CatalogosTipoAccion | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string>()
-  const [editando, setEditando] = useState<TipoAccion | null>(null)
+  // null: cerrado; 'nuevo': alta; un tipo: edición.
+  const [formulario, setFormulario] = useState<TipoAccion | 'nuevo' | null>(null)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
@@ -178,8 +221,12 @@ export function TiposAccionPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Tipos de acción</h2>
+        <Button className="h-8 gap-1.5 rounded-sm leading-none" onClick={() => setFormulario('nuevo')}>
+          <Plus className="size-3.5" aria-hidden />
+          Nuevo tipo
+        </Button>
       </div>
 
       {error && (
@@ -191,15 +238,17 @@ export function TiposAccionPage() {
         </div>
       )}
 
-      <FormularioTipo
-        key={editando?.id ?? 'nuevo'}
-        tipo={editando}
-        onGuardado={(t) => {
-          reemplazar(t)
-          setEditando(null)
-        }}
-        onCancelar={() => setEditando(null)}
-      />
+      {formulario !== null && (
+        <FormularioTipo
+          key={formulario === 'nuevo' ? 'nuevo' : formulario.id}
+          tipo={formulario === 'nuevo' ? null : formulario}
+          onGuardado={(t) => {
+            reemplazar(t)
+            setFormulario(null)
+          }}
+          onCancelar={() => setFormulario(null)}
+        />
+      )}
 
       <div className="max-h-[calc(100svh-15rem)] overflow-auto rounded-sm border border-border bg-card">
         <table className="w-full border-collapse text-sm">
@@ -251,7 +300,7 @@ export function TiposAccionPage() {
                   tipo={tipo}
                   segmentos={segmentos}
                   canales={catalogos?.canales ?? []}
-                  onEditar={() => setEditando(tipo)}
+                  onEditar={() => setFormulario(tipo)}
                   onActualizado={reemplazar}
                 />
               ))}
