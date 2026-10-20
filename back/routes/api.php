@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\ContribuyenteController;
 use App\Http\Controllers\Api\PadronController;
+use App\Http\Controllers\Api\TipoAccionController;
+use App\Http\Controllers\Api\AccionesDisponiblesController;
 
 Route::get('/health', function () {
     try {
@@ -35,6 +37,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);
         Route::get('/padrones', [PadronController::class, 'index']);
         Route::get('/padrones/{padron}', [PadronController::class, 'show']);
+        Route::get('/deudas/{deuda}/acciones-disponibles', AccionesDisponiblesController::class);
+    });
+
+    // /tipos-accion/catalogos antes de /tipos-accion/{tipoAccion}, igual que /cartera/resumen.
+    Route::middleware('can:administrar_tipos_accion')->group(function () {
+        Route::get('/tipos-accion/catalogos', [TipoAccionController::class, 'catalogos']);
+        Route::get('/tipos-accion', [TipoAccionController::class, 'index']);
+        Route::post('/tipos-accion', [TipoAccionController::class, 'store']);
+        Route::put('/tipos-accion/{tipoAccion}', [TipoAccionController::class, 'update']);
+        Route::delete('/tipos-accion/{tipoAccion}', [TipoAccionController::class, 'destroy']);
+        Route::put('/tipos-accion/{tipoAccion}/segmentos', [TipoAccionController::class, 'segmentos']);
     });
 
     Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado'])
