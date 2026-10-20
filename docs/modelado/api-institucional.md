@@ -349,6 +349,17 @@ Los criterios son los del endpoint 3 (agrupado por `CM`, orden `CM` descendente,
 - `PERSONA` es nulo (en GeoPagos no lo es).
 - Los datos de contacto, `DIRECCION` y `NUMERO_PUERTA` pueden ser todos `null`.
 
+## Contrato para la ingesta (GM-14 y GM-15)
+
+Lo que el resto del sistema da por cumplido cuando la cartera, la ficha del contribuyente y las acciones disponibles (`GET /api/deudas/{id}/acciones-disponibles`) muestran datos de la API. Lo redactó el equipo el 20/10/2026, al adaptar la integración a la versión 2.0.0.
+
+- **Lectura:** con `ClienteInstitucional::paginas($endpoint, $filtros, 1000)`, nunca el volcado completo con `get()`. Cada página es un lote.
+- **Fuente por endpoint:** `contribuyentes-geopagos` y `facturas/*` corresponden a la fuente `GeoPagos`; `sucive/*` a la fuente `SUCIVE`. Cada ejecución registra una fila en `sincronizaciones` por endpoint, con su `fuente_id`, cantidad de registros y errores.
+- **Identidad:** el padrón se resuelve por `(fuente_id, CM)` (restricción `padrones_fuente_cm_unique`) y la deuda por `(padron_id, fuente_id)` (`deudas_padron_fuente_unique`). **Nunca se busca un `CM` de un origen en el otro.**
+- **Deuda:** las filas de `facturas/pendientes` y `sucive/facturas/pendientes` cargan `importe_vencido` (`IMPORTE_DEUDA`), `fecha_primera_vencida` (`DEUDA_DESDE`) y `dias_mora`, con `tributo_id` en `NULL` (DOM-06). `PADTIPO` va a `padrones.pad_tipo`. Los códigos de `TRIBUTOS_DEUDA` se conservan sin repartir el importe.
+- **Segmento:** `deudas.rango_mora_id` lo asigna la clasificación de mora (GM-23) sobre `rangos_mora`, que es la tabla de segmentos. Sin ese dato, las acciones disponibles responden «La deuda todavía no tiene un segmento de mora asignado.».
+- **Errores:** un lote o un endpoint que falla no vacía ni da de baja la cartera existente (INT-04, INT-05). El error se registra sanitizado, sin el cuerpo de la respuesta (INT-09).
+
 ## Comparativa GeoPagos y SUCIVE
 
 | Aspecto | GeoPagos | SUCIVE |
