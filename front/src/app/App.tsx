@@ -8,6 +8,7 @@ import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
+import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -52,6 +53,12 @@ function Rutas() {
           path="/sincronizacion"
           element={usuario.permisos.includes('ver_sincronizacion')
             ? <SincronizacionPage />
+            : <Navigate to="/cartera" replace />}
+        />
+        <Route
+          path="/configuracion/tipos-accion"
+          element={usuario.permisos.includes('administrar_tipos_accion')
+            ? <TiposAccionPage />
             : <Navigate to="/cartera" replace />}
         />
         <Route

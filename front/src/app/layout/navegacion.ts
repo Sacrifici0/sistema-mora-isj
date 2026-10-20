@@ -42,5 +42,5 @@ export const navegacion: ItemNav[] = [
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
   { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
-  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear },
+  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion/tipos-accion', permiso: 'administrar_tipos_accion' },
 ]
