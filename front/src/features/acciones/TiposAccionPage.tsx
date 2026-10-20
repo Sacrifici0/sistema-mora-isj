@@ -63,9 +63,13 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
 
   return (
     <form onSubmit={handleSubmit} className="rounded-sm border border-border bg-card p-4">
-      <h3 className="text-sm font-medium">{tipo ? `Editar «${tipo.nombre}»` : 'Nuevo tipo de acción'}</h3>
-      <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:items-start">
-        <div className="grid gap-1.5">
+      {tipo && (
+        <p className="mb-3 text-sm font-medium">
+          Editando «{tipo.nombre}»
+        </p>
+      )}
+      <div className="grid gap-x-3 gap-y-1.5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:grid-rows-[auto_auto_auto]">
+        <div className="grid gap-1.5 md:row-span-3 md:grid-rows-subgrid">
           <Label htmlFor="tipo-nombre">Nombre</Label>
           <Input
             id="tipo-nombre"
@@ -73,36 +77,33 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
             onChange={(e) => setNombre(e.target.value)}
             maxLength={120}
             required
+            className="rounded-sm"
             aria-invalid={!!errores.nombre}
             aria-describedby={errores.nombre ? 'error-nombre' : undefined}
           />
-          {errores.nombre && (
-            <p id="error-nombre" className="text-xs text-destructive">
-              {errores.nombre[0]}
-            </p>
-          )}
+          <p id="error-nombre" className="text-xs text-destructive empty:hidden">
+            {errores.nombre?.[0]}
+          </p>
         </div>
-        <div className="grid gap-1.5">
+        <div className="mt-2 grid gap-1.5 md:row-span-3 md:mt-0 md:grid-rows-subgrid">
           <Label htmlFor="tipo-descripcion">Descripción (opcional)</Label>
           <Input
             id="tipo-descripcion"
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
             maxLength={500}
+            className="rounded-sm"
             aria-invalid={!!errores.descripcion}
             aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
           />
-          {errores.descripcion && (
-            <p id="error-descripcion" className="text-xs text-destructive">
-              {errores.descripcion[0]}
-            </p>
-          )}
+          <p id="error-descripcion" className="text-xs text-destructive empty:hidden">
+            {errores.descripcion?.[0]}
+          </p>
         </div>
-        <div className="flex gap-2 md:pt-[1.375rem]">
+        <div className="mt-2 flex gap-2 md:col-start-3 md:row-start-2 md:mt-0">
           <Button
             type="submit"
-            size="sm"
-            className="h-8"
+            className="h-8 rounded-sm"
             disabled={guardando || nombre.trim() === ''}
             aria-busy={guardando}
           >
@@ -116,7 +117,7 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
             {guardando ? 'Guardando…' : tipo ? 'Guardar cambios' : 'Agregar'}
           </Button>
           {tipo && (
-            <Button type="button" variant="ghost" size="sm" className="h-8" onClick={onCancelar}>
+            <Button type="button" variant="ghost" className="h-8 rounded-sm" onClick={onCancelar}>
               Cancelar
             </Button>
           )}
@@ -179,10 +180,6 @@ export function TiposAccionPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Tipos de acción</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Definí las acciones que el sistema recomienda para cada segmento de mora. La baja es lógica:
-          las acciones ya registradas se conservan.
-        </p>
       </div>
 
       {error && (

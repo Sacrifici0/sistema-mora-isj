@@ -6,7 +6,6 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
 import { formatearEntero } from '@/shared/lib/formato'
 import { actualizarTipoAccion, darDeBajaTipoAccion, guardarSegmentos } from '../api/tiposAccion'
@@ -43,23 +42,17 @@ function OpcionCanal({ icono: Icono, etiqueta }: OpcionCanalProps) {
   )
 }
 
-type BotonIconoProps = {
+type BotonAccionProps = {
   etiqueta: string
-  ayuda: string
   onClick: () => void
   disabled?: boolean
   children: ReactNode
 }
-function BotonIcono({ etiqueta, ayuda, onClick, disabled, children }: BotonIconoProps) {
+function BotonAccion({ etiqueta, onClick, disabled, children }: BotonAccionProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={etiqueta} onClick={onClick} disabled={disabled}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{ayuda}</TooltipContent>
-    </Tooltip>
+    <Button type="button" variant="ghost" size="sm" className="h-8 rounded-sm" aria-label={etiqueta} onClick={onClick} disabled={disabled}>
+      {children}
+    </Button>
   )
 }
 
@@ -166,12 +159,12 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
         )}
       </td>
       <td className="px-3 py-2.5">
-        <div className="flex items-center justify-end gap-0.5">
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           {ocupado && <CircleNotch className="mr-1 size-4 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Guardando" />}
-          <BotonIcono etiqueta={`Editar ${tipo.nombre}`} ayuda="Editar" onClick={onEditar} disabled={ocupado}><PencilSimple className="size-4" aria-hidden /></BotonIcono>
+          <BotonAccion etiqueta={`Editar ${tipo.nombre}`} onClick={onEditar} disabled={ocupado}><PencilSimple className="size-4" aria-hidden />Editar</BotonAccion>
           {inactivo
-            ? <BotonIcono etiqueta={`Reactivar ${tipo.nombre}`} ayuda="Reactivar" onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-4" aria-hidden /></BotonIcono>
-            : <BotonIcono etiqueta={`Dar de baja ${tipo.nombre}`} ayuda="Dar de baja" onClick={() => void darDeBaja()} disabled={ocupado}><Archive className="size-4" aria-hidden /></BotonIcono>}
+            ? <BotonAccion etiqueta={`Reactivar ${tipo.nombre}`} onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-4" aria-hidden />Reactivar</BotonAccion>
+            : <BotonAccion etiqueta={`Dar de baja ${tipo.nombre}`} onClick={() => void darDeBaja()} disabled={ocupado}><Archive className="size-4" aria-hidden />Dar de baja</BotonAccion>}
         </div>
       </td>
     </tr>
