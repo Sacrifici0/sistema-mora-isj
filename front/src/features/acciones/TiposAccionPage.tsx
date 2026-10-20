@@ -55,7 +55,7 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
       const resultado = tipo
         ? await actualizarTipoAccion(tipo.id, datos)
         : await crearTipoAccion(datos)
-      toast.success(tipo ? 'Tipo de acción actualizado.' : 'Tipo de acción creado.')
+      toast.success(tipo ? 'Tipo de acción actualizado.' : 'Tipo de acción agregado.')
       if (!tipo) {
         setNombre('')
         setDescripcion('')
@@ -74,58 +74,61 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-sm border border-border bg-card p-4 space-y-3"
-    >
-      <h3 className="text-sm font-medium">{tipo ? 'Editar tipo de acción' : 'Nuevo tipo de acción'}</h3>
-      <div>
-        <Label htmlFor="tipo-nombre">Nombre</Label>
-        <Input
-          id="tipo-nombre"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          maxLength={120}
-          required
-          aria-invalid={!!errores?.nombre}
-          aria-describedby={errores?.nombre ? 'error-nombre' : undefined}
-        />
-        {errores?.nombre && (
-          <p id="error-nombre" className="text-xs text-destructive">
-            {errores.nombre[0]}
-          </p>
-        )}
-      </div>
-      <div>
-        <Label htmlFor="tipo-descripcion">Descripción</Label>
-        <textarea
-          id="tipo-descripcion"
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          className="min-h-16 w-full rounded-sm border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          maxLength={500}
-        />
-      </div>
-      <div className="flex gap-2 justify-end">
-        <Button
-          type="submit"
-          size="sm"
-          disabled={guardando || nombre.trim() === ''}
-          aria-busy={guardando}
-        >
-          {guardando && (
-            <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+    <form onSubmit={handleSubmit} className="rounded-sm border border-border bg-card p-4">
+      <h3 className="text-sm font-medium">{tipo ? `Editar «${tipo.nombre}»` : 'Nuevo tipo de acción'}</h3>
+      <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:items-start">
+        <div className="grid gap-1.5">
+          <Label htmlFor="tipo-nombre">Nombre</Label>
+          <Input
+            id="tipo-nombre"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            maxLength={120}
+            required
+            aria-invalid={!!errores.nombre}
+            aria-describedby={errores.nombre ? 'error-nombre' : undefined}
+          />
+          {errores.nombre && (
+            <p id="error-nombre" className="text-xs text-destructive">
+              {errores.nombre[0]}
+            </p>
           )}
-          {guardando ? 'Guardando…' : tipo ? 'Guardar cambios' : 'Agregar tipo'}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancelar}
-        >
-          Cancelar
-        </Button>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="tipo-descripcion">Descripción (opcional)</Label>
+          <Input
+            id="tipo-descripcion"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+            maxLength={500}
+            aria-invalid={!!errores.descripcion}
+            aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
+          />
+          {errores.descripcion && (
+            <p id="error-descripcion" className="text-xs text-destructive">
+              {errores.descripcion[0]}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2 md:pt-[1.375rem]">
+          <Button
+            type="submit"
+            size="sm"
+            className="h-8"
+            disabled={guardando || nombre.trim() === ''}
+            aria-busy={guardando}
+          >
+            {guardando && (
+              <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            )}
+            {guardando ? 'Guardando…' : tipo ? 'Guardar cambios' : 'Agregar'}
+          </Button>
+          {tipo && (
+            <Button type="button" variant="ghost" size="sm" className="h-8" onClick={onCancelar}>
+              Cancelar
+            </Button>
+          )}
+        </div>
       </div>
     </form>
   )

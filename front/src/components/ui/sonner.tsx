@@ -16,7 +16,7 @@ export function Toaster(props: ToasterProps) {
         duration: 4500,
         closeButtonAriaLabel: 'Cerrar notificación',
         classNames: {
-          toast: 'mora-toast !bg-popover !text-popover-foreground !font-sans !shadow-md',
+          toast: 'mora-toast !rounded-md !bg-popover !text-popover-foreground !font-sans !shadow-sm',
           description: '!text-muted-foreground',
           closeButton: '!top-0 !right-0 !left-auto ![transform:translate(35%,-35%)] !border-border !bg-popover !text-popover-foreground',
         },

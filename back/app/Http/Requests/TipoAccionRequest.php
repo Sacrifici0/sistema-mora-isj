@@ -24,6 +24,11 @@ class TipoAccionRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return ['nombre.unique' => 'Ya existe un tipo de acción con ese nombre.'];
+    }
+
     public function attributes(): array
     {
         return ['nombre' => 'nombre', 'descripcion' => 'descripción', 'estado' => 'estado'];

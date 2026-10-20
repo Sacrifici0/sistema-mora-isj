@@ -140,16 +140,11 @@
     --sidebar-ring: oklch(0.700 0.090 258);
 }
 
-/* Degradados suaves sobre el fondo del tema, con texto de alto contraste. */
+/* Fondo liso de superficie y borde neutro: el tipo se distingue solo por el ícono. */
 [data-sonner-toast].mora-toast {
     --toast-tint: var(--ring);
-    background-image: linear-gradient(
-        110deg,
-        color-mix(in oklch, var(--toast-tint) 26%, transparent),
-        color-mix(in oklch, var(--toast-tint) 7%, transparent)
-    ) !important;
-    /* Sonner inyecta un shorthand background: no debe borrar el degradado. */
-    border-color: color-mix(in oklch, var(--toast-tint) 45%, var(--border)) !important;
+    background-image: none !important;
+    border-color: var(--border) !important;
 }
 
 [data-sonner-toast].mora-toast[data-type='success'] { --toast-tint: oklch(0.48 0.14 150); }
