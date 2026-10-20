@@ -8,15 +8,8 @@ import { formatearEntero, formatearImporte } from '@/shared/lib/formato'
 import { useCartera } from './api/useCartera'
 import { TablaCartera } from './components/TablaCartera'
 import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
+import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCartera'
 import type { FiltrosCartera } from './types/cartera'
-
-type Opcion = 'todos' | 'si' | 'no'
-
-const aOpcion = (valor: boolean | undefined): Opcion =>
-  valor === undefined ? 'todos' : valor ? 'si' : 'no'
-
-const aFiltro = (valor: string): boolean | undefined =>
-  valor === 'todos' ? undefined : valor === 'si'
 
 export function CarteraPage() {
   const [filtros, setFiltros] = useState<FiltrosCartera>({
@@ -25,10 +18,15 @@ export function CarteraPage() {
     per_page: 25,
   })
   const [busqueda, setBusqueda] = useState('')
-  const [importeMinimo, setImporteMinimo] = useState('')
   const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
 
   const { filas, meta, resumen, cargando, error } = useCartera(filtros)
+
+  // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
+  const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
+  if (resumen && filtros.rango_mora_id === undefined && resumen.segmentos !== segmentos) {
+    setSegmentos(resumen.segmentos)
+  }
 
   /** Cambiar un filtro vuelve a la primera página. */
   const aplicar = (cambio: Partial<FiltrosCartera>) =>
@@ -39,136 +37,45 @@ export function CarteraPage() {
     aplicar({ q: busqueda.trim() || undefined })
   }
 
-  function aplicarImporte(evento: FormEvent) {
-    evento.preventDefault()
-    const importe = importeMinimo.trim()
-    aplicar({ importe_min: importe === '' ? undefined : Number(importe) })
-  }
-
   return (
     <div className="space-y-4">
       <ResumenCartera resumen={resumen} />
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <form className="flex items-center gap-2" onSubmit={buscar} role="search">
-            <div className="relative">
-              <MagnifyingGlass
-                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="CM, código o nombre"
-                aria-label="Buscar en la cartera"
-                className="h-8 w-64 rounded-sm pl-8"
-              />
-            </div>
-            <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
-              Buscar
-            </Button>
-          </form>
-
-          <div role="group" aria-label="Segmento de mora" className="inline-flex rounded-sm border border-border-strong p-0.5">
-            <Segmento
-              etiqueta="Todos"
-              activo={filtros.rango_mora_id === undefined}
-              onClick={() => aplicar({ rango_mora_id: undefined })}
+      <div className="flex flex-wrap items-center gap-2">
+        <form className="flex items-center gap-2" onSubmit={buscar} role="search">
+          <div className="relative">
+            <MagnifyingGlass
+              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
             />
-            {resumen?.segmentos.map((segmento) => (
-              <Segmento
-                key={segmento.rango_mora_id}
-                etiqueta={segmento.nombre}
-                cantidad={segmento.padrones}
-                activo={filtros.rango_mora_id === segmento.rango_mora_id}
-                onClick={() => aplicar({ rango_mora_id: segmento.rango_mora_id })}
-              />
-            ))}
+            <Input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="CM, código o nombre"
+              aria-label="Buscar en la cartera"
+              className="h-8 w-64 rounded-sm pl-8"
+            />
           </div>
+          <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
+            Buscar
+          </Button>
+        </form>
 
-          <Select
-            value={filtros.orden === 'importe' ? 'importe' : 'mora'}
-            onValueChange={(orden) => aplicar({ orden: orden as 'mora' | 'importe', direccion: 'desc' })}
-          >
-            <SelectTrigger aria-label="Ordenar" className="ml-auto w-auto gap-2">
-              <span className="text-muted-foreground">Ordenar por</span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="mora">Más días de mora</SelectItem>
-              <SelectItem value="importe">Mayor deuda vencida</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <FiltrosCarteraMenu filtros={filtros} segmentos={segmentos} onAplicar={aplicar} />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={aOpcion(filtros.con_contacto)}
-            onValueChange={(valor) => aplicar({ con_contacto: aFiltro(valor) })}
-          >
-            <SelectTrigger aria-label="Datos de contacto" className="w-auto gap-2">
-              <span className="text-muted-foreground">Contacto</span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              <SelectItem value="si">Con datos</SelectItem>
-              <SelectItem value="no">Sin datos</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={aOpcion(filtros.con_convenio)}
-            onValueChange={(valor) => aplicar({ con_convenio: aFiltro(valor) })}
-          >
-            <SelectTrigger aria-label="Convenio" className="w-auto gap-2">
-              <span className="text-muted-foreground">Convenio</span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              <SelectItem value="si">Vigente</SelectItem>
-              <SelectItem value="no">Sin convenio</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <form className="flex items-center gap-2" onSubmit={aplicarImporte}>
-            <div className="relative">
-              <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                $
-              </span>
-              <Input
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                value={importeMinimo}
-                onChange={(e) => setImporteMinimo(e.target.value)}
-                placeholder="Deuda vencida mínima"
-                aria-label="Deuda vencida mínima, en pesos"
-                className="h-8 w-48 rounded-sm pl-6"
-              />
-            </div>
-            <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
-              Aplicar
-            </Button>
-            {filtros.importe_min !== undefined && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-8 rounded-sm"
-                onClick={() => {
-                  setImporteMinimo('')
-                  aplicar({ importe_min: undefined })
-                }}
-              >
-                Quitar mínimo
-              </Button>
-            )}
-          </form>
-        </div>
+        <Select
+          value={filtros.orden === 'importe' ? 'importe' : 'mora'}
+          onValueChange={(orden) => aplicar({ orden: orden as 'mora' | 'importe', direccion: 'desc' })}
+        >
+          <SelectTrigger aria-label="Ordenar" className="ml-auto w-auto gap-2">
+            <span className="text-muted-foreground">Ordenar por</span>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="mora">Más días de mora</SelectItem>
+            <SelectItem value="importe">Mayor deuda vencida</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {error && (
@@ -213,33 +120,6 @@ export function CarteraPage() {
 
       <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} />
     </div>
-  )
-}
-
-function Segmento({
-  etiqueta,
-  cantidad,
-  activo,
-  onClick,
-}: {
-  etiqueta: string
-  cantidad?: number
-  activo: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activo}
-      className={cn(
-        'flex h-7 items-center gap-1.5 rounded-[3px] px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-        activo ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-      )}
-    >
-      {etiqueta}
-      {cantidad !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{formatearEntero(cantidad)}</span>}
-    </button>
   )
 }
 
