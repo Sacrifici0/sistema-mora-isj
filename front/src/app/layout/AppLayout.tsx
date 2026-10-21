@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { SidebarSimple, SignOut } from '@phosphor-icons/react'
+import { Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -14,58 +14,90 @@ import {
 import { cn } from '@/shared/lib/utils'
 import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { useAuth } from '@/shared/auth/useAuth'
-import { ThemeToggle } from '@/shared/theme/ThemeToggle'
+import { useTheme } from '@/shared/theme/useTheme'
 import { navegacion, type ItemNav } from './navegacion'
 
 const perteneceA = (item: ItemNav, pathname: string) =>
   [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta))
 
 export function AppLayout() {
-  const { usuario, salir } = useAuth()
   const { pathname } = useLocation()
   const seccion = navegacion.find((item) => perteneceA(item, pathname))
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <Rail />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-4 border-b border-border px-4 lg:px-6">
-          <h1 className="text-sm font-semibold">{seccion?.etiqueta ?? 'Sistema de Gestión de Morosidad'}</h1>
-
-          <div className="ml-auto">
-            <ThemeToggle />
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-auto gap-2.5 py-1 pl-2 pr-1.5">
-                <span className="hidden text-right leading-tight sm:block">
-                  <span className="block text-xs font-medium">{usuario?.nombre ?? 'Sin identificar'}</span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    {etiquetaRol(usuario?.roles[0])}
-                  </span>
-                </span>
-                <span className="flex size-7 items-center justify-center rounded-sm bg-secondary text-[11px] font-medium">
-                  {iniciales(usuario?.nombre)}
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                {usuario?.email}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void salir()}>
-                <SignOut className="size-4" aria-hidden /> Cerrar sesión
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <main className="min-w-0 flex-1 p-4 lg:p-6">
+        {/* Sin header aparte: el título de la sección y el usuario comparten la fila superior. */}
+        {/* Cartera va sin separador: su resumen ya funciona como cabecera del contenido. */}
+        <header
+          className={cn(
+            'mb-4 flex items-center justify-between gap-4',
+            seccion?.clave !== 'cartera' && 'border-b border-border pb-4',
+          )}
+        >
+          <h1 className="font-marca text-[1.5rem] font-bold leading-tight text-foreground">
+            {seccion?.etiqueta ?? 'Sistema de Gestión de Morosidad'}
+          </h1>
+          <MenuUsuario />
         </header>
-
-        <main className="min-w-0 flex-1 p-4 lg:p-6">
-          <Outlet />
-        </main>
-      </div>
+        <Outlet />
+      </main>
     </div>
+  )
+}
+
+function MenuUsuario() {
+  const { usuario, salir } = useAuth()
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-auto gap-3 py-1 pl-2.5 pr-1.5">
+          <span className="hidden text-right leading-tight sm:block">
+            <span className="block text-sm font-medium">{usuario?.nombre ?? 'Sin identificar'}</span>
+            <span className="block text-xs text-muted-foreground">
+              {etiquetaRol(usuario?.roles[0])}
+            </span>
+          </span>
+          <span className="flex size-9 items-center justify-center rounded-sm bg-secondary text-sm font-medium">
+            {iniciales(usuario?.nombre)}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          {usuario?.email}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <ItemTema />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => void salir()}
+          className="focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20"
+        >
+          <SignOut className="size-4 group-focus/dropdown-menu-item:text-destructive!" aria-hidden /> Cerrar sesión
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** El menú queda abierto al cambiar de tema, para ver el resultado sin volver a abrirlo. */
+function ItemTema() {
+  const { tema, alternarTema } = useTheme()
+  const oscuro = tema === 'dark'
+
+  return (
+    <DropdownMenuItem
+      onSelect={(evento) => {
+        evento.preventDefault()
+        alternarTema()
+      }}
+    >
+      {oscuro ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+      {oscuro ? 'Modo claro' : 'Modo oscuro'}
+    </DropdownMenuItem>
   )
 }
 
@@ -129,11 +161,12 @@ function Rail() {
     <nav
       aria-label="Secciones"
       className={cn(
-        'sticky top-0 flex h-svh shrink-0 flex-col gap-1 overflow-hidden border-r border-border bg-sidebar px-2.5 py-3 transition-[width] duration-200 motion-reduce:transition-none',
+        'sticky top-0 flex h-svh shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar transition-[width] duration-200 motion-reduce:transition-none',
         contraida ? 'w-14' : 'w-56',
       )}
     >
-      <div className="mb-4 flex h-9 items-center gap-2.5">
+      {/* Mismo margen superior que el contenido (p-4 / lg:p-6) y mismo alto que la fila del título: quedan alineados. */}
+      <div className="mt-4 flex h-11 shrink-0 items-center gap-2.5 px-2.5 lg:mt-6">
         <img
           src="/escudo-san-jose.png"
           alt="Intendencia de San José"
@@ -150,43 +183,45 @@ function Rail() {
         )}
       </div>
 
-      {elementos.map((item) => {
-        const { clave, etiqueta, icono: Icono, ruta } = item
-        return (
-          <ConTooltip key={clave} activo={contraida} etiqueta={etiqueta}>
-            <NavLink
-              to={ruta ?? '/'}
-              className={({ isActive }) =>
-                cn(
-                  'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                  contraida ? 'w-9' : 'w-full',
-                  (isActive || perteneceA(item, pathname)) &&
-                    'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
-                )
-              }
-            >
-              <Icono className="size-5 shrink-0" weight="regular" aria-hidden />
-              <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
-            </NavLink>
-          </ConTooltip>
-        )
-      })}
+      <div className="flex min-h-0 flex-1 flex-col gap-1 px-2.5 py-3">
+        {elementos.map((item) => {
+          const { clave, etiqueta, icono: Icono, ruta } = item
+          return (
+            <ConTooltip key={clave} activo={contraida} etiqueta={etiqueta}>
+              <NavLink
+                to={ruta ?? '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                    contraida ? 'w-9' : 'w-full',
+                    (isActive || perteneceA(item, pathname)) &&
+                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
+                  )
+                }
+              >
+                <Icono className="size-5 shrink-0" weight="regular" aria-hidden />
+                <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
+              </NavLink>
+            </ConTooltip>
+          )
+        })}
 
-      <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
-        <button
-          type="button"
-          onClick={alternar}
-          aria-expanded={!contraida}
-          aria-label={etiquetaAlternar}
-          className={cn(
-            'mt-auto flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
-            contraida ? 'w-9' : 'w-full',
-          )}
-        >
-          <SidebarSimple className="size-5 shrink-0" aria-hidden />
-          {!contraida && <span className="truncate">Contraer</span>}
-        </button>
-      </ConTooltip>
+        <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
+          <button
+            type="button"
+            onClick={alternar}
+            aria-expanded={!contraida}
+            aria-label={etiquetaAlternar}
+            className={cn(
+              'mt-auto flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+              contraida ? 'w-9' : 'w-full',
+            )}
+          >
+            <SidebarSimple className="size-5 shrink-0" aria-hidden />
+            {!contraida && <span className="truncate">Contraer</span>}
+          </button>
+        </ConTooltip>
+      </div>
     </nav>
   )
 }
