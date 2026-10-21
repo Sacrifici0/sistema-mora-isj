@@ -16,6 +16,8 @@ const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
   { titulo: 'Detalle', oculto: true }
 ]
 
+const textoRespuesta = (hubo: boolean) => (hubo ? 'Con respuesta' : 'Sin respuesta')
+
 export function EstadoGestion({ estado }: { estado: string }) {
   return (
     <Badge
@@ -76,8 +78,9 @@ export function TablaGestiones({ filas, cargando, onVerDetalle }: { filas: Gesti
                 {fila.usuario?.nombre ?? 'Sin responsable'}
               </td>
               <td className="px-2.5 py-2.5 align-top">
-                {fila.hubo_respuesta ? 'Con respuesta' : 'Sin respuesta'}
-                {fila.resultado && (
+                {textoRespuesta(fila.hubo_respuesta)}
+                {/* El resultado suele repetir la respuesta ("sin respuesta"): solo se muestra si agrega algo. */}
+                {fila.resultado && etiquetaEstado(fila.resultado) !== textoRespuesta(fila.hubo_respuesta) && (
                   <div className="text-xs text-muted-foreground">{etiquetaEstado(fila.resultado)}</div>
                 )}
               </td>
