@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Auditoria;
+use App\Models\Fuente;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
 use App\Services\Auditoria\Auditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuditoriaRegistroTest extends TestCase
@@ -115,7 +118,9 @@ class AuditoriaRegistroTest extends TestCase
             ->sole();
 
         $this->assertSame(Auditor::FALLIDA, $registro->resultado);
-        $this->assertSame($usuario->id, $registro->user_id);
+        // El actor es desconocido: la cuenta intentada queda como registro afectado.
+        $this->assertNull($registro->user_id);
+        $this->assertSame($usuario->id, $registro->entidad_id);
         $this->assertNull($registro->valores_antes);
         $this->assertNull($registro->valores_despues);
         $this->assertStringNotContainsString($usuario->email, json_encode($registro->getAttributes()));
@@ -153,5 +158,51 @@ class AuditoriaRegistroTest extends TestCase
             ->sole();
 
         $this->assertSame($usuario->id, $registro->user_id);
+    }
+
+    public function test_el_login_limita_los_intentos(): void
+    {
+        $encabezados = ['Referer' => 'http://localhost', 'Origin' => 'http://localhost'];
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/login', ['email' => 'nadie@test.uy', 'password' => 'x'], $encabezados)->assertStatus(422);
+        }
+
+        $this->postJson('/api/login', ['email' => 'nadie@test.uy', 'password' => 'x'], $encabezados)->assertStatus(429);
+        $this->assertSame(10, Auditoria::query()->count());
+    }
+
+    public function test_probar_la_sincronizacion_queda_auditada(): void
+    {
+        $this->configurarInstitucional();
+        Http::fake(['*' => Http::response(['data' => [], 'meta' => ['total' => 0]], 200)]);
+        Fuente::create(['nombre' => 'GeoPagos', 'tipo' => 'externa']);
+
+        $this->actingAs($this->usuarioCon('sincronizar'))->postJson('/api/sincronizacion/probar')->assertOk();
+
+        $registro = Auditoria::query()->where('tipo_operacion', Auditor::SINCRONIZAR)->sole();
+        $this->assertSame(Auditor::EXITOSA, $registro->resultado);
+        $this->assertSame('probar', $registro->accion);
+    }
+
+    public function test_una_sincronizacion_sin_conexion_queda_auditada_como_fallida(): void
+    {
+        $this->configurarInstitucional();
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+
+        $this->actingAs($this->usuarioCon('sincronizar'))->postJson('/api/sincronizacion/probar')->assertStatus(504);
+
+        $registro = Auditoria::query()->where('tipo_operacion', Auditor::SINCRONIZAR)->sole();
+        $this->assertSame(Auditor::FALLIDA, $registro->resultado);
+        $this->assertDatabaseHas('sincronizaciones', ['estado' => 'error']);
+    }
+
+    private function configurarInstitucional(): void
+    {
+        config([
+            'services.institucional.base_url' => 'https://institucional.test',
+            'services.institucional.usuario' => 'usuario',
+            'services.institucional.password' => 'secreta',
+        ]);
     }
 }

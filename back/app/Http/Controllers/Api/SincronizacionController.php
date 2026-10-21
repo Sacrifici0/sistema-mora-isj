@@ -9,6 +9,7 @@ use App\Integrations\Institucional\ClienteInstitucional;
 use App\Models\Fuente;
 use App\Models\Sincronizacion;
 use App\Services\Auditoria\Auditor;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -61,6 +62,19 @@ class SincronizacionController extends Controller
                 'message' => 'La API institucional respondió con error.',
                 'sincronizacion' => $this->fila($fila),
             ], 502);
+        } catch (ConnectionException) {
+            // Timeout o DNS: no extiende RequestException ni RuntimeException.
+            $fila = $this->registrar([
+                'estado' => 'error',
+                'endpoint' => 'facturas/canceladas',
+                'cantidad_errores' => 1,
+                'detalle_error' => 'Sin conexión con la API institucional',
+            ], $inicio);
+
+            return response()->json([
+                'message' => 'No se pudo conectar con la API institucional.',
+                'sincronizacion' => $this->fila($fila),
+            ], 504);
         } catch (RuntimeException $e) {
             $fila = $this->registrar([
                 'estado' => 'error',

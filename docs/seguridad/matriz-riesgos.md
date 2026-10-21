@@ -113,29 +113,36 @@ Los siguientes riesgos bloquean decisiones de diseño y deben tratarse primero:
 
 ### Avance de `R-06` (Sprint 4, GM-35 y GM-36)
 
-Controles implementados, pendientes de verificacion por seguridad:
+Controles implementados y revisados por seguridad el 21/10/2026:
 
-- `auditorias` es append-only en la base: triggers rechazan `UPDATE`, `DELETE` y
-  `TRUNCATE` sobre la tabla y cada particion, aun fuera de la aplicacion. La API
-  solo expone lectura con el permiso `ver_auditoria`.
-- Se registra actor, fecha, operacion, registro afectado, resultado, origen, IP y
-  valores antes/despues sin claves sensibles (contraseñas, tokens, secretos). Un
-  ingreso fallido no guarda el email ni la contraseña.
-- La tabla esta particionada por mes (`fecha_hora`). El comando
+- `auditorias` es append-only: triggers rechazan `UPDATE`, `DELETE` y `TRUNCATE`
+  sobre la tabla y cada partición, y la API solo expone lectura con el permiso
+  `ver_auditoria`. Esto protege contra roles funcionales y contra el ORM.
+- Se registra actor, fecha, operación, registro afectado, resultado, origen, IP y
+  valores antes/después sin claves sensibles (contraseñas, tokens, secretos). En
+  un ingreso fallido el actor queda vacío, la cuenta intentada va como registro
+  afectado y no se guarda el email ni la contraseña. `/api/login` limita a 10
+  intentos por minuto para que no se pueda llenar la auditoría sin sesión.
+- La tabla está particionada por mes (`fecha_hora`). El comando
   `auditoria:particiones` corre mensualmente y crea los meses siguientes; lo que
   caiga fuera queda en `auditorias_default` y no se pierde. Si eso pasa, el
-  comando falla al crear ese mes (Postgres no admite una particion cuyas filas ya
-  estan en la por defecto): es la señal para revisar el scheduler.
+  comando falla al crear ese mes (Postgres no admite una partición cuyas filas ya
+  están en la por defecto): es la señal para revisar el scheduler.
 
-Pendiente: identificador de correlacion (`SEG-AUD-03`) y plazo de retencion
-(`SEG-DAT-02`), que debe definir el cliente. Cuando exista, archivar un periodo es:
+Pendiente:
 
-1. `ALTER TABLE auditorias DETACH PARTITION auditorias_AAAA_MM;`
-2. `pg_dump -t auditorias_AAAA_MM` a un respaldo cifrado y verificar la restauracion.
-3. `DROP TABLE auditorias_AAAA_MM;`
-
-Quitar una particion no choca con el append-only: los triggers impiden alterar
-filas, no desprender particiones, y esa operacion requiere el dueño de la tabla.
+- **Roles de base (HAL-20261021-01).** Hoy la API se conecta con el usuario
+  `mora`, que es superusuario y dueño de `auditorias`: con él se pueden desactivar
+  los triggers (`session_replication_role`, `DISABLE TRIGGER`) o quitar
+  particiones. Hay que separar un rol dueño para migraciones y un rol de ejecución
+  con solo `SELECT` e `INSERT` sobre `auditorias`. Hasta entonces `SEG-AUD-02` no
+  se da por implementado y la probabilidad de `R-06` no baja.
+- Identificador de correlación (`SEG-AUD-03`).
+- Plazo de retención (`SEG-DAT-02`), a definir por el cliente. Cuando exista,
+  archivar un período lo hace el rol dueño, no la aplicación:
+  1. `ALTER TABLE auditorias DETACH PARTITION auditorias_AAAA_MM;`
+  2. `pg_dump -t auditorias_AAAA_MM` a un respaldo cifrado y verificar la restauración.
+  3. `DROP TABLE auditorias_AAAA_MM;`
 
 Los riesgos `R-07`, `R-10`, `R-11` y `R-12` se concretaran sobre el stack decidido
 al fijar versiones y confirmar la infraestructura. La incorporacion de Nginx,

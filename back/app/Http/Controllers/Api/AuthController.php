@@ -22,8 +22,8 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt($datos, $request->boolean('recordarme'))) {
-            // Sin email ni contraseña en la auditoría: solo el id si la cuenta existe.
-            $this->registrarIngresoFallido(User::where('email', $datos['email'])->value('id'));
+            // El actor es desconocido: la cuenta intentada va como registro afectado, sin email ni contraseña.
+            $this->registrarIngresoFallido(User::where('email', $datos['email'])->value('id'), null);
 
             throw ValidationException::withMessages([
                 'email' => 'Las credenciales no son válidas.',
@@ -34,7 +34,7 @@ class AuthController extends Controller
 
         if ($usuario->estado !== 'activo') {
             Auth::logout();
-            $this->registrarIngresoFallido($usuario->id);
+            $this->registrarIngresoFallido($usuario->id, $usuario->id);
 
             throw ValidationException::withMessages([
                 'email' => 'El usuario no esta habilitado para ingresar.',
@@ -58,9 +58,9 @@ class AuthController extends Controller
         return response()->json(['mensaje' => 'Sesión cerrada.']);
     }
 
-    private function registrarIngresoFallido(?int $userId): void
+    private function registrarIngresoFallido(?int $cuentaId, ?int $actorId): void
     {
-        $this->auditor->registrar(Auditor::INICIAR_SESION, 'sesion', $userId, resultado: Auditor::FALLIDA, userId: $userId);
+        $this->auditor->registrar(Auditor::INICIAR_SESION, 'sesion', $cuentaId, resultado: Auditor::FALLIDA, userId: $actorId);
     }
 
     public function me(Request $request): JsonResponse
