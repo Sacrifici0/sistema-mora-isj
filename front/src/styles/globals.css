@@ -67,7 +67,7 @@
 :root {
     color-scheme: light;
     /* Tokens del diseño (Claude Design · tema claro) */
-    --background: oklch(0.975 0.004 258);
+    --background: #ffffff;
     --foreground: oklch(0.215 0.014 258);
     --card: oklch(1.000 0.000 0);
     --card-foreground: oklch(0.215 0.014 258);
@@ -81,7 +81,7 @@
     --muted-foreground: oklch(0.505 0.016 258);
     --accent: oklch(0.948 0.007 258);
     --accent-foreground: oklch(0.215 0.014 258);
-    --destructive: oklch(0.520 0.075 27);
+    --destructive: oklch(0.520 0.170 25);
     --border: oklch(0.905 0.006 258);
     --input: oklch(0.968 0.005 258);
     --ring: oklch(0.560 0.110 258);
@@ -91,12 +91,12 @@
     --marca-texto: #2456a5;
     /* Rojo de acciones destructivas, con la luminosidad y saturación del azul institucional */
     --peligro: oklch(0.52 0.17 25);
-    /* Segmentos de mora */
-    --mora-temprana: oklch(0.585 0.012 258);
-    --mora-inicial: oklch(0.620 0.075 28);
-    --mora-tardia: oklch(0.520 0.075 27);
+    /* Segmentos de mora: misma saturación que el azul institucional, de azul (temprana) a rojo (tardía) */
+    --mora-temprana: oklch(0.560 0.130 245);
+    --mora-inicial: oklch(0.600 0.150 55);
+    --mora-tardia: oklch(0.520 0.170 25);
     --border-strong: oklch(0.845 0.008 258);
-    --sidebar: oklch(0.982 0.003 258);
+    --sidebar: #ffffff;
     --sidebar-foreground: oklch(0.215 0.014 258);
     --sidebar-primary: var(--marca);
     --sidebar-primary-foreground: oklch(0.990 0.004 258);
@@ -123,16 +123,16 @@
     --muted-foreground: oklch(0.715 0.018 258);
     --accent: oklch(0.265 0.018 258);
     --accent-foreground: oklch(0.965 0.006 258);
-    --destructive: oklch(0.545 0.075 27);
+    --destructive: oklch(0.700 0.140 25);
     --border: oklch(0.315 0.018 258);
     --input: oklch(0.245 0.016 258);
     --ring: oklch(0.700 0.090 258);
     --marca: #2456a5;
     --marca-texto: oklch(0.800 0.075 258);
     --peligro: oklch(0.760 0.110 22);
-    --mora-temprana: oklch(0.740 0.012 258);
-    --mora-inicial: oklch(0.880 0.075 34);
-    --mora-tardia: oklch(0.900 0.075 30);
+    --mora-temprana: oklch(0.760 0.110 245);
+    --mora-inicial: oklch(0.790 0.120 60);
+    --mora-tardia: oklch(0.760 0.110 22);
     --border-strong: oklch(0.400 0.022 258);
     --sidebar: oklch(0.205 0.014 258);
     --sidebar-foreground: oklch(0.965 0.006 258);
