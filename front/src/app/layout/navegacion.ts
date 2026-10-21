@@ -32,7 +32,7 @@ export type ItemNav = {
  */
 export const navegacion: ItemNav[] = [
   { clave: 'cartera', etiqueta: 'Cartera', icono: Buildings, ruta: '/cartera', prefijos: ['/contribuyentes'] },
-  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ClipboardText },
+  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ClipboardText, ruta: '/gestiones', permiso: 'ver_cartera' },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },

@@ -20,6 +20,25 @@ const estadosSincronizacion: Record<string, string> = {
   error: 'Con error',
 }
 
+const operacionesAuditoria: Record<string, string> = {
+  CREAR: 'Alta',
+  ACTUALIZAR: 'Modificación',
+  ELIMINAR: 'Baja',
+  INICIAR_SESION: 'Inicio de sesión',
+  CERRAR_SESION: 'Cierre de sesión',
+  EJECUTAR: 'Ejecución',
+  VALIDAR: 'Validación',
+  OBSERVAR: 'Observación',
+  SINCRONIZAR: 'Sincronización',
+}
+
+const entidadesAuditoria: Record<string, string> = {
+  tipo_accion: 'Tipo de acción',
+  sesion: 'Sesión',
+  sincronizacion: 'Sincronización',
+  accion: 'Gestión',
+}
+
 /** Primera letra en mayúscula y el resto como viene: "vencida" pasa a "Vencida". */
 function capitalizar(valor: string) {
   return valor.charAt(0).toUpperCase() + valor.slice(1).toLowerCase()
@@ -40,3 +59,9 @@ export const etiquetaEstadoSincronizacion = (valor: string) =>
 /** Los roles llegan en mayúsculas sin tildes ("ANALISTA"). */
 export const etiquetaRol = (valor: string | null | undefined) =>
   valor ? capitalizar(valor.replaceAll('_', ' ')) : 'Sin rol'
+
+export const etiquetaOperacionAuditoria = (valor: string | null | undefined) =>
+  valor ? (operacionesAuditoria[valor] ?? etiquetaEstado(valor)) : SIN_DATO
+
+export const etiquetaEntidadAuditoria = (valor: string | null | undefined) =>
+  valor ? (entidadesAuditoria[valor] ?? etiquetaEstado(valor)) : SIN_DATO
