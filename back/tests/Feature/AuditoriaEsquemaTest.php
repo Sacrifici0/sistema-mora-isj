@@ -43,15 +43,15 @@ class AuditoriaEsquemaTest extends TestCase
             'api_secret' => 'y',
             'datos' => [
                 'remember_token' => 'z',
-                'email' => 'a@b.uy'
-            ]
+                'email' => 'a@b.uy',
+            ],
         ]);
 
         // jsonb reordena las claves al guardarlas: se compara el contenido, no el orden.
         $registro = Auditoria::query()->first();
         $this->assertEquals([
             'nombre' => 'Ana',
-            'datos' => ['email' => 'a@b.uy']
+            'datos' => ['email' => 'a@b.uy'],
         ], $registro->valores_despues);
     }
 
@@ -91,7 +91,7 @@ class AuditoriaEsquemaTest extends TestCase
         DB::table('auditorias')->insert([
             'fecha_hora' => '2031-01-15 10:00:00',
             'tipo_operacion' => 'CREAR',
-            'entidad' => 'x'
+            'entidad' => 'x',
         ]);
 
         $tabla = DB::selectOne("SELECT tableoid::regclass::text AS tabla FROM auditorias WHERE fecha_hora = '2031-01-15 10:00:00'")->tabla;

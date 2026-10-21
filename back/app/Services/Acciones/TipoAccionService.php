@@ -6,12 +6,17 @@ use App\Models\Canal;
 use App\Models\ConfiguracionAccionMora;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
+use App\Services\Auditoria\Auditor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class TipoAccionService
 {
+    private const CAMPOS_AUDITADOS = ['nombre', 'descripcion', 'estado'];
+
+    public function __construct(private readonly Auditor $auditor) {}
+
     public function listar(): Collection
     {
         return TipoAccion::query()
@@ -59,13 +64,16 @@ class TipoAccionService
             'descripcion' => $datos['descripcion'] ?? null,
             'estado' => $datos['estado'] ?? 'activo',
         ]);
+        $this->auditor->registrar(Auditor::CREAR, 'tipo_accion', $tipo->id, null, $tipo->only(self::CAMPOS_AUDITADOS));
 
         return $this->cargar($tipo);
     }
 
     public function actualizar(TipoAccion $tipo, array $datos): TipoAccion
     {
-        $tipo->update(Arr::only($datos, ['nombre', 'descripcion', 'estado']));
+        $antes = $tipo->only(self::CAMPOS_AUDITADOS);
+        $tipo->update(Arr::only($datos, self::CAMPOS_AUDITADOS));
+        $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, $antes, $tipo->only(self::CAMPOS_AUDITADOS));
 
         return $this->cargar($tipo);
     }
@@ -73,13 +81,16 @@ class TipoAccionService
     public function darDeBaja(TipoAccion $tipo): void
     {
         // Baja logica: las acciones registradas siguen apuntando al tipo (GES-01)
+        $antes = $tipo->only(self::CAMPOS_AUDITADOS);
         $tipo->update(['estado' => 'inactivo']);
+        $this->auditor->registrar(Auditor::ELIMINAR, 'tipo_accion', $tipo->id, $antes, $tipo->only(self::CAMPOS_AUDITADOS));
     }
 
     public function sincronizarSegmentos(TipoAccion $tipo, array $configuraciones): TipoAccion
     {
         DB::transaction(function () use ($tipo, $configuraciones) {
             $existentes = $tipo->configuraciones()->get();
+            $antes = $existentes->map(fn ($c) => ['rango_mora_id' => $c->rango_mora_id, 'canal_id' => $c->canal_id])->values()->all();
             $paresEntrantes = collect($configuraciones)->map(
                 fn ($config) => $config['rango_mora_id'].'|'.($config['canal_id'] ?? '')
             );
@@ -101,6 +112,12 @@ class TipoAccionService
                     ['habilitado' => true]
                 );
             }
+
+            $despues = collect($configuraciones)
+                ->map(fn ($c) => ['rango_mora_id' => $c['rango_mora_id'], 'canal_id' => $c['canal_id'] ?? null])
+                ->values()
+                ->all();
+            $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, ['segmentos' => $antes], ['segmentos' => $despues], accion: 'segmentos');
         });
 
         return $this->cargar($tipo);

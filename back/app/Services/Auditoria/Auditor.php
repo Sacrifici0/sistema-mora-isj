@@ -17,15 +17,25 @@ use Illuminate\Support\Str;
 class Auditor
 {
     public const CREAR = 'CREAR';
+
     public const ACTUALIZAR = 'ACTUALIZAR';
+
     public const ELIMINAR = 'ELIMINAR';
+
     public const INICIAR_SESION = 'INICIAR_SESION';
+
     public const CERRAR_SESION = 'CERRAR_SESION';
+
     public const EJECUTAR = 'EJECUTAR';
+
     public const VALIDAR = 'VALIDAR';
+
     public const OBSERVAR = 'OBSERVAR';
+
     public const SINCRONIZAR = 'SINCRONIZAR';
+
     public const EXITOSA = 'EXITOSA';
+
     public const FALLIDA = 'FALLIDA';
 
     private const CLAVES_SENSIBLES = ['password', 'remember_token', 'token', 'access_token', 'refresh_token'];
@@ -44,7 +54,7 @@ class Auditor
             $userId = Auth::id();
         }
 
-        $fuente = App::runningInConsole() && !App::runningUnitTests() ? 'SISTEMA' : 'WEB';
+        $fuente = App::runningInConsole() && ! App::runningUnitTests() ? 'SISTEMA' : 'WEB';
         $ip = $fuente === 'WEB' ? Request::ip() : null;
 
         $valoresAntes = $this->limpiar($antes);
