@@ -42,8 +42,9 @@ function OpcionCanal({ icono: Icono, etiqueta }: OpcionCanalProps) {
   )
 }
 
-/** Botones de texto: azul institucional para editar y restaurar, rojo de peligro para eliminar. */
+/** Botones de texto: azul institucional para editar, negro para restaurar, rojo de peligro para eliminar. */
 const TONOS = {
+  neutro: 'text-foreground hover:bg-foreground/10',
   marca: 'text-marca-texto hover:bg-marca-texto/10',
   peligro: 'text-peligro hover:bg-peligro/10',
 } as const
@@ -168,10 +169,15 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
       <td className="px-3 py-2.5">
         <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           {ocupado && <CircleNotch className="mr-1 size-4 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Guardando" />}
-          <BotonAccion etiqueta={`Editar ${tipo.nombre}`} tono="marca" onClick={onEditar} disabled={ocupado}><PencilSimple className="size-3.5" aria-hidden />Editar</BotonAccion>
-          {inactivo
-            ? <BotonAccion etiqueta={`Restaurar ${tipo.nombre}`} tono="marca" onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-3.5" aria-hidden />Restaurar</BotonAccion>
-            : <BotonAccion etiqueta={`Eliminar ${tipo.nombre}`} tono="peligro" onClick={() => void darDeBaja()} disabled={ocupado}><TrashSimple className="size-3.5" aria-hidden />Eliminar</BotonAccion>}
+          {/* Un tipo eliminado solo se puede restaurar; se edita una vez restaurado. */}
+          {inactivo ? (
+            <BotonAccion etiqueta={`Restaurar ${tipo.nombre}`} tono="neutro" onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-3.5" aria-hidden />Restaurar</BotonAccion>
+          ) : (
+            <>
+              <BotonAccion etiqueta={`Editar ${tipo.nombre}`} tono="marca" onClick={onEditar} disabled={ocupado}><PencilSimple className="size-3.5" aria-hidden />Editar</BotonAccion>
+              <BotonAccion etiqueta={`Eliminar ${tipo.nombre}`} tono="peligro" onClick={() => void darDeBaja()} disabled={ocupado}><TrashSimple className="size-3.5" aria-hidden />Eliminar</BotonAccion>
+            </>
+          )}
         </div>
       </td>
     </tr>
