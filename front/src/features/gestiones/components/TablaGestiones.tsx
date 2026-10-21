@@ -31,7 +31,7 @@ export function EstadoGestion({ estado }: { estado: string }) {
 
 export function TablaGestiones({ filas, cargando, onVerDetalle }: { filas: Gestion[]; cargando: boolean; onVerDetalle: (id: number) => void }) {
   return (
-    <div className="max-h-[calc(100svh-13rem)] overflow-auto rounded-sm border border-border bg-card">
+    <div className="max-h-[calc(100svh-13rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
         <thead>
           <tr className="sticky top-0 z-10 border-b border-border bg-card">

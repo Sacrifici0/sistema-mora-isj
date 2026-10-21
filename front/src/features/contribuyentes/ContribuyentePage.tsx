@@ -120,7 +120,7 @@ export function ContribuyentePage() {
                 El contribuyente no tiene padrones asociados.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-sm border border-border bg-card">
+              <div className="overflow-x-auto border-y border-border bg-card">
                 <table className="w-full min-w-[44rem] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border">

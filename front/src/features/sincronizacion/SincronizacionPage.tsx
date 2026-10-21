@@ -120,7 +120,7 @@ export function SincronizacionPage() {
       </div>
 
       {!error && (
-        <div className="max-h-[calc(100svh-15rem)] overflow-auto rounded-sm border border-border bg-card">
+        <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="sticky top-0 z-10 border-b border-border bg-card">
