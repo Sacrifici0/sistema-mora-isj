@@ -1,13 +1,13 @@
 import {
   ArrowsClockwise,
-  Buildings,
   ChartBar,
-  ClipboardText,
+  ChatsCircle,
+  ClockCounterClockwise,
   FileText,
   Flask,
   Gear,
   Handshake,
-  ListChecks,
+  House,
   PaperPlaneTilt,
   SealCheck,
   Users,
@@ -31,16 +31,16 @@ export type ItemNav = {
  * tienen ruta: el resto aparece cuando se implemente cada capacidad.
  */
 export const navegacion: ItemNav[] = [
-  { clave: 'cartera', etiqueta: 'Cartera', icono: Buildings, ruta: '/cartera', prefijos: ['/contribuyentes'] },
-  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ClipboardText, ruta: '/gestiones', permiso: 'ver_cartera' },
+  { clave: 'cartera', etiqueta: 'Cartera', icono: House, ruta: '/cartera', prefijos: ['/contribuyentes'] },
+  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ChatsCircle, ruta: '/gestiones', permiso: 'ver_cartera' },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
-  { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks, ruta: '/auditoria', permiso: 'ver_auditoria' },
+  { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
-  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion/tipos-accion', permiso: 'administrar_tipos_accion' },
+  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
 ]

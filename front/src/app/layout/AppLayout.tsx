@@ -1,5 +1,6 @@
+import { useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { SignOut } from '@phosphor-icons/react'
+import { SidebarSimple, SignOut } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -75,51 +76,115 @@ function iniciales(nombre?: string) {
   return letras.toUpperCase() || '?'
 }
 
+const CLAVE_CONTRAIDA = 'barra-lateral-contraida'
+
+/** Preferencia del navegador: si el almacenamiento no está disponible, la barra arranca expandida. */
+function leerContraida() {
+  try {
+    return localStorage.getItem(CLAVE_CONTRAIDA) === '1'
+  } catch {
+    return false
+  }
+}
+
+function guardarContraida(contraida: boolean) {
+  try {
+    localStorage.setItem(CLAVE_CONTRAIDA, contraida ? '1' : '0')
+  } catch {
+    // Sin almacenamiento la preferencia dura hasta recargar.
+  }
+}
+
+/** Contraída, el nombre pasa a un tooltip; expandida ya está a la vista. */
+function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta: string; children: ReactElement }) {
+  if (!activo) return children
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{etiqueta}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 function Rail() {
   const { usuario, puede } = useAuth()
   const { pathname } = useLocation()
+  const [contraida, setContraida] = useState(leerContraida)
   const esAdministrador = usuario?.roles.includes('ADMINISTRADOR') ?? false
   // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
   const elementos = navegacion.filter((item) => item.ruta
     && (!item.permiso || puede(item.permiso))
     && (!item.soloAdministrador || esAdministrador))
 
+  function alternar() {
+    setContraida((previo) => {
+      guardarContraida(!previo)
+      return !previo
+    })
+  }
+
+  const etiquetaAlternar = contraida ? 'Expandir barra lateral' : 'Contraer barra lateral'
+
   return (
     <nav
       aria-label="Secciones"
-      className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-sidebar py-3"
+      className={cn(
+        'sticky top-0 flex h-svh shrink-0 flex-col gap-1 overflow-hidden border-r border-border bg-sidebar px-2.5 py-3 transition-[width] duration-200 motion-reduce:transition-none',
+        contraida ? 'w-14' : 'w-56',
+      )}
     >
-      <img
-        src="/escudo-san-jose.png"
-        alt="Intendencia de San José"
-        width={266}
-        height={241}
-        className="mb-4 h-9 w-auto"
-      />
+      <div className="mb-4 flex h-9 items-center gap-2.5">
+        <img
+          src="/escudo-san-jose.png"
+          alt="Intendencia de San José"
+          width={266}
+          height={241}
+          className="h-9 w-9 shrink-0 object-contain"
+        />
+        {!contraida && (
+          <span className="truncate text-xs font-medium leading-tight text-sidebar-foreground">
+            Gestión de Morosidad
+          </span>
+        )}
+      </div>
 
       {elementos.map((item) => {
         const { clave, etiqueta, icono: Icono, ruta } = item
         return (
-          <Tooltip key={clave}>
-            <TooltipTrigger asChild>
-              <NavLink
-                to={ruta ?? '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                    (isActive || perteneceA(item, pathname)) &&
-                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
-                  )
-                }
-              >
-                <Icono className="size-5" weight="regular" aria-hidden />
-                <span className="sr-only">{etiqueta}</span>
-              </NavLink>
-            </TooltipTrigger>
-            <TooltipContent side="right">{etiqueta}</TooltipContent>
-          </Tooltip>
+          <ConTooltip key={clave} activo={contraida} etiqueta={etiqueta}>
+            <NavLink
+              to={ruta ?? '/'}
+              className={({ isActive }) =>
+                cn(
+                  'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                  contraida ? 'w-9' : 'w-full',
+                  (isActive || perteneceA(item, pathname)) &&
+                    'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
+                )
+              }
+            >
+              <Icono className="size-5 shrink-0" weight="regular" aria-hidden />
+              <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
+            </NavLink>
+          </ConTooltip>
         )
       })}
+
+      <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
+        <button
+          type="button"
+          onClick={alternar}
+          aria-expanded={!contraida}
+          aria-label={etiquetaAlternar}
+          className={cn(
+            'mt-auto flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            contraida ? 'w-9' : 'w-full',
+          )}
+        >
+          <SidebarSimple className="size-5 shrink-0" aria-hidden />
+          {!contraida && <span className="truncate">Contraer</span>}
+        </button>
+      </ConTooltip>
     </nav>
   )
 }
