@@ -64,7 +64,7 @@ class CarteraTest extends TestCase
         // orden por defecto: mora descendente
         $this->assertSame(700, $respuesta->json('data.0.dias_mora'));
 
-        $tardia = RangoMora::where('nombre', 'Tardia')->firstOrFail();
+        $tardia = RangoMora::where('nombre', 'Tardía')->firstOrFail();
         $this->getJson("/api/cartera?rango_mora_id={$tardia->id}")
             ->assertOk()
             ->assertJsonCount(2, 'data');
@@ -89,7 +89,7 @@ class CarteraTest extends TestCase
             ->assertOk()
             ->assertJsonPath('padrones', 3)
             ->assertJsonPath('deuda_vencida', 350000)
-            ->assertJsonPath('segmentos.1.nombre', 'Tardia')
+            ->assertJsonPath('segmentos.1.nombre', 'Tardía')
             ->assertJsonPath('segmentos.1.padrones', 2);
     }
 

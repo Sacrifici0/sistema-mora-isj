@@ -15,7 +15,7 @@ function SelectTrigger({ className, children, ...props }: ComponentProps<typeof 
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
-      className={cn('flex h-8 items-center justify-between gap-1 rounded-md border border-border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 [&>span]:truncate', className)}
+      className={cn('flex h-8 items-center justify-between gap-1 rounded-sm border border-border-strong bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 [&>span]:truncate', className)}
       {...props}
     >
       {children}

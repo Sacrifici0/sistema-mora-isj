@@ -4,6 +4,8 @@
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/catamaran/400.css";
+@import "@fontsource/catamaran/700.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -13,6 +15,11 @@
     --font-heading: 'IBM Plex Sans', system-ui, sans-serif;
     --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    /* Aproximación a la tipografía del logo de la Intendencia. */
+    --font-marca: 'Catamaran', 'IBM Plex Sans', system-ui, sans-serif;
+    --color-marca: var(--marca);
+    --color-marca-texto: var(--marca-texto);
+    --color-peligro: var(--peligro);
     --color-mora-temprana: var(--mora-temprana);
     --color-mora-inicial: var(--mora-inicial);
     --color-mora-tardia: var(--mora-tardia);
@@ -60,38 +67,43 @@
 :root {
     color-scheme: light;
     /* Tokens del diseño (Claude Design · tema claro) */
-    --background: oklch(0.975 0.004 258);
+    --background: #ffffff;
     --foreground: oklch(0.215 0.014 258);
     --card: oklch(1.000 0.000 0);
     --card-foreground: oklch(0.215 0.014 258);
     --popover: oklch(1.000 0.000 0);
     --popover-foreground: oklch(0.215 0.014 258);
-    --primary: oklch(0.435 0.045 262);
+    --primary: var(--marca);
     --primary-foreground: oklch(0.990 0.004 258);
     --secondary: oklch(0.948 0.007 258);
     --secondary-foreground: oklch(0.265 0.016 258);
     --muted: oklch(0.960 0.005 258);
     --muted-foreground: oklch(0.505 0.016 258);
-    --accent: oklch(0.470 0.060 258);
-    --accent-foreground: oklch(0.985 0.004 258);
-    --destructive: oklch(0.520 0.075 27);
+    --accent: oklch(0.948 0.007 258);
+    --accent-foreground: oklch(0.215 0.014 258);
+    --destructive: oklch(0.520 0.170 25);
     --border: oklch(0.905 0.006 258);
     --input: oklch(0.968 0.005 258);
-    --ring: oklch(0.560 0.045 262);
+    --ring: oklch(0.560 0.110 258);
     --radius: 8px;
-    /* Segmentos de mora */
-    --mora-temprana: oklch(0.585 0.012 258);
-    --mora-inicial: oklch(0.620 0.075 28);
-    --mora-tardia: oklch(0.520 0.075 27);
+    /* Azul institucional del logo de la Intendencia */
+    --marca: #2456a5;
+    --marca-texto: #2456a5;
+    /* Rojo de acciones destructivas, con la luminosidad y saturación del azul institucional */
+    --peligro: oklch(0.52 0.17 25);
+    /* Segmentos de mora: misma saturación que el azul institucional, de azul (temprana) a rojo (tardía) */
+    --mora-temprana: oklch(0.560 0.130 245);
+    --mora-inicial: oklch(0.600 0.150 55);
+    --mora-tardia: oklch(0.520 0.170 25);
     --border-strong: oklch(0.845 0.008 258);
-    --sidebar: oklch(0.982 0.003 258);
+    --sidebar: #ffffff;
     --sidebar-foreground: oklch(0.215 0.014 258);
-    --sidebar-primary: oklch(0.435 0.045 262);
+    --sidebar-primary: var(--marca);
     --sidebar-primary-foreground: oklch(0.990 0.004 258);
     --sidebar-accent: oklch(0.948 0.007 258);
     --sidebar-accent-foreground: oklch(0.265 0.016 258);
     --sidebar-border: oklch(0.905 0.006 258);
-    --sidebar-ring: oklch(0.560 0.045 262);
+    --sidebar-ring: oklch(0.560 0.110 258);
 }
 
 .dark {
@@ -103,42 +115,40 @@
     --card-foreground: oklch(0.965 0.006 258);
     --popover: oklch(0.225 0.016 258);
     --popover-foreground: oklch(0.965 0.006 258);
-    --primary: oklch(0.475 0.045 262);
+    --primary: var(--marca);
     --primary-foreground: oklch(0.985 0.006 258);
     --secondary: oklch(0.265 0.018 258);
     --secondary-foreground: oklch(0.945 0.008 258);
     --muted: oklch(0.255 0.016 258);
     --muted-foreground: oklch(0.715 0.018 258);
-    --accent: oklch(0.760 0.055 258);
-    --accent-foreground: oklch(0.205 0.020 258);
-    --destructive: oklch(0.545 0.075 27);
+    --accent: oklch(0.265 0.018 258);
+    --accent-foreground: oklch(0.965 0.006 258);
+    --destructive: oklch(0.700 0.140 25);
     --border: oklch(0.315 0.018 258);
     --input: oklch(0.245 0.016 258);
-    --ring: oklch(0.640 0.030 262);
-    --mora-temprana: oklch(0.740 0.012 258);
-    --mora-inicial: oklch(0.880 0.075 34);
-    --mora-tardia: oklch(0.900 0.075 30);
+    --ring: oklch(0.700 0.090 258);
+    --marca: #2456a5;
+    --marca-texto: oklch(0.800 0.075 258);
+    --peligro: oklch(0.760 0.110 22);
+    --mora-temprana: oklch(0.760 0.110 245);
+    --mora-inicial: oklch(0.790 0.120 60);
+    --mora-tardia: oklch(0.760 0.110 22);
     --border-strong: oklch(0.400 0.022 258);
     --sidebar: oklch(0.205 0.014 258);
     --sidebar-foreground: oklch(0.965 0.006 258);
-    --sidebar-primary: oklch(0.475 0.045 262);
+    --sidebar-primary: var(--marca);
     --sidebar-primary-foreground: oklch(0.985 0.006 258);
     --sidebar-accent: oklch(0.265 0.018 258);
     --sidebar-accent-foreground: oklch(0.945 0.008 258);
     --sidebar-border: oklch(0.315 0.018 258);
-    --sidebar-ring: oklch(0.640 0.030 262);
+    --sidebar-ring: oklch(0.700 0.090 258);
 }
 
-/* Degradados suaves sobre el fondo del tema, con texto de alto contraste. */
+/* Fondo liso de superficie y borde neutro: el tipo se distingue solo por el ícono. */
 [data-sonner-toast].mora-toast {
     --toast-tint: var(--ring);
-    background-image: linear-gradient(
-        110deg,
-        color-mix(in oklch, var(--toast-tint) 26%, transparent),
-        color-mix(in oklch, var(--toast-tint) 7%, transparent)
-    ) !important;
-    /* Sonner inyecta un shorthand background: no debe borrar el degradado. */
-    border-color: color-mix(in oklch, var(--toast-tint) 45%, var(--border)) !important;
+    background-image: none !important;
+    border-color: var(--border) !important;
 }
 
 [data-sonner-toast].mora-toast[data-type='success'] { --toast-tint: oklch(0.48 0.14 150); }
@@ -213,6 +223,23 @@ html[data-theme-changing] *::after {
     }
   html {
     @apply font-sans;
+    }
+  /* Tailwind v4 quitó el cursor de mano de los botones: se repone para todo lo
+     que se puede pulsar, incluidos los controles de Radix y la etiqueta de una casilla. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not(:disabled),
+  [role="checkbox"]:not(:disabled) ~ label,
+  [role="menuitem"]:not([data-disabled]),
+  [role="menuitemcheckbox"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="tab"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  a[href] {
+    cursor: pointer;
     }
   /* Importes, padrones y conteos se leen en columna: cifras de ancho fijo. */
   .font-mono, table {

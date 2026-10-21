@@ -15,7 +15,7 @@ class TipoAccionFactory extends Factory
     public function definition(): array
     {
         return [
-            'nombre' => fake()->words(2, true),
+            'nombre' => fake()->unique()->words(3, true),
             'descripcion' => null,
             'medio_asociado' => null,
             'estado' => 'activo',
@@ -25,7 +25,7 @@ class TipoAccionFactory extends Factory
     public function intimacion(): static
     {
         return $this->state(fn (array $attributes) => [
-            'nombre' => 'Intimacion formal',
+            'nombre' => 'Intimación formal',
         ]);
     }
 }

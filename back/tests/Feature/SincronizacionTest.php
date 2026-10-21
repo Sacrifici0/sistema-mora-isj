@@ -107,7 +107,7 @@ class SincronizacionTest extends TestCase
 
     public function test_el_historial_expone_el_origen_guardado_y_tolera_fuente_ausente(): void
     {
-        foreach (['GeoPagos', 'GeoPat', null] as $indice => $origen) {
+        foreach (['GeoPagos', 'SUCIVE', null] as $indice => $origen) {
             $fuente = $origen ? Fuente::create(['nombre' => $origen, 'tipo' => 'externa']) : null;
             Sincronizacion::create([
                 'fuente_id' => $fuente?->id,
@@ -122,7 +122,7 @@ class SincronizacionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('ultima_exitosa.origen', 'GeoPagos')
             ->assertJsonPath('historial.0.origen', 'GeoPagos')
-            ->assertJsonPath('historial.1.origen', 'GeoPat')
+            ->assertJsonPath('historial.1.origen', 'SUCIVE')
             ->assertJsonPath('historial.2.origen', null);
     }
 }

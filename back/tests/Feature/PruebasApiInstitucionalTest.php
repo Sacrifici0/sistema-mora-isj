@@ -67,19 +67,21 @@ class PruebasApiInstitucionalTest extends TestCase
     #[DataProvider('endpoints')]
     public function test_consulta_cada_endpoint_sin_exponer_datos_ni_guardar_cartera(string $endpoint, bool $conFechas): void
     {
-        Http::fake(['*' => Http::response(['data' => [['DOCUMENTO' => 'dato-personal', 'CM' => 123]]], 200)]);
+        Http::fake(['*' => Http::response(['data' => [['DOCUMENTO' => 'dato-personal', 'CM' => 123]], 'meta' => ['total' => 4521]], 200)]);
         $parametros = $conFechas ? ['fecha_desde' => '2026-10-13', 'fecha_hasta' => '2026-10-14'] : [];
 
         $respuesta = $this->actingAs($this->administrador())->postJson('/api/pruebas-api/probar', ['endpoint' => $endpoint, ...$parametros])
             ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('status_http', 200)
-            ->assertJsonPath('cantidad_registros', 1)->assertJsonPath('endpoint', $endpoint)
+            ->assertJsonPath('cantidad_registros', 4521)->assertJsonPath('endpoint', $endpoint)
             ->assertJsonStructure(['duracion_ms', 'fecha']);
         $this->assertStringNotContainsString('dato-personal', $respuesta->getContent());
         $this->assertStringNotContainsString('clave-secreta', $respuesta->getContent());
         Http::assertSent(fn ($request) => $request->method() === 'GET'
             && str_starts_with($request->url(), 'https://institucional.test/api/v1/utec/'.$endpoint)
             && $request->hasHeader('Authorization', 'Basic '.base64_encode('usuario-secreto:clave-secreta'))
-            && ($conFechas ? $request['fecha_desde'] === '2026-10-13' : !str_contains($request->url(), '?')));
+            // Una sola fila: el total sale de meta.total y no se trae el volcado completo.
+            && $request['page'] == 1 && $request['per_page'] == 1
+            && ($conFechas ? $request['fecha_desde'] === '2026-10-13' : !str_contains($request->url(), 'fecha_desde')));
         $this->assertDatabaseCount('deudas', 0);
         $this->assertDatabaseCount('sincronizaciones', 0);
     }
@@ -93,7 +95,7 @@ class PruebasApiInstitucionalTest extends TestCase
         $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/canceladas'])
             ->assertUnprocessable()->assertJsonValidationErrors(['fecha_desde', 'fecha_hasta']);
         $this->postJson('/api/pruebas-api/probar', [
-            'endpoint' => 'geopat/facturas/canceladas', 'fecha_desde' => '2026-10-14', 'fecha_hasta' => '2026-10-14',
+            'endpoint' => 'sucive/facturas/canceladas', 'fecha_desde' => '2026-10-14', 'fecha_hasta' => '2026-10-14',
         ])->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
         $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes', 'fecha_desde' => '2026-10-13'])
             ->assertUnprocessable()->assertJsonValidationErrors('fecha_desde');
@@ -102,11 +104,12 @@ class PruebasApiInstitucionalTest extends TestCase
 
     public function test_un_resultado_vacio_es_correcto_pero_json_invalido_no(): void
     {
-        Http::fakeSequence()->push(['data' => []])->push(['message' => 'sin data'])->push('HTML privado');
+        Http::fakeSequence()->push(['data' => [], 'meta' => ['total' => 0]])->push(['data' => []])
+            ->push(['message' => 'sin data'])->push('HTML privado');
         $this->actingAs($this->administrador());
         $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
             ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('cantidad_registros', 0);
-        foreach ([1, 2] as $intento) {
+        foreach ([1, 2, 3] as $intento) {
             $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
                 ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', 200)
                 ->assertJsonPath('cantidad_registros', null);

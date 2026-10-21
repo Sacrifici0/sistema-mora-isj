@@ -15,6 +15,26 @@ class ApiError extends Error {
   }
 }
 
+/**
+ * Laravel responde algunos errores con su mensaje por defecto en inglés. Esos
+ * se reemplazan por uno en español; los mensajes propios del backend se respetan.
+ */
+const mensajesPorDefecto: Record<string, string> = {
+  'This action is unauthorized.': 'No tenés permiso para realizar esta acción.',
+  'Unauthenticated.': 'Tu sesión terminó. Volvé a ingresar.',
+  'CSRF token mismatch.': 'La sesión expiró. Recargá la página e intentá de nuevo.',
+  'Too Many Attempts.': 'Hiciste demasiados intentos. Esperá un momento antes de reintentar.',
+  'Server Error': 'Ocurrió un error en el servidor. Intentá de nuevo más tarde.',
+  'Not Found': 'No se encontró lo que buscabas.',
+}
+
+function mensajeVisible(status: number, mensaje: unknown): string {
+  if (typeof mensaje === 'string' && mensaje !== '') return mensajesPorDefecto[mensaje] ?? mensaje
+  if (status === 403) return 'No tenés permiso para realizar esta acción.'
+  if (status >= 500) return 'Ocurrió un error en el servidor. Intentá de nuevo más tarde.'
+  return 'No se pudo completar la solicitud.'
+}
+
 function leerCookie(nombre: string): string | undefined {
   return document.cookie
     .split('; ')
@@ -48,7 +68,7 @@ async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 
   const cuerpo = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new ApiError(res.status, cuerpo.message ?? 'Error en la solicitud.', cuerpo.errors ?? {})
+    throw new ApiError(res.status, mensajeVisible(res.status, cuerpo.message), cuerpo.errors ?? {})
   }
 
   return cuerpo as T
@@ -113,17 +133,21 @@ function obtener<T>(ruta: string, opciones: { signal?: AbortSignal } = {}): Prom
   })
 }
 
+/** Una mutación (incluido login/logout) no debe reutilizar lecturas anteriores. */
+async function mutar<T>(metodo: 'POST' | 'PUT' | 'DELETE', ruta: string, cuerpo?: unknown): Promise<T> {
+  lecturas.clear()
+  try {
+    return await pedir<T>(ruta, { method: metodo, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+  } finally {
+    lecturas.clear()
+  }
+}
+
 export const api = {
   get: obtener,
-  post: async <T>(ruta: string, cuerpo?: unknown): Promise<T> => {
-    // Una mutación (incluido login/logout) no debe reutilizar lecturas anteriores.
-    lecturas.clear()
-    try {
-      return await pedir<T>(ruta, { method: 'POST', body: cuerpo ? JSON.stringify(cuerpo) : undefined })
-    } finally {
-      lecturas.clear()
-    }
-  },
+  post: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('POST', ruta, cuerpo),
+  put: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PUT', ruta, cuerpo),
+  delete: <T>(ruta: string) => mutar<T>('DELETE', ruta),
 }
 
 export { ApiError }

@@ -7,7 +7,7 @@ Referencia de los endpoints que la Intendencia expone para el proyecto. Sirve de
 - **Fuentes** (todas publicadas por la Intendencia):
   - Especificacion OpenAPI 3.0.3, version `1.1.0`, obtenida el 23/09/2026 de `https://servicios.sanjose.gub.uy/utec_geopagos_service/docs/openapi.json`. Copia local: [openapi-utec-geopagos.json](openapi-utec-geopagos.json).
   - *API UTEC GeoPagos, Manual de uso e integracion* (11 pags., `/docs/Manual.pdf`): cubre los 3 endpoints de GeoPagos.
-  - *API UTEC GeoPat, Adjunto al manual* (6 pags., `/docs/Anexo_1.pdf`): cubre los 3 endpoints de GeoPat.
+  - *API UTEC GeoPat, Adjunto al manual* (6 pags., `/docs/Anexo_1.pdf`): cubre los 3 endpoints de GeoPat, hoy SUCIVE.
 - **Alcance:** la referencia del contrato procede de esos tres documentos. Los ejemplos son ficticios. Se documentaron pruebas sin datos autenticados el 24/09/2026 (ver seccion correspondiente); **no se verificaron respuestas con datos autenticados**, volumen, formatos reales ni tiempos de las consultas exitosas.
 - **Discrepancias entre fuentes:** en algunos puntos el manual y el spec no coinciden (ver [Discrepancias a verificar](#discrepancias-a-verificar)). Donde hay conflicto, este documento lo indica en lugar de elegir una version.
 - Los apartados marcados como **Observacion** son interpretaciones a validar con el cliente, no requisitos.
@@ -17,6 +17,17 @@ se mantienen en el [registro central](../definiciones-pendientes.md), especialme
 `DOM-01` a `DOM-07`, `INT-01` a `INT-09`, `PAG-01` a `PAG-04` y `CNV-01`.
 La existencia de esta referencia no acredita que todos los casos de uso puedan
 implementarse con los datos actuales.
+
+## Version 2.0.0 (20/10/2026)
+
+La Intendencia publico la version `2.0.0` del contrato en respuesta a los tiempos de espera agotados. La copia local [openapi-utec-geopagos.json](openapi-utec-geopagos.json) se actualizo el 20/10/2026. Cambios:
+
+- **Paginado en los seis endpoints:** `page` (desde 1, por defecto 1), `per_page` (por defecto 100, maximo 1000) e `include_total` (por defecto `true`; con `0`, `meta.total` y `meta.last_page` vuelven en `null` y la consulta es mas liviana). `meta` informa `total`, `current_page`, `per_page`, `last_page`, `from`, `to`, `has_more` y `parameters`. Para recorrer un endpoint se aumenta `page` hasta que `meta.has_more` sea `false`.
+- **Filtros combinables:** `cm`, `numero_padron`, `nombre`, `localidad`, `tipo_padron`, `documento`, `numero_cobro` (solo cobros) y `convenio` (`SI`/`NO`, solo pendientes). Los endpoints de SUCIVE agregan `matricula`. `nombre` y `localidad` buscan por coincidencia parcial.
+- **GeoPat pasa a llamarse SUCIVE:** las rutas `geopat/*` son ahora `sucive/*` (patentes, multas y demas tributos de SUCIVE). Las respuestas de SUCIVE agregan el campo `MATRICULA`.
+- **El `CM` no se comparte entre GeoPagos y SUCIVE** (confirmado por la Intendencia el 20/10/2026): el mismo numero puede identificar padrones distintos en cada origen. No se debe usar un `CM` de un origen para buscar en el otro. En el sistema, el padron se identifica por `(fuente_id, cm)`.
+
+El sistema usa `page=1&per_page=1` en la prueba de conexion y en la pagina de pruebas, y toma la cantidad de `meta.total`. La lectura completa se hace con `ClienteInstitucional::paginas()`, de a 1000 registros y con `include_total=0`.
 
 ## Datos generales
 
@@ -29,23 +40,23 @@ implementarse con los datos actuales.
 | Autenticacion | HTTP Basic (usuario y contrasena entregados por la IMSJ). No hay llamada de login ni token: las credenciales acompanan **cada** solicitud. |
 | Cabeceras | `Authorization: Basic <base64(usuario:clave)>` (lo arma el cliente HTTP) y `Accept: application/json`. Sin cuerpo: los parametros van en la URL. |
 | Fuente de los datos | Bases institucionales tributaria, de personas y de transacciones. La API solo consulta y devuelve; no crea, modifica ni elimina. |
-| Documentacion interactiva | La URL base abre una vista Swagger. El manual (`/docs/Manual.pdf`) y el Anexo 1 GeoPat (`/docs/Anexo_1.pdf`) estan enlazados desde ese portal. |
+| Documentacion interactiva | La URL base abre una vista Swagger. El manual (`/docs/Manual.pdf`) y el Anexo 1 GeoPat, hoy SUCIVE (`/docs/Anexo_1.pdf`) estan enlazados desde ese portal. |
 
 La API expone dos origenes de datos, con consultas equivalentes para cada uno:
 
 - **GeoPagos:** padrones con contribuyente registrado en Personas y datos de GeoPagos.
-- **GeoPat:** padrones activos de GeoPat (ver [Anexo 1](https://servicios.sanjose.gub.uy/utec_geopagos_service/docs/Anexo_1.pdf)).
+- **SUCIVE:** padrones activos de SUCIVE (ver [Anexo 1](https://servicios.sanjose.gub.uy/utec_geopagos_service/docs/Anexo_1.pdf)).
 
 ## Resumen de endpoints
 
 | # | Origen | Endpoint | Parametros | Devuelve |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | GeoPagos | `/api/v1/utec/contribuyentes-geopagos` | ninguno | Padrones activos con su contribuyente y datos de contacto |
-| 2 | GeoPagos | `/api/v1/utec/facturas/canceladas` | `fecha_desde`, `fecha_hasta` | Ultimo cobro de cada padron en el periodo |
-| 3 | GeoPagos | `/api/v1/utec/facturas/pendientes` | ninguno | Deuda vencida acumulada por padron |
-| 4 | GeoPat | `/api/v1/utec/geopat/contribuyentes` | ninguno | Padrones activos de GeoPat con datos administrativos |
-| 5 | GeoPat | `/api/v1/utec/geopat/facturas/canceladas` | `fecha_desde`, `fecha_hasta` | Ultimo cobro de cada padron de GeoPat en el periodo |
-| 6 | GeoPat | `/api/v1/utec/geopat/facturas/pendientes` | ninguno | Deuda vencida acumulada por padron de GeoPat |
+| 1 | GeoPagos | `/api/v1/utec/contribuyentes-geopagos` | paginado y filtros | Padrones activos con su contribuyente y datos de contacto |
+| 2 | GeoPagos | `/api/v1/utec/facturas/canceladas` | `fecha_desde`, `fecha_hasta`, paginado y filtros | Ultimo cobro de cada padron en el periodo |
+| 3 | GeoPagos | `/api/v1/utec/facturas/pendientes` | paginado y filtros | Deuda vencida acumulada por padron |
+| 4 | SUCIVE | `/api/v1/utec/sucive/contribuyentes` | paginado y filtros | Padrones activos de SUCIVE con datos administrativos |
+| 5 | SUCIVE | `/api/v1/utec/sucive/facturas/canceladas` | `fecha_desde`, `fecha_hasta`, paginado y filtros | Ultimo cobro de cada padron de SUCIVE en el periodo |
+| 6 | SUCIVE | `/api/v1/utec/sucive/facturas/pendientes` | paginado y filtros | Deuda vencida acumulada por padron de SUCIVE |
 
 "Canceladas" corresponde a las facturas **pagadas** (cobros). Es la consulta que alimenta el caso de uso de actualizacion de facturas pagadas.
 
@@ -96,7 +107,7 @@ Casi todos los campos descriptivos son `nullable`. Los campos que el contrato no
 | `401` | Falta autenticacion o las credenciales son incorrectas. Incluye el encabezado `WWW-Authenticate`. | `{ "message": "Credenciales invalidas o ausentes." }` |
 | `422` | Parametros faltantes, invalidos o retirados: fechas mal formadas o `fecha_hasta` igual o anterior a `fecha_desde`. | `{ "message": "La fecha final debe ser posterior a la fecha inicial.", "errors": { "fecha_hasta": ["..."] } }` |
 | `500` | No se pudo procesar la solicitud. | `{ "message": "No fue posible procesar la consulta solicitada." }` |
-| `503` | No se pudo consultar la base de datos. | `{ "message": "No fue posible consultar la base de datos GeoPagos." }` (GeoPat: `... GeoPat.`) |
+| `503` | No se pudo consultar la base de datos. | `{ "message": "No fue posible consultar la base de datos GeoPagos." }` (SUCIVE: `... SUCIVE.`) |
 | `404` / `405` | Ruta inexistente / metodo no permitido (nombre de llamado mal escrito). | No documentado |
 
 Notas:
@@ -108,9 +119,9 @@ Notas:
 
 | Endpoint | Orden |
 | :--- | :--- |
-| `contribuyentes` (GeoPagos y GeoPat) | `CM` ascendente |
-| `canceladas` (GeoPagos y GeoPat) | `FECHA_COBRO` descendente y luego `NUMERO_COBRO` descendente |
-| `pendientes` (GeoPagos y GeoPat) | `CM` descendente |
+| `contribuyentes` (GeoPagos y SUCIVE) | `CM` ascendente |
+| `canceladas` (GeoPagos y SUCIVE) | `FECHA_COBRO` descendente y luego `NUMERO_COBRO` descendente |
+| `pendientes` (GeoPagos y SUCIVE) | `CM` descendente |
 
 El tiempo de respuesta depende del volumen, la base de datos y la conectividad; no hay un tiempo garantizado. El manual sugiere probar `canceladas` con intervalos chicos e ir ampliandolos hasta detectar el punto en que se vuelve lento. Su ejemplo en PHP usa 10 s de conexion y 120 s de espera total.
 
@@ -221,7 +232,7 @@ Deuda vencida **agregada por padron**: tributos y anios involucrados, primer y u
 - La deuda se agrupa por `CM` y se ordena por `CM` descendente.
 - El importe suma cantidades de facturas y de sus lineas **con sus signos** (pueden existir ajustes negativos), mas la deuda vencida de convenios activos relacionados.
 - Refleja la deuda pendiente **ahora**; no reconstruye la deuda a una fecha historica. Ejecutar la misma llamada otro dia puede dar otro resultado por nuevos vencimientos o pagos.
-- La deuda de un convenio puede aparecer tanto en el padron del propio convenio como en los padrones vinculados, por lo que **no debe sumarse toda la respuesta como total general** (aviso explicito del Anexo GeoPat; por analogia aplica tambien aqui).
+- La deuda de un convenio puede aparecer tanto en el padron del propio convenio como en los padrones vinculados, por lo que **no debe sumarse toda la respuesta como total general** (aviso explicito del Anexo SUCIVE; por analogia aplica tambien aqui).
 
 | Campo | Tipo | Nulo | Descripcion |
 | :--- | :--- | :-: | :--- |
@@ -262,18 +273,18 @@ Ejemplo:
 }
 ```
 
-### 4. Contribuyentes GeoPat
+### 4. Contribuyentes SUCIVE
 
-`GET /api/v1/utec/geopat/contribuyentes` (`obtenerContribuyentesGeopat`)
+`GET /api/v1/utec/sucive/contribuyentes` (`obtenerContribuyentesSucive`)
 
-Padrones activos de GeoPat con su numero y tipo de padron y los datos administrativos del ultimo contribuyente vinculado si estan cargados. Nombre, telefono, correo y localidad pueden venir en `null`. No incluye contactos ni transacciones de GeoPagos: no tiene ninguna conexion con esa base, por lo que faltan `NOMBRE_GEOPAGOS`, `TELEFONO_GEOPAGOS`, `EMAIL_GEOPAGOS` y `FECHA_ULTIMO_GEOPAGO`.
+Padrones activos de SUCIVE con su numero y tipo de padron y los datos administrativos del ultimo contribuyente vinculado si estan cargados. Nombre, telefono, correo y localidad pueden venir en `null`. No incluye contactos ni transacciones de GeoPagos: no tiene ninguna conexion con esa base, por lo que faltan `NOMBRE_GEOPAGOS`, `TELEFONO_GEOPAGOS`, `EMAIL_GEOPAGOS` y `FECHA_ULTIMO_GEOPAGO`.
 
 **Parametros:** ninguno. **Orden:** `CM` ascendente. **Respuestas:** `200`, `401`, `500`, `503`.
 
 | Campo | Tipo | Nulo | Descripcion |
 | :--- | :--- | :-: | :--- |
 | `CM` | integer | no | Identificador interno del padron. |
-| `NUMERO_PADRON` | integer o string | si | Numero de padron en GeoPat. Puede venir vacio. |
+| `NUMERO_PADRON` | integer o string | si | Numero de padron en SUCIVE. Puede venir vacio. |
 | `TIPO_PADRON` | string | si | |
 | `LOCALIDAD` | string | si | |
 | `BLOCK` | string | si | |
@@ -295,11 +306,11 @@ Ejemplo:
 }
 ```
 
-### 5. Facturas canceladas (cobros) GeoPat
+### 5. Facturas canceladas (cobros) SUCIVE
 
-`GET /api/v1/utec/geopat/facturas/canceladas` (`obtenerFacturasCanceladasGeopat`)
+`GET /api/v1/utec/sucive/facturas/canceladas` (`obtenerFacturasCanceladasSucive`)
 
-Ultimo cobro de cada padron de GeoPat en el periodo. El importe incluye todas las lineas del cobro.
+Ultimo cobro de cada padron de SUCIVE en el periodo. El importe incluye todas las lineas del cobro.
 
 **Parametros (query, ambos obligatorios):** `fecha_desde` y `fecha_hasta`, con la misma semantica que el endpoint 2 (ejemplo del contrato: `2026-03-22` a `2026-03-29`).
 
@@ -309,7 +320,7 @@ Ultimo cobro de cada padron de GeoPat en el periodo. El importe incluye todas la
 
 - Para cada `CM` se elige el cobro mas reciente del intervalo; si hay varios el mismo dia, el de mayor numero. Orden: `FECHA_COBRO` descendente y luego `NUMERO_COBRO` descendente.
 - **La consulta excluye el `CM` 80** (identificador interno, no un `NUMERO_PADRON`). No es un filtro configurable desde la solicitud y el motivo no esta documentado.
-- Que un periodo tenga movimientos en los endpoints de GeoPagos no implica que los tenga en GeoPat.
+- Que un periodo tenga movimientos en los endpoints de GeoPagos no implica que los tenga en SUCIVE.
 
 | Campo | Tipo | Nulo | Descripcion |
 | :--- | :--- | :-: | :--- |
@@ -324,11 +335,11 @@ Ultimo cobro de cada padron de GeoPat en el periodo. El importe incluye todas la
 | `FECHA_COBRO` | date | no | **Solo fecha**: `AAAA-MM-DD` (sin hora). |
 | `IMPORTE_TOTAL` | importe | si | Suma de todas las lineas del cobro. |
 
-### 6. Facturas pendientes (deuda vencida) GeoPat
+### 6. Facturas pendientes (deuda vencida) SUCIVE
 
-`GET /api/v1/utec/geopat/facturas/pendientes` (`obtenerFacturasPendientesGeopat`)
+`GET /api/v1/utec/sucive/facturas/pendientes` (`obtenerFacturasPendientesSucive`)
 
-Igual que el endpoint 3, para GeoPat: deuda vencida por padron, tributos y anios, primer y ultimo vencimiento y convenio activo. Los datos del titular y la direccion vienen en `null` si no estan cargados.
+Igual que el endpoint 3, para SUCIVE: deuda vencida por padron, tributos y anios, primer y ultimo vencimiento y convenio activo. Los datos del titular y la direccion vienen en `null` si no estan cargados.
 
 **Parametros:** ninguno (usa la fecha actual de la base). **Respuestas:** `200`, `401`, `422`, `500`, `503`.
 
@@ -338,9 +349,20 @@ Los criterios son los del endpoint 3 (agrupado por `CM`, orden `CM` descendente,
 - `PERSONA` es nulo (en GeoPagos no lo es).
 - Los datos de contacto, `DIRECCION` y `NUMERO_PUERTA` pueden ser todos `null`.
 
-## Comparativa GeoPagos y GeoPat
+## Contrato para la ingesta (GM-14 y GM-15)
 
-| Aspecto | GeoPagos | GeoPat |
+Lo que el resto del sistema da por cumplido cuando la cartera, la ficha del contribuyente y las acciones disponibles (`GET /api/deudas/{id}/acciones-disponibles`) muestran datos de la API. Lo redactó el equipo el 20/10/2026, al adaptar la integración a la versión 2.0.0.
+
+- **Lectura:** con `ClienteInstitucional::paginas($endpoint, $filtros, 1000)`, nunca el volcado completo con `get()`. Cada página es un lote.
+- **Fuente por endpoint:** `contribuyentes-geopagos` y `facturas/*` corresponden a la fuente `GeoPagos`; `sucive/*` a la fuente `SUCIVE`. Cada ejecución registra una fila en `sincronizaciones` por endpoint, con su `fuente_id`, cantidad de registros y errores.
+- **Identidad:** el padrón se resuelve por `(fuente_id, CM)` (restricción `padrones_fuente_cm_unique`) y la deuda por `(padron_id, fuente_id)` (`deudas_padron_fuente_unique`). **Nunca se busca un `CM` de un origen en el otro.**
+- **Deuda:** las filas de `facturas/pendientes` y `sucive/facturas/pendientes` cargan `importe_vencido` (`IMPORTE_DEUDA`), `fecha_primera_vencida` (`DEUDA_DESDE`) y `dias_mora`, con `tributo_id` en `NULL` (DOM-06). `PADTIPO` va a `padrones.pad_tipo`. Los códigos de `TRIBUTOS_DEUDA` se conservan sin repartir el importe.
+- **Segmento:** `deudas.rango_mora_id` lo asigna la clasificación de mora (GM-23) sobre `rangos_mora`, que es la tabla de segmentos. Sin ese dato, las acciones disponibles responden «La deuda todavía no tiene un segmento de mora asignado.».
+- **Errores:** un lote o un endpoint que falla no vacía ni da de baja la cartera existente (INT-04, INT-05). El error se registra sanitizado, sin el cuerpo de la respuesta (INT-09).
+
+## Comparativa GeoPagos y SUCIVE
+
+| Aspecto | GeoPagos | SUCIVE |
 | :--- | :--- | :--- |
 | `NUMERO_PADRON` | string (nulo) | integer o string (nulo) |
 | `NUMERO_COBRO` | integer | string numerico o integer int64 |
@@ -361,7 +383,7 @@ Diferencias entre el spec OpenAPI y los manuales. Verificarlas con una llamada r
 | `NUMERO_PADRON` (GeoPagos) | `string` | Ejemplo numerico; "puede representarse como numero o texto" | Guardar como texto |
 | `meta.parameters` sin parametros | Ejemplo `[]` | `{}` | Tolerar ambas formas |
 | `422` en `pendientes` | Documentado como validacion de parametros | Solo si se envia el parametro retirado `fecha_corte` | No enviar parametros |
-| `500` en GeoPagos | No documentado | Listado en la tabla de errores | Manejarlo igual que en GeoPat |
+| `500` en GeoPagos | No documentado | Listado en la tabla de errores | Manejarlo igual que en SUCIVE |
 
 ## Verificado contra la API real (24/09/2026, sin credenciales)
 
@@ -464,22 +486,22 @@ Interpretaciones a validar; ninguna esta confirmada por el cliente. Se relaciona
 5. **El importe pendiente no se puede sumar sin mas.** La deuda de un convenio activo puede aparecer en el padron del convenio y en los padrones vinculados, asi que el total de la cartera calculado sumando `IMPORTE_DEUDA` puede duplicar deuda. Ademas hay importes negativos (ajustes) y `null`. Los indicadores de cartera deben definir como deduplicar o excluir la deuda de convenios.
 6. **No existe endpoint de convenios.** Solo se informa `CONVENIO` (`SI`/`NO`) por padron. Los casos de uso de consulta y quiebre de convenios requieren datos que hoy no estan expuestos (convenio, deudas que lo integran, estado previo de cada deuda).
 7. **No aparece el codigo unico de contribuyente.** El contribuyente se identifica solo por nombre (`PERSONA`, `NOMBRE_PERSONAS`) y `DOCUMENTO`, y `PERSONA` puede ser una empresa. Hay que confirmar si `DOCUMENTO` cumple ese rol o si se debe pedir el codigo.
-8. **`CM` y unicidad.** La API lo describe como el ID interno del registro del padron y "la clave que utiliza el sistema para relacionar sus registros" (distinto de `NUMERO_PADRON`), mientras que la minuta del 04/09 lo llama Codigo Municipal. Como `meta.total` cuenta filas y "no necesariamente padrones distintos", **no esta garantizado que `CM` sea unico por respuesta** en `contribuyentes`. Falta confirmar la unicidad y si `CM` de GeoPagos y de GeoPat comparten espacio de identificadores (relevante si un padron aparece en ambos origenes). `BLOCK` y `UNIDAD` indican propiedad horizontal.
-9. **Un solo contacto por origen.** Hay un telefono y un correo por padron y origen (Personas y GeoPagos), sin mecanismo de multiples contactos ni de contactos de terceros. Los contactos agregados desde la aplicacion deben modelarse localmente. GeoPat carece de contactos de GeoPagos y muchos de Personas.
+8. **`CM` y unicidad.** La API lo describe como el ID interno del registro del padron y "la clave que utiliza el sistema para relacionar sus registros" (distinto de `NUMERO_PADRON`), mientras que la minuta del 04/09 lo llama Codigo Municipal. Como `meta.total` cuenta filas y "no necesariamente padrones distintos", **no esta garantizado que `CM` sea unico por respuesta** en `contribuyentes`. Falta confirmar la unicidad dentro de cada origen. Entre origenes quedo respondido el 20/10/2026: el `CM` de GeoPagos y el de SUCIVE **no** comparten espacio de identificadores. `BLOCK` y `UNIDAD` indican propiedad horizontal.
+9. **Un solo contacto por origen.** Hay un telefono y un correo por padron y origen (Personas y GeoPagos), sin mecanismo de multiples contactos ni de contactos de terceros. Los contactos agregados desde la aplicacion deben modelarse localmente. SUCIVE carece de contactos de GeoPagos y muchos de Personas.
 10. **Sin paginacion ni filtros incrementales (confirmado por los manuales).** Los tres endpoints devuelven el resultado completo, sin filtros por `CM` ni cantidad de filas; solo `canceladas` acota por fechas. `contribuyentes` y `pendientes` devuelven toda la cartera en cada llamada, y los manuales no prometen un tiempo maximo. Hay que medir el volumen real y el tiempo de respuesta antes de definir la estrategia de sincronizacion (comparacion contra lo almacenado, timeouts, reintentos).
 11. **Tipos inconsistentes entre origenes.** `NUMERO_PADRON`, `NUMERO_COBRO`, `FECHA_COBRO` e importes varian de tipo o formato, y pueden aparecer cadenas vacias ademas de `null`. La capa de integracion debe normalizarlos (padron y cobro como texto, importe como decimal, `""` equivalente a dato ausente, fecha como fecha).
-12. **Exclusion silenciosa en GeoPat.** `canceladas` de GeoPat no devuelve el `CM` 80 y no hay forma de incluirlo. Debe registrarse como limitacion conocida de la fuente.
+12. **Exclusion silenciosa en SUCIVE.** `canceladas` de SUCIVE no devuelve el `CM` 80 y no hay forma de incluirlo. Debe registrarse como limitacion conocida de la fuente.
 13. **Datos personales.** Las respuestas incluyen nombre, documento, telefono, correo y direccion. Aplican los controles del [modelo de amenazas](../seguridad/modelo-amenazas.md): las credenciales viven solo en el backend, la copia local de respuestas para auditoria debe protegerse y los ejemplos de pruebas no deben usar datos reales.
-14. **Trazabilidad.** Las respuestas no incluyen fecha de corte ni version del dato. La fecha y hora de la consulta y el origen (GeoPagos o GeoPat) deben registrarlos el sistema en cada sincronizacion.
+14. **Trazabilidad.** Las respuestas no incluyen fecha de corte ni version del dato. La fecha y hora de la consulta y el origen (GeoPagos o SUCIVE) deben registrarlos el sistema en cada sincronizacion.
 
 ## Puntos a confirmar con la Intendencia
 
 - Volumen esperado y frecuencia de actualizacion de cada endpoint; limites de uso y ventana horaria recomendada para consultas pesadas.
 - Zona horaria de `FECHA_COBRO` y de las fechas de vencimiento; formato real de `FECHA_COBRO` en GeoPagos (ver discrepancias).
-- Por que la consulta de cobros de GeoPat excluye el `CM` 80 y si hay otras exclusiones.
+- Por que la consulta de cobros de SUCIVE excluye el `CM` 80 y si hay otras exclusiones.
 - Si `CM` es unico por fila en cada endpoint y si `contribuyentes` puede repetir padrones.
 - Como deduplicar la deuda de convenios para calcular totales de cartera.
 - Si habra endpoints para convenios, facturas individuales y catalogo de tributos.
 - Regla que determina el orden entre facturas (para la secuencia de deuda).
-- Si un padron puede estar en GeoPagos y GeoPat a la vez y como se deduplica.
+- ~~Si un padron puede estar en GeoPagos y SUCIVE a la vez y como se deduplica.~~ Respondido el 20/10/2026: el `CM` no se comparte entre origenes y no se cruza (ver [Version 2.0.0](#version-200-20102026)).
 - Politica de rotacion y entrega de las credenciales Basic.

@@ -19,6 +19,7 @@ use App\Models\Factura;
 use App\Models\Contacto;
 use App\Models\Convenio;
 use App\Models\Accion;
+use App\Models\ConfiguracionAccionMora;
 
 class DatabaseSeeder extends Seeder
 {
@@ -107,7 +108,6 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
             ['nombre' => 'Terceros', 'tipo' => 'externa'],
             ['nombre' => 'GeoPagos', 'tipo' => 'externa'],
-            ['nombre' => 'GeoPat', 'tipo' => 'externa'],
         ];
 
         foreach ($fuentes as $fuente) {
@@ -139,19 +139,7 @@ class DatabaseSeeder extends Seeder
             Canal::firstOrCreate($canal);
         }
 
-        // TipoAccion
-        $tipos = [
-            ['nombre' => 'Aviso de deuda', 'medio_asociado' => 'SMS'],
-            ['nombre' => 'Intimación', 'medio_asociado' => 'Carta'],
-            ['nombre' => 'Contacto telefonico', 'medio_asociado' => 'Llamada'],
-            ['nombre' => 'Correo de recordatorio', 'medio_asociado' => 'Email'],
-        ];
-
-        foreach ($tipos as $tipo) {
-            TipoAccion::firstOrCreate($tipo);
-        }
-
-        // RangosMora
+        // RangosMora: los tres segmentos que desarrolla la politica (MOR-01).
         $rangos = [
             ['tributo_id' => null, 'nombre' => 'Temprana', 'dia_desde' => 0, 'dia_hasta' => 90, 'nivel' => 1, 'activo' => true],
             ['tributo_id' => null, 'nombre' => 'Inicial', 'dia_desde' => 91, 'dia_hasta' => 365, 'nivel' => 2, 'activo' => true],
@@ -160,6 +148,44 @@ class DatabaseSeeder extends Seeder
 
         foreach ($rangos as $rango) {
             RangoMora::firstOrCreate($rango);
+        }
+
+        // Tipos de accion: las lineas de accion de la politica, con el segmento en
+        // el que aplican y el canal cuando la politica lo nombra. La politica usa
+        // las mismas lineas para todas las clases de deudor de un segmento.
+        // "Priorizacion de grandes deudores" no es una accion sobre una deuda
+        // sino un criterio de orden (MOR-06): no se siembra como tipo.
+        $lineas = [
+            'Temprana' => [
+                ['Recordatorio por WhatsApp', 'Recordatorio automático de la deuda.', 'WhatsApp'],
+                ['Promoción de medios de pago en línea', 'Información sobre los medios de pago en línea.', null],
+                ['Promoción del débito automático', 'Información para adherirse al débito automático.', null],
+            ],
+            'Inicial' => [
+                ['Intimación formal', 'Intimación de pago formal al contribuyente.', 'Carta'],
+                ['Convenio de refinanciación', 'Ofrecimiento de un convenio para regularizar la deuda.', null],
+                ['Contacto telefónico o personalizado', 'Contacto directo con el contribuyente.', 'Llamada'],
+                ['Campaña específica por tributo', 'Inclusión en una campaña dirigida al tributo adeudado.', null],
+                ['Alerta de consecuencias administrativas y judiciales', 'Aviso de las consecuencias del incumplimiento.', null],
+            ],
+            'Tardía' => [
+                ['Clearing de informes', 'Registro de la deuda en el Clearing de Informes.', null],
+                ['Derivación a ejecución judicial', 'Derivación del caso al área jurídica.', null],
+                ['Embargo o medida cautelar', 'Embargo o medida cautelar cuando corresponda.', null],
+                ['Depuración por prescripción', 'Revisión de la deuda para depurar cartera incobrable.', null],
+            ],
+        ];
+
+        foreach ($lineas as $segmento => $tipos) {
+            $rango = RangoMora::where('nombre', $segmento)->firstOrFail();
+            foreach ($tipos as [$nombre, $descripcion, $canal]) {
+                $tipo = TipoAccion::firstOrCreate(['nombre' => $nombre], ['descripcion' => $descripcion, 'estado' => 'activo']);
+                ConfiguracionAccionMora::firstOrCreate([
+                    'rango_mora_id' => $rango->id,
+                    'tipo_accion_id' => $tipo->id,
+                    'canal_id' => $canal ? Canal::where('nombre', $canal)->value('id') : null,
+                ]);
+            }
         }
 
         // Nombres de demostracion: personas y razones sociales verosimiles de la
@@ -211,18 +237,20 @@ class DatabaseSeeder extends Seeder
             $padrones = ['URBANO', 'RURAL', 'VEHICULO'];
             $padronTipo = $padrones[($i - 1) % count($padrones)];
 
-            $padron = Padron::create([
-                'cm' => sprintf('48-%06d', 11407 + $i * 613),
-                'contribuyente_id' => $contribuyente->id,
-                'pad_tipo' => $padronTipo,
-                'estado' => 'activo'
-            ]);
-
             $tributosIds = Tributo::pluck('id')->toArray();
             $fuenteIds = Fuente::pluck('id')->toArray();
 
             $tributoId = $tributosIds[($i - 1) % count($tributosIds)];
             $fuenteId = $fuenteIds[($i - 1) % count($fuenteIds)];
+
+            // El CM identifica al padron dentro de su fuente, no entre fuentes.
+            $padron = Padron::create([
+                'cm' => sprintf('48-%06d', 11407 + $i * 613),
+                'contribuyente_id' => $contribuyente->id,
+                'fuente_id' => $fuenteId,
+                'pad_tipo' => $padronTipo,
+                'estado' => 'activo'
+            ]);
 
             $diasMora = ($i * 37) % 900;
             $rangoMora = RangoMora::where('dia_desde', '<=', $diasMora)

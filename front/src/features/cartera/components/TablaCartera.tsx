@@ -1,27 +1,24 @@
-import { ArrowUpRight, DotsThree } from '@phosphor-icons/react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { SIN_DATO, formatearEntero, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera } from '../types/cartera'
 
-const COLUMNAS = [
-  'CM',
-  'Contribuyente',
-  'Tipo',
-  'Tributo',
-  'Fuente',
-  'Segmento de mora',
-  'Deuda vencida',
-  'Fac.',
-  'Últ. gestión',
-  'Contacto',
-  'Convenio',
-  '',
+/** Cada celda agrupa un dato principal con su contexto, para que la tabla entre en una notebook. */
+const COLUMNAS: { titulo: string; derecha?: boolean; oculto?: boolean }[] = [
+  { titulo: 'Padrón' },
+  { titulo: 'Contribuyente' },
+  { titulo: 'Tributo' },
+  { titulo: 'Segmento' },
+  { titulo: 'Deuda vencida', derecha: true },
+  { titulo: 'Última gestión' },
+  { titulo: 'Situación' },
+  { titulo: 'Acciones', oculto: true },
 ]
 
-/** Color del badge segun el nivel del rango de mora (1 temprana, 3 tardia). */
+/** Color del segmento según el nivel del rango de mora (1 temprana, 3 tardía). */
 const colorSegmento: Record<number, string> = {
   1: 'text-mora-temprana border-mora-temprana/40',
   2: 'text-mora-inicial border-mora-inicial/40',
@@ -32,26 +29,24 @@ type Props = {
   filas: FilaCartera[]
   cargando: boolean
   onVerDetalle: (id: number) => void
-  onVerContribuyente: (id: number) => void
-
 }
 
-export function TablaCartera({ filas, cargando, onVerDetalle, onVerContribuyente}: Props) {
+export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
   return (
-    <div className="max-h-[calc(100svh-19rem)] overflow-auto rounded-sm border border-border">
-      <table className="w-full min-w-[1100px] border-collapse text-sm">
+    <div className="max-h-[calc(100svh-17rem)] overflow-auto border-y border-border bg-card">
+      <table className="w-full min-w-[54rem] border-collapse text-sm">
         <thead>
-          <tr className="sticky top-0 z-10 border-b border-border-strong bg-card">
-            {COLUMNAS.map((columna, i) => (
+          <tr className="sticky top-0 z-10 border-b border-border bg-card">
+            {COLUMNAS.map(({ titulo, derecha, oculto }) => (
               <th
-                key={columna || i}
+                key={titulo}
                 scope="col"
                 className={cn(
-                  'px-3 py-2 text-left font-mono text-[10px] font-normal uppercase tracking-wider text-muted-foreground',
-                  ['Deuda vencida', 'Fac.'].includes(columna) && 'text-right',
+                  'whitespace-nowrap px-2.5 py-2.5 text-left text-xs font-medium text-muted-foreground',
+                  derecha && 'text-right',
                 )}
               >
-                {columna}
+                {oculto ? <span className="sr-only">{titulo}</span> : titulo}
               </th>
             ))}
           </tr>
@@ -59,10 +54,11 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onVerContribuyente
         <tbody>
           {cargando &&
             Array.from({ length: 8 }).map((_, i) => (
-              <tr key={i} className="border-b border-border/60">
-                {COLUMNAS.map((_c, j) => (
-                  <td key={j} className="px-3 py-2.5">
+              <tr key={i} className="border-b border-border last:border-b-0">
+                {COLUMNAS.map(({ titulo }) => (
+                  <td key={titulo} className="px-2.5 py-3">
                     <Skeleton className="h-3.5 w-full" />
+                    <Skeleton className="mt-2 h-3 w-2/3" />
                   </td>
                 ))}
               </tr>
@@ -70,141 +66,83 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onVerContribuyente
 
           {!cargando && filas.length === 0 && (
             <tr>
-              <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
-                No hay deudas que coincidan con los filtros aplicados.
+              <td colSpan={COLUMNAS.length} className="px-3 py-12 text-center">
+                <p className="font-medium">No hay deudas que coincidan con los filtros.</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Probá con otra búsqueda o quitá alguno de los filtros aplicados.
+                </p>
               </td>
             </tr>
           )}
 
           {!cargando &&
             filas.map((fila) => (
-              <tr key={fila.id} className="border-b border-border/60 transition-colors hover:bg-secondary/50">
-                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs">{fila.cm}</td>
-                
-                  <td className="px-3 py-2.5">
-                    <div className="truncate">
-                      {fila.contribuyente.nombre}
-                    </div>
-
-                    <div className="mt-1 flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {fila.contribuyente.codigo}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => onVerContribuyente(fila.contribuyente.id)}
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline"
-                      >
-                        Ver contribuyente
-                        <ArrowUpRight size={12} />
-                      </button>
-                    </div>
-                  </td>
-
-                <td className="px-3 py-2.5">
-                  <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                    {fila.pad_tipo ?? SIN_DATO}
-                  </span>
+              <tr key={fila.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
+                <td className="whitespace-nowrap px-2.5 py-2.5">
+                  <span className="block font-mono text-xs">{fila.cm}</span>
+                  <span className="block text-xs text-muted-foreground">{etiquetaTipoPadron(fila.pad_tipo)}</span>
                 </td>
-                <td className="px-3 py-2.5 text-xs">{fila.tributo?.nombre ?? SIN_DATO}</td>
-                <td className="px-3 py-2.5 text-xs text-muted-foreground">{fila.fuente?.nombre ?? SIN_DATO}</td>
-                <td className="whitespace-nowrap px-3 py-2.5">
+
+                <td className="px-2.5 py-2.5">
+                  <Link
+                    to={`/contribuyentes/${fila.contribuyente.id}`}
+                    className="block max-w-[12rem] truncate font-medium underline-offset-2 hover:text-marca-texto hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {fila.contribuyente.nombre}
+                  </Link>
+                  <span className="block font-mono text-xs text-muted-foreground">{fila.contribuyente.codigo}</span>
+                </td>
+
+                <td className="px-2.5 py-2.5">
+                  <span className="block whitespace-nowrap">{fila.tributo?.nombre ?? SIN_DATO}</span>
+                  <span className="block text-xs text-muted-foreground">{fila.fuente?.nombre ?? SIN_DATO}</span>
+                </td>
+
+                <td className="whitespace-nowrap px-2.5 py-2.5">
                   {fila.segmento ? (
                     <>
                       <span
                         className={cn(
-                          'rounded border px-1.5 py-0.5 text-[11px]',
-                          colorSegmento[fila.segmento.nivel] ?? 'text-muted-foreground border-border',
+                          'inline-block rounded-sm border px-1.5 text-xs leading-5',
+                          colorSegmento[fila.segmento.nivel] ?? 'border-border text-muted-foreground',
                         )}
                       >
                         {fila.segmento.nombre}
                       </span>
-                      <span className="ml-2 font-mono text-[10px] text-muted-foreground">
-                        {fila.dias_mora} d
+                      <span className="block text-xs text-muted-foreground tabular-nums">
+                        {formatearEntero(fila.dias_mora)} días
                       </span>
                     </>
                   ) : (
                     SIN_DATO
                   )}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-xs">
-                  {formatearImporte(fila.importe_vencido)}
+
+                <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
+                  <span className="block font-medium tabular-nums">{formatearImporte(fila.importe_vencido)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {fila.facturas === 1 ? '1 factura' : `${formatearEntero(fila.facturas)} facturas`}
+                  </span>
                 </td>
-                <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
-                  {fila.facturas}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-muted-foreground">
+
+                <td className="whitespace-nowrap px-2.5 py-2.5 text-xs tabular-nums text-muted-foreground">
                   {formatearFecha(fila.ultima_gestion)}
                 </td>
-                <td className="px-3 py-2.5 text-xs">
-                  {fila.tiene_contacto ? (
-                    <span className="text-accent">sí</span>
-                  ) : (
-                    <span className="text-muted-foreground">sin datos</span>
-                  )}
-                </td>
-                <td className="px-3 py-2.5 text-xs">
-                  {fila.tiene_convenio ? (
-                    <span className="text-accent">vigente</span>
-                  ) : (
-                    <span className="text-muted-foreground">{SIN_DATO}</span>
-                  )}
-                </td>
-                <td className="px-3 py-2.5 text-right">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span tabIndex={0} aria-label="Gestionar (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                        
-                        <div className="flex items-center justify-end gap-1">
-                          {/* Botón para consultar el detalle */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 whitespace-nowrap text-xs"
-                            onClick={() => onVerDetalle(fila.id)}
-                          >
-                            Ver detalle
-                          </Button>
 
-                          {/* Botón de gestión: pendiente de implementación */}
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span
-                                tabIndex={0}
-                                aria-label="Gestionar (no disponible)"
-                                className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-                              >
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-7 whitespace-nowrap text-xs"
-                                  disabled
-                                >
-                                  Gestionar
-                                </Button>
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Gestionar: pendiente de implementación
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
+                <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
+                  <span className={cn('block', !fila.tiene_contacto && 'text-muted-foreground')}>
+                    {fila.tiene_contacto ? 'Con contacto' : 'Sin contacto'}
+                  </span>
+                  <span className={cn('block', !fila.tiene_convenio && 'text-muted-foreground')}>
+                    {fila.tiene_convenio ? 'Convenio vigente' : 'Sin convenio'}
+                  </span>
+                </td>
 
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>Gestionar: pendiente de implementación</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span tabIndex={0} aria-label="Más acciones (no disponible)" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                        <Button variant="ghost" size="icon" className="size-7" disabled aria-label="Más acciones">
-                          <DotsThree className="size-4" aria-hidden />
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>Más acciones: pendiente de implementación</TooltipContent>
-                  </Tooltip>
+                <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
+                  {/* Gestionar se agrega acá cuando exista el registro de gestiones. */}
+                  <Button variant="ghost" size="sm" className="h-7 rounded-sm text-xs" onClick={() => onVerDetalle(fila.id)}>
+                    Ver detalle
+                  </Button>
                 </td>
               </tr>
             ))}

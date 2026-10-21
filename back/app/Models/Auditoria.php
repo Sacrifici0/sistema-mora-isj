@@ -9,6 +9,9 @@ class Auditoria extends Model
 {
     protected $table = 'auditorias';
 
+    // Append-only (GM-36): la tabla no tiene updated_at y un trigger rechaza UPDATE y DELETE.
+    public const UPDATED_AT = null;
+
     protected $guarded = [];
 
     protected $casts = [

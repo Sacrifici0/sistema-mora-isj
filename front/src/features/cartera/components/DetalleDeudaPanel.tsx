@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { Skeleton } from '@/components/ui/skeleton'
+import { SIN_DATO, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { cn } from '@/shared/lib/utils'
+import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 
@@ -11,180 +14,239 @@ type Props = {
 }
 
 export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
-  const [detalle, setDetalle] = useState<DetalleDeuda | null>(null)
-  const [cargando, setCargando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [resultado, setResultado] = useState<{ id: number; detalle?: DetalleDeuda; error?: string } | null>(null)
+  const cargando = deudaId !== null && resultado?.id !== deudaId
+  const botonCerrarRef = useRef<HTMLButtonElement>(null)
+  const focoOriginalRef = useRef<HTMLElement | null>(null)
+  // El padre pasa una función nueva en cada render: con la ref, el foco solo se mueve al abrir o cambiar de deuda.
+  const cerrarRef = useRef(onCerrar)
+
+  useEffect(() => {
+    cerrarRef.current = onCerrar
+  })
 
   useEffect(() => {
     if (deudaId === null) return
 
     let vigente = true
 
-    obtenerDetalleDeuda(deudaId)
-      .then((datos) => {
-        if (vigente) {
-          setDetalle(datos)
-          setCargando(false)
-        }
-      })
-      .catch((e: unknown) => {
-        if (vigente) {
-          setError(e instanceof Error ? e.message : 'Error al cargar el detalle')
-          setCargando(false)
-        }
-      })
+    obtenerDetalleDeuda(deudaId).then(
+      (datos) => {
+        if (vigente) setResultado({ id: deudaId, detalle: datos })
+      },
+      (e) => {
+        if (vigente)
+          setResultado({
+            id: deudaId,
+            error: e instanceof Error ? e.message : 'No se pudo cargar el detalle de la deuda.'
+          })
+      }
+    )
 
     return () => {
       vigente = false
     }
   }, [deudaId])
 
-  if (deudaId === null) return null
+  useEffect(() => {
+    if (deudaId === null) return
 
-  const contribuyente = detalle?.padron.contribuyente
+    focoOriginalRef.current = document.activeElement as HTMLElement | null
+    botonCerrarRef.current?.focus()
+
+    const manejadorTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cerrarRef.current()
+    }
+
+    document.addEventListener('keydown', manejadorTecla)
+
+    return () => {
+      document.removeEventListener('keydown', manejadorTecla)
+      focoOriginalRef.current?.focus()
+    }
+  }, [deudaId])
+
+  const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
+  const error = resultado?.id === deudaId ? resultado.error : undefined
+
+  if (deudaId === null) return null
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/40"
-        onClick={onCerrar}
-        aria-label="Cerrar detalle"
-      />
-
+      <div aria-hidden className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]" onClick={onCerrar} />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Detalle de deuda"
-        className="relative h-full w-full max-w-xl overflow-y-auto border-l border-border bg-background p-6 shadow-xl"
+        aria-labelledby="titulo-detalle-deuda"
+        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
       >
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Detalle de deuda</h2>
-          <Button variant="ghost" size="icon" onClick={onCerrar} aria-label="Cerrar">
-            <X className="size-5" />
-          </Button>
-        </div>
-
-        {cargando && <p className="text-sm text-muted-foreground">Cargando detalle...</p>}
-
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-        {!cargando && !error && detalle && (
-          <div className="space-y-6">
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">Contribuyente</h3>
-              <Dato etiqueta="Nombre" valor={contribuyente?.nombre} />
-              <Dato etiqueta="Código" valor={contribuyente?.codigo_contribuyente} />
-              <Dato etiqueta="Documento" valor={contribuyente?.documento} />
-              <Dato etiqueta="Tipo de persona" valor={contribuyente?.tipo_persona} />
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">Padrón</h3>
-              <Dato etiqueta="CM" valor={detalle.padron.cm} />
-              <Dato etiqueta="Tipo" valor={detalle.padron.pad_tipo} />
-              <Dato etiqueta="Estado" valor={detalle.padron.estado} />
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">Deuda</h3>
-              <Dato etiqueta="Estado" valor={detalle.estado} />
-              <Dato etiqueta="Tributo" valor={detalle.tributo?.nombre} />
-              <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
-              <Dato etiqueta="Segmento" valor={detalle.rango_mora?.nombre} />
-              <Dato etiqueta="Días de mora" valor={String(detalle.dias_mora)} />
-              <Dato
-                etiqueta="Primer vencimiento"
-                valor={formatearFecha(detalle.fecha_primera_vencida)}
-              />
-              <Dato
-                etiqueta="Importe total"
-                valor={formatearImporte(Number(detalle.importe_total))}
-              />
-              <Dato
-                etiqueta="Importe vencido"
-                valor={formatearImporte(Number(detalle.importe_vencido))}
-              />
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">
-                Facturas ({detalle.facturas.length})
-              </h3>
-              {detalle.facturas.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin facturas registradas.</p>
-              ) : (
-                detalle.facturas.map((factura) => (
-                  <div key={factura.id} className="rounded border p-3 text-sm">
-                    <p className="font-medium">{factura.numero_factura}</p>
-                    <Dato etiqueta="Vencimiento" valor={formatearFecha(factura.fecha_vencimiento)} />
-                    <Dato etiqueta="Saldo" valor={formatearImporte(Number(factura.saldo))} />
-                    <Dato etiqueta="Estado" valor={factura.estado} />
-                  </div>
-                ))
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">
-                Contactos ({contribuyente?.contactos.length ?? 0})
-              </h3>
-              {contribuyente?.contactos.length ? (
-                contribuyente.contactos.map((contacto) => (
-                  <div key={contacto.id} className="rounded border p-3 text-sm">
-                    <Dato etiqueta="Tipo" valor={contacto.tipo} />
-                    <Dato etiqueta="Valor" valor={contacto.valor} />
-                    <Dato etiqueta="Estado" valor={contacto.estado} />
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">Sin contactos registrados.</p>
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">
-                Gestiones ({detalle.acciones.length})
-              </h3>
-              {detalle.acciones.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin gestiones registradas.</p>
-              ) : (
-                detalle.acciones.map((accion) => (
-                  <div key={accion.id} className="rounded border p-3 text-sm">
-                    <Dato etiqueta="Tipo" valor={accion.tipo_accion?.nombre} />
-                    <Dato etiqueta="Fecha" valor={formatearFecha(accion.fecha_hora ?? null)} />
-                    <Dato etiqueta="Estado" valor={accion.estado} />
-                  </div>
-                ))
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="border-b pb-2 font-semibold">
-                Convenios ({contribuyente?.convenios.length ?? 0})
-              </h3>
-              {contribuyente?.convenios.length ? (
-                contribuyente.convenios.map((convenio) => (
-                  <div key={convenio.id} className="rounded border p-3 text-sm">
-                    <Dato etiqueta="Estado" valor={convenio.estado} />
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground">Sin convenios registrados.</p>
-              )}
-            </section>
+        <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
+          <div>
+            <h2 id="titulo-detalle-deuda" className="text-base font-semibold">
+              Detalle de deuda
+            </h2>
+            {detalle && (
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {detalle.padron.contribuyente.nombre} · Padrón <span className="font-mono">{detalle.padron.cm}</span>
+              </p>
+            )}
           </div>
-        )}
+          <Button ref={botonCerrarRef} variant="ghost" size="icon" onClick={onCerrar} aria-label="Cerrar detalle">
+            <X className="size-4" aria-hidden />
+          </Button>
+        </header>
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          {cargando ? (
+            <div role="status" aria-label="Cargando detalle" className="space-y-6">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="space-y-2.5">
+                  <Skeleton className="h-4 w-32" />
+                  {Array.from({ length: 4 }).map((_, j) => (
+                    <Skeleton key={j} className="h-3.5 w-full" />
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
+              {error}
+            </p>
+          ) : detalle ? (
+            <div className="space-y-7">
+              <Seccion titulo="Deuda">
+                <Datos>
+                  <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.estado)} />
+                  <Dato etiqueta="Tributo" valor={detalle.tributo?.nombre} />
+                  <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
+                  <Dato etiqueta="Segmento" valor={detalle.rango_mora?.nombre} />
+                  <Dato etiqueta="Días de mora" valor={`${detalle.dias_mora} días`} />
+                  <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
+                  <Dato etiqueta="Importe total" valor={formatearImporte(Number(detalle.importe_total))} numerico />
+                  <Dato etiqueta="Importe vencido" valor={formatearImporte(Number(detalle.importe_vencido))} numerico />
+                </Datos>
+              </Seccion>
+
+              <Seccion titulo="Contribuyente">
+                <Datos>
+                  <Dato etiqueta="Nombre" valor={detalle.padron.contribuyente.nombre} />
+                  <Dato etiqueta="Código" valor={detalle.padron.contribuyente.codigo_contribuyente} mono />
+                  <Dato etiqueta="Documento" valor={detalle.padron.contribuyente.documento} mono />
+                  <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(detalle.padron.contribuyente.tipo_persona)} />
+                  <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.padron.contribuyente.estado)} />
+                </Datos>
+              </Seccion>
+
+              <Seccion titulo="Padrón">
+                <Datos>
+                  <Dato etiqueta="CM" valor={detalle.padron.cm} mono />
+                  <Dato etiqueta="Tipo" valor={etiquetaTipoPadron(detalle.padron.pad_tipo)} />
+                  <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.padron.estado)} />
+                </Datos>
+              </Seccion>
+
+              <Seccion titulo={`Facturas (${detalle.facturas.length})`}>
+                <Lista
+                  items={detalle.facturas}
+                  vacio="Sin facturas registradas."
+                  render={(item) => (
+                    <>
+                      <div>
+                        <div className="font-mono">{item.numero_factura}</div>
+                        <div className="text-xs text-muted-foreground">
+                          Vence {formatearFecha(item.fecha_vencimiento)} · {etiquetaEstado(item.estado)}
+                        </div>
+                      </div>
+                      <div className="text-right tabular-nums">{formatearImporte(Number(item.saldo))}</div>
+                    </>
+                  )}
+                />
+              </Seccion>
+
+              <Seccion titulo={`Contactos (${detalle.padron.contribuyente.contactos.length})`}>
+                <Lista
+                  items={detalle.padron.contribuyente.contactos}
+                  vacio="Sin contactos registrados."
+                  render={(item) => (
+                    <>
+                      <div>
+                        <div>{item.valor}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {etiquetaEstado(item.tipo)}{item.principal ? ' · Principal' : ''}
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{etiquetaEstado(item.estado)}</div>
+                    </>
+                  )}
+                />
+              </Seccion>
+
+              <Seccion titulo={`Gestiones (${detalle.acciones.length})`}>
+                <Lista
+                  items={detalle.acciones}
+                  vacio="Sin gestiones registradas."
+                  render={(item) => (
+                    <>
+                      <div>
+                        <div>{item.tipo_accion?.nombre ?? SIN_DATO}</div>
+                        <div className="text-xs text-muted-foreground">{formatearFecha(item.fecha_hora ?? null)}</div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{etiquetaEstado(item.estado)}</div>
+                    </>
+                  )}
+                />
+              </Seccion>
+
+              <Seccion titulo={`Convenios (${detalle.padron.contribuyente.convenios.length})`}>
+                <Lista
+                  items={detalle.padron.contribuyente.convenios}
+                  vacio="Sin convenios registrados."
+                  render={(item) => (
+                    <>
+                      <div>Convenio {item.id}</div>
+                      <div className="text-xs text-muted-foreground">{etiquetaEstado(item.estado)}</div>
+                    </>
+                  )}
+                />
+              </Seccion>
+            </div>
+          ) : null}
+        </div>
       </aside>
     </div>
   )
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor?: string | null }) {
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 text-sm">
-      <span className="text-muted-foreground">{etiqueta}</span>
-      <span className="text-right">{valor || '—'}</span>
-    </div>
+    <section>
+      <h3 className="mb-3 text-sm font-semibold">{titulo}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Datos({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">{children}</dl>
+}
+
+function Dato({ etiqueta, valor, mono, numerico }: { etiqueta: string; valor?: string | null; mono?: boolean; numerico?: boolean }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-xs leading-5', numerico && 'tabular-nums')}>{valor || SIN_DATO}</dd>
+    </>
+  )
+}
+
+function Lista<T extends { id: number }>({ items, vacio, render }: { items: T[]; vacio: string; render: (item: T) => ReactNode }) {
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{vacio}</p>
+  return (
+    <ul className="divide-y divide-border border-y border-border">
+      {items.map((item) => (
+        <li key={item.id} className="flex items-start justify-between gap-4 py-2.5 text-sm">
+          {render(item)}
+        </li>
+      ))}
+    </ul>
   )
 }

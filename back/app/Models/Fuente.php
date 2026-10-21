@@ -14,6 +14,11 @@ class Fuente extends Model
 
     protected $guarded = [];
 
+    public function padrones(): HasMany
+    {
+        return $this->hasMany(Padron::class);
+    }
+
     public function deudas(): HasMany
     {
         return $this->hasMany(Deuda::class);

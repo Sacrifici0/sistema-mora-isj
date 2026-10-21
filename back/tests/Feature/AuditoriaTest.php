@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Auditoria\Auditor;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AuditoriaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function registro(array $datos = []): int
+    {
+        return DB::table('auditorias')->insertGetId(
+            array_merge([
+                'fecha_hora' => '2026-10-10 10:00:00',
+                'tipo_operacion' => Auditor::CREAR,
+                'entidad' => 'tipo_accion',
+                'entidad_id' => 1,
+                'resultado' => Auditor::EXITOSA,
+                'fuente' => 'WEB',
+                'valores_despues' => json_encode(['nombre' => 'Carta']),
+            ], $datos)
+        );
+    }
+
+    public function test_la_auditoria_exige_autenticacion(): void
+    {
+        $this->getJson('/api/auditoria')->assertUnauthorized();
+        $this->getJson('/api/auditoria/filtros')->assertUnauthorized();
+        $this->getJson('/api/auditoria/1')->assertUnauthorized();
+    }
+
+    public function test_la_auditoria_exige_ver_auditoria(): void
+    {
+        $usuario = $this->usuarioCon('ver_cartera');
+        $id = $this->registro();
+        $this->actingAs($usuario);
+        $this->getJson('/api/auditoria')->assertForbidden();
+        $this->getJson('/api/auditoria/filtros')->assertForbidden();
+        $this->getJson("/api/auditoria/{$id}")->assertForbidden();
+    }
+
+    public function test_lista_de_la_mas_reciente_sin_exponer_los_valores(): void
+    {
+        $usuario = $this->usuarioCon('ver_auditoria');
+        $this->registro(['fecha_hora' => '2026-10-01 10:00:00']);
+        $reciente = $this->registro(['fecha_hora' => '2026-10-09 10:00:00', 'user_id' => $usuario->id]);
+        $this->actingAs($usuario);
+        $response = $this->getJson('/api/auditoria');
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $reciente)
+            ->assertJsonPath('data.0.usuario.nombre', 'Usuario de prueba')
+            ->assertJsonMissingPath('data.0.valores_despues');
+    }
+
+    public function test_filtra_por_operacion_resultado_y_entidad(): void
+    {
+        $this->registro();
+        $this->registro([
+            'tipo_operacion' => Auditor::INICIAR_SESION,
+            'entidad' => 'sesion',
+            'resultado' => Auditor::FALLIDA,
+        ]);
+        $this->registro([
+            'tipo_operacion' => Auditor::INICIAR_SESION,
+            'entidad' => 'sesion',
+        ]);
+
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $response = $this->getJson('/api/auditoria?tipo_operacion=INICIAR_SESION&resultado=FALLIDA');
+        $response->assertOk()->assertJsonCount(1, 'data');
+
+        $response = $this->getJson('/api/auditoria?entidad=tipo_accion');
+        $response->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_filtra_por_usuario_y_fechas(): void
+    {
+        $usuario = $this->usuarioCon('ver_auditoria');
+        $id = $this->registro(['user_id' => $usuario->id, 'fecha_hora' => '2026-10-03 23:00:00']);
+        $this->registro(['user_id' => $usuario->id, 'fecha_hora' => '2026-10-05 00:00:00']);
+        $this->registro(['fecha_hora' => '2026-10-03 12:00:00']);
+
+        $this->actingAs($usuario);
+        $response = $this->getJson("/api/auditoria?user_id={$usuario->id}&desde=2026-10-01&hasta=2026-10-03");
+        $response->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
+    }
+
+    public function test_el_detalle_incluye_los_valores(): void
+    {
+        $id = $this->registro(['valores_antes' => json_encode(['nombre' => 'Nota'])]);
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $response = $this->getJson("/api/auditoria/{$id}");
+        $response->assertOk()
+            ->assertJsonPath('data.valores_antes.nombre', 'Nota')
+            ->assertJsonPath('data.valores_despues.nombre', 'Carta')
+            ->assertJsonMissingPath('data.ip');
+    }
+
+    public function test_un_registro_inexistente_devuelve_404(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $this->getJson('/api/auditoria/999999')->assertNotFound();
+    }
+
+    public function test_no_hay_rutas_para_modificar_la_auditoria(): void
+    {
+        $id = $this->registro();
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $this->putJson("/api/auditoria/{$id}", [])->assertMethodNotAllowed();
+        $this->deleteJson("/api/auditoria/{$id}")->assertMethodNotAllowed();
+    }
+
+    public function test_devuelve_las_opciones_de_los_filtros(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $response = $this->getJson('/api/auditoria/filtros');
+        $response->assertOk()
+            ->assertJsonStructure(['usuarios', 'entidades', 'tipos_operacion', 'resultados'])
+            ->assertJsonPath('resultados', [Auditor::EXITOSA, Auditor::FALLIDA]);
+    }
+}

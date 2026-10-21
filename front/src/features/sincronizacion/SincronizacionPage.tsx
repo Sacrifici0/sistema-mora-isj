@@ -7,6 +7,7 @@ import { api } from '@/shared/api/http'
 import { useAuth } from '@/shared/auth/useAuth'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { etiquetaEstadoSincronizacion } from '@/shared/lib/etiquetas'
 
 type Sincronizacion = {
   id: number
@@ -27,9 +28,9 @@ type Estado = {
 
 const COLUMNAS = ['Inicio', 'Fin', 'Origen', 'Endpoint', 'Estado', 'Registros', 'Errores', 'Detalle']
 
-/** El diseño no tiene token de exito: se usa el verde de mora temprana. */
+/** Una sincronización correcta no necesita llamar la atención; un error sí. */
 const colorEstado: Record<string, string> = {
-  ok: 'border-mora-temprana/40 text-mora-temprana',
+  ok: 'border-border-strong text-foreground',
   error: 'border-destructive/40 text-destructive',
 }
 
@@ -91,7 +92,7 @@ export function SincronizacionPage() {
   return (
     <div className="space-y-4">
       {error && (
-        <p role="alert" className="rounded-sm border border-destructive/40 bg-card px-3 py-2 text-xs text-destructive">
+        <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           {error}
         </p>
       )}
@@ -118,69 +119,71 @@ export function SincronizacionPage() {
         )}
       </div>
 
-      <div className="max-h-[calc(100svh-19rem)] overflow-auto rounded-sm border border-border">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="sticky top-0 z-10 border-b border-border-strong bg-card">
-              {COLUMNAS.map((columna) => (
-                <th
-                  key={columna}
-                  scope="col"
-                  className={cn(
-                    'px-3 py-2 text-left font-mono text-[10px] font-normal uppercase tracking-wider text-muted-foreground',
-                    ['Registros', 'Errores'].includes(columna) && 'text-right',
-                  )}
-                >
-                  {columna}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {cargando &&
-              Array.from({ length: 4 }).map((_, i) => (
-                <tr key={i} className="border-b border-border/60">
-                  {COLUMNAS.map((columna) => (
-                    <td key={columna} className="px-3 py-2.5">
-                      <Skeleton className="h-3.5 w-full" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-
-            {!cargando && !error && !estado?.historial.length && (
-              <tr>
-                <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
-                  Todavía no se registraron sincronizaciones.
-                </td>
+      {!error && (
+        <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="sticky top-0 z-10 border-b border-border bg-card">
+                {COLUMNAS.map((columna) => (
+                  <th
+                    key={columna}
+                    scope="col"
+                    className={cn(
+                      'px-3 py-2.5 text-left text-xs font-medium text-muted-foreground',
+                      ['Registros', 'Errores'].includes(columna) && 'text-right',
+                    )}
+                  >
+                    {columna}
+                  </th>
+                ))}
               </tr>
-            )}
+            </thead>
+            <tbody>
+              {cargando &&
+                Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i} className="border-b border-border last:border-b-0">
+                    {COLUMNAS.map((columna) => (
+                      <td key={columna} className="px-3 py-2.5">
+                        <Skeleton className="h-3.5 w-full" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
 
-            {!cargando &&
-              estado?.historial.map((fila) => (
-                <tr key={fila.id} className="border-b border-border/60">
-                  <td className="px-3 py-2.5">{formatearFecha(fila.fecha_inicio)}</td>
-                  <td className="px-3 py-2.5">{formatearFecha(fila.fecha_fin)}</td>
-                  <td className="px-3 py-2.5">{fila.origen ?? SIN_DATO}</td>
-                  <td className="px-3 py-2.5 font-mono text-xs">{fila.endpoint ?? SIN_DATO}</td>
-                  <td className="px-3 py-2.5">
-                    <span
-                      className={cn(
-                        'rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase',
-                        colorEstado[fila.estado] ?? 'border-border text-muted-foreground',
-                      )}
-                    >
-                      {fila.estado}
-                    </span>
+              {!cargando && !error && !estado?.historial.length && (
+                <tr>
+                  <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
+                    Todavía no se registraron sincronizaciones.
                   </td>
-                  <td className="px-3 py-2.5 text-right">{formatearEntero(fila.cantidad_registros)}</td>
-                  <td className="px-3 py-2.5 text-right">{formatearEntero(fila.cantidad_errores)}</td>
-                  <td className="px-3 py-2.5 text-muted-foreground">{fila.detalle_error ?? SIN_DATO}</td>
                 </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+              )}
+
+              {!cargando &&
+                estado?.historial.map((fila) => (
+                  <tr key={fila.id} className="border-b border-border last:border-b-0">
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{formatearFecha(fila.fecha_inicio)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{formatearFecha(fila.fecha_fin)}</td>
+                    <td className="px-3 py-2.5">{fila.origen ?? SIN_DATO}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs">{fila.endpoint ?? SIN_DATO}</td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={cn(
+                          'inline-block whitespace-nowrap rounded-sm border px-1.5 text-xs leading-5',
+                          colorEstado[fila.estado] ?? 'border-border text-muted-foreground',
+                        )}
+                      >
+                        {etiquetaEstadoSincronizacion(fila.estado)}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{formatearEntero(fila.cantidad_registros)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{formatearEntero(fila.cantidad_errores)}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{fila.detalle_error ?? SIN_DATO}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
@@ -188,10 +191,8 @@ export function SincronizacionPage() {
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-        {etiqueta}
-      </span>
-      <span className="text-sm">{valor}</span>
+      <span className="text-xs text-muted-foreground">{etiqueta}</span>
+      <span className="text-sm font-medium tabular-nums">{valor}</span>
     </span>
   )
 }

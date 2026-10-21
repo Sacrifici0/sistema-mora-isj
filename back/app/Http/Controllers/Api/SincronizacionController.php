@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Integrations\Institucional\ClienteInstitucional;
 use App\Models\Fuente;
 use App\Models\Sincronizacion;
+use App\Services\Auditoria\Auditor;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -15,7 +17,10 @@ use RuntimeException;
 
 class SincronizacionController extends Controller
 {
-    public function __construct(private readonly ClienteInstitucional $cliente) {}
+    public function __construct(
+        private readonly ClienteInstitucional $cliente,
+        private readonly Auditor $auditor,
+    ) {}
 
     public function estado(): JsonResponse
     {
@@ -57,6 +62,19 @@ class SincronizacionController extends Controller
                 'message' => 'La API institucional respondió con error.',
                 'sincronizacion' => $this->fila($fila),
             ], 502);
+        } catch (ConnectionException) {
+            // Timeout o DNS: no extiende RequestException ni RuntimeException.
+            $fila = $this->registrar([
+                'estado' => 'error',
+                'endpoint' => 'facturas/canceladas',
+                'cantidad_errores' => 1,
+                'detalle_error' => 'Sin conexión con la API institucional',
+            ], $inicio);
+
+            return response()->json([
+                'message' => 'No se pudo conectar con la API institucional.',
+                'sincronizacion' => $this->fila($fila),
+            ], 504);
         } catch (RuntimeException $e) {
             $fila = $this->registrar([
                 'estado' => 'error',
@@ -94,10 +112,22 @@ class SincronizacionController extends Controller
     {
         $fuenteId = Fuente::where('nombre', 'GeoPagos')->value('id');
 
-        return Sincronizacion::create(array_merge($atributos, [
+        $sincronizacion = Sincronizacion::create(array_merge($atributos, [
             'fuente_id' => $fuenteId,
             'fecha_inicio' => $inicio,
             'fecha_fin' => now(),
         ]));
+
+        $this->auditor->registrar(
+            Auditor::SINCRONIZAR,
+            'sincronizacion',
+            $sincronizacion->id,
+            null,
+            ['endpoint' => $sincronizacion->endpoint, 'estado' => $sincronizacion->estado, 'detalle_error' => $sincronizacion->detalle_error],
+            $sincronizacion->estado === 'ok' ? Auditor::EXITOSA : Auditor::FALLIDA,
+            'probar',
+        );
+
+        return $sincronizacion;
     }
 }

@@ -7,6 +7,14 @@ const moneda = new Intl.NumberFormat('es-UY', {
 const entero = new Intl.NumberFormat('es-UY')
 
 const fechaCorta = new Intl.DateTimeFormat('es-UY', { day: '2-digit', month: '2-digit', year: '2-digit' })
+const fechaHora = new Intl.DateTimeFormat('es-UY', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 
 export const formatearImporte = (valor: number) => moneda.format(valor)
 export const formatearEntero = (valor: number) => entero.format(valor)
@@ -15,3 +23,7 @@ export const SIN_DATO = 'n/d'
 
 export const formatearFecha = (valor: string | null) =>
   valor ? fechaCorta.format(new Date(valor)) : SIN_DATO
+
+/** Instante de la API (ISO en UTC) en hora local: "21/10/2026, 14:05". */
+export const formatearFechaHora = (valor: string | null) =>
+  valor ? fechaHora.format(new Date(valor)) : SIN_DATO
