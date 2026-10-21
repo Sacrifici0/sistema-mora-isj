@@ -118,8 +118,9 @@ Controles implementados y revisados por seguridad el 21/10/2026:
 - `auditorias` es append-only: triggers rechazan `UPDATE`, `DELETE` y `TRUNCATE`
   sobre la tabla y cada partición, y la API solo expone lectura con el permiso
   `ver_auditoria`. Esto protege contra roles funcionales y contra el ORM.
-- Se registra actor, fecha, operación, registro afectado, resultado, origen, IP y
-  valores antes/después sin claves sensibles (contraseñas, tokens, secretos). En
+- Se registra actor, fecha, operación, registro afectado, resultado, origen y
+  valores antes/después (con nombres, no ids) sin claves sensibles. La IP no se
+  guarda: con la infraestructura local es siempre la misma. En
   un ingreso fallido el actor queda vacío, la cuenta intentada va como registro
   afectado y no se guarda el email ni la contraseña. `/api/login` limita a 10
   intentos por minuto para que no se pueda llenar la auditoría sin sesión.
