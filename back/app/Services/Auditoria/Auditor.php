@@ -7,7 +7,6 @@ namespace App\Services\Auditoria;
 use App\Models\Auditoria;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Str;
 
 /**
@@ -55,7 +54,6 @@ class Auditor
         }
 
         $fuente = App::runningInConsole() && ! App::runningUnitTests() ? 'SISTEMA' : 'WEB';
-        $ip = $fuente === 'WEB' ? Request::ip() : null;
 
         $valoresAntes = $this->limpiar($antes);
         $valoresDespues = $this->limpiar($despues);
@@ -71,7 +69,6 @@ class Auditor
             'valores_antes' => $valoresAntes,
             'valores_despues' => $valoresDespues,
             'fuente' => $fuente,
-            'ip' => $ip,
         ]);
     }
 

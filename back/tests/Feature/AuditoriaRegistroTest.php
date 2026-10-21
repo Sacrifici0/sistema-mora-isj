@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Auditoria;
+use App\Models\Canal;
 use App\Models\Fuente;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
@@ -67,11 +68,12 @@ class AuditoriaRegistroTest extends TestCase
     public function test_cambiar_los_segmentos_queda_auditado(): void
     {
         $tipo = TipoAccion::factory()->create();
-        $rango = RangoMora::factory()->create();
+        $rango = RangoMora::factory()->create(['nombre' => 'Temprana']);
+        $canal = Canal::factory()->create(['nombre' => 'SMS']);
 
         $this->actingAs($this->usuarioCon('administrar_tipos_accion'));
         $this->putJson("/api/tipos-accion/{$tipo->id}/segmentos", [
-            'configuraciones' => [['rango_mora_id' => $rango->id]],
+            'configuraciones' => [['rango_mora_id' => $rango->id, 'canal_id' => $canal->id], ['rango_mora_id' => $rango->id]],
         ])->assertOk();
 
         $registro = Auditoria::query()
@@ -80,7 +82,22 @@ class AuditoriaRegistroTest extends TestCase
 
         $this->assertSame(Auditor::ACTUALIZAR, $registro->tipo_operacion);
         $this->assertSame([], $registro->valores_antes['segmentos']);
-        $this->assertSame($rango->id, $registro->valores_despues['segmentos'][0]['rango_mora_id']);
+        // Nombres legibles, no ids: «Cualquier canal» cuando no hay canal (canal_id nulo).
+        $this->assertSame(['Temprana · Cualquier canal', 'Temprana · SMS'], $registro->valores_despues['segmentos']);
+    }
+
+    public function test_guardar_sin_cambios_no_deja_registro(): void
+    {
+        $tipo = TipoAccion::factory()->create(['nombre' => 'Carta']);
+        $rango = RangoMora::factory()->create();
+        $this->actingAs($this->usuarioCon('administrar_tipos_accion'));
+        $segmentos = ['configuraciones' => [['rango_mora_id' => $rango->id]]];
+
+        $this->putJson("/api/tipos-accion/{$tipo->id}/segmentos", $segmentos)->assertOk();
+        $this->putJson("/api/tipos-accion/{$tipo->id}/segmentos", $segmentos)->assertOk();
+        $this->putJson("/api/tipos-accion/{$tipo->id}", ['nombre' => 'Carta'])->assertOk();
+
+        $this->assertSame(1, Auditoria::query()->count());
     }
 
     public function test_un_ingreso_exitoso_queda_auditado(): void

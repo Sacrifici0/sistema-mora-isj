@@ -18,7 +18,6 @@ export type RegistroAuditoria = {
 export type DetalleAuditoria = RegistroAuditoria & {
   valores_antes: Record<string, unknown> | null
   valores_despues: Record<string, unknown> | null
-  ip: string | null
 }
 
 /** Fechas en aaaa-mm-dd, como las espera la API. */

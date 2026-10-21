@@ -7,8 +7,13 @@ import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaOperacionAuditoria, etiquetaEntidadAuditoria } from '@/shared/lib/etiquetas'
 import { ResultadoBadge } from './TablaAuditoria'
 
+/** Las listas de textos (por ejemplo, los segmentos de un tipo de acción) van una por línea. */
 function aTexto(valor: unknown): string {
-  return valor === null || valor === undefined ? SIN_DATO : typeof valor === 'object' ? JSON.stringify(valor) : String(valor)
+  if (valor === null || valor === undefined) return SIN_DATO
+  if (Array.isArray(valor) && valor.every((item) => typeof item === 'string')) {
+    return valor.length > 0 ? valor.join('\n') : 'Ninguno'
+  }
+  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor)
 }
 
 type Cambio = {
@@ -55,8 +60,8 @@ function TablaCambios({ cambios }: { cambios: Cambio[] }) {
             <th scope="row" className="py-2 pr-3 text-left font-normal text-muted-foreground">
               {etiquetaEstado(c.campo)}
             </th>
-            <td className="break-all py-2 pr-3 font-mono text-xs leading-5">{c.antes}</td>
-            <td className="break-all py-2 font-mono text-xs leading-5">
+            <td className="whitespace-pre-line break-words py-2 pr-3 leading-5">{c.antes}</td>
+            <td className="whitespace-pre-line break-words py-2 leading-5">
               {c.despues}
               {c.cambio && <span className="sr-only"> (modificado)</span>}
             </td>
@@ -126,7 +131,6 @@ export function DetalleAuditoriaPanel({ registroId, onCerrar }: { registroId: nu
                 <ResultadoBadge resultado={detalle.resultado} />
               </dd>
               <Dato etiqueta="Origen" valor={detalle.fuente === 'SISTEMA' ? 'Sistema' : detalle.fuente === 'WEB' ? 'Interfaz web' : detalle.fuente} />
-              <Dato etiqueta="Dirección IP" valor={detalle.ip} mono />
             </Datos>
           </Seccion>
           <Seccion titulo="Valores">

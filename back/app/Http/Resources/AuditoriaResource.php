@@ -9,7 +9,7 @@ class AuditoriaResource extends JsonResource
 {
     private bool $detalle = false;
 
-    /** El listado no expone la IP ni los valores; el detalle sí (SEG-AUD-01). */
+    /** El listado no trae los valores antes y después; el detalle sí. */
     public function conDetalle(): static
     {
         $this->detalle = true;
@@ -33,7 +33,6 @@ class AuditoriaResource extends JsonResource
                 return [
                     'valores_antes' => $this->valores_antes,
                     'valores_despues' => $this->valores_despues,
-                    'ip' => $this->ip,
                 ];
             }),
         ];

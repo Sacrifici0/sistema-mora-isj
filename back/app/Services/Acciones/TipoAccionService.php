@@ -73,7 +73,10 @@ class TipoAccionService
     {
         $antes = $tipo->only(self::CAMPOS_AUDITADOS);
         $tipo->update(Arr::only($datos, self::CAMPOS_AUDITADOS));
-        $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, $antes, $tipo->only(self::CAMPOS_AUDITADOS));
+        // Guardar sin cambios no deja registro: solo agregaría ruido a la auditoría.
+        if ($tipo->wasChanged(self::CAMPOS_AUDITADOS)) {
+            $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, $antes, $tipo->only(self::CAMPOS_AUDITADOS));
+        }
 
         return $this->cargar($tipo);
     }
@@ -89,8 +92,8 @@ class TipoAccionService
     public function sincronizarSegmentos(TipoAccion $tipo, array $configuraciones): TipoAccion
     {
         DB::transaction(function () use ($tipo, $configuraciones) {
-            $existentes = $tipo->configuraciones()->get();
-            $antes = $existentes->map(fn ($c) => ['rango_mora_id' => $c->rango_mora_id, 'canal_id' => $c->canal_id])->values()->all();
+            $existentes = $tipo->configuraciones()->with(['rangoMora', 'canal'])->get();
+            $antes = $this->describirSegmentos($existentes);
             $paresEntrantes = collect($configuraciones)->map(
                 fn ($config) => $config['rango_mora_id'].'|'.($config['canal_id'] ?? '')
             );
@@ -113,14 +116,28 @@ class TipoAccionService
                 );
             }
 
-            $despues = collect($configuraciones)
-                ->map(fn ($c) => ['rango_mora_id' => $c['rango_mora_id'], 'canal_id' => $c['canal_id'] ?? null])
-                ->values()
-                ->all();
-            $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, ['segmentos' => $antes], ['segmentos' => $despues], accion: 'segmentos');
+            $despues = $this->describirSegmentos($tipo->configuraciones()->with(['rangoMora', 'canal'])->get());
+            if ($antes !== $despues) {
+                $this->auditor->registrar(Auditor::ACTUALIZAR, 'tipo_accion', $tipo->id, ['segmentos' => $antes], ['segmentos' => $despues], accion: 'segmentos');
+            }
         });
 
         return $this->cargar($tipo);
+    }
+
+    /**
+     * Nombres y no ids: la auditoría tiene que leerse sola, aunque después
+     * se renombre o se dé de baja un segmento o un canal.
+     *
+     * @return list<string>
+     */
+    private function describirSegmentos(Collection $configuraciones): array
+    {
+        return $configuraciones
+            ->sortBy(fn ($c) => [$c->rangoMora?->nivel, $c->canal?->nombre])
+            ->map(fn ($c) => ($c->rangoMora?->nombre ?? 'Segmento '.$c->rango_mora_id).' · '.($c->canal?->nombre ?? 'Cualquier canal'))
+            ->values()
+            ->all();
     }
 
     private function cargar(TipoAccion $tipo): TipoAccion

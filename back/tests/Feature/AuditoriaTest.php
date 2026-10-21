@@ -21,7 +21,6 @@ class AuditoriaTest extends TestCase
                 'entidad_id' => 1,
                 'resultado' => Auditor::EXITOSA,
                 'fuente' => 'WEB',
-                'ip' => '10.0.0.1',
                 'valores_despues' => json_encode(['nombre' => 'Carta']),
             ], $datos)
         );
@@ -44,7 +43,7 @@ class AuditoriaTest extends TestCase
         $this->getJson("/api/auditoria/{$id}")->assertForbidden();
     }
 
-    public function test_lista_de_la_mas_reciente_sin_exponer_ip_ni_valores(): void
+    public function test_lista_de_la_mas_reciente_sin_exponer_los_valores(): void
     {
         $usuario = $this->usuarioCon('ver_auditoria');
         $this->registro(['fecha_hora' => '2026-10-01 10:00:00']);
@@ -55,7 +54,6 @@ class AuditoriaTest extends TestCase
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $reciente)
             ->assertJsonPath('data.0.usuario.nombre', 'Usuario de prueba')
-            ->assertJsonMissingPath('data.0.ip')
             ->assertJsonMissingPath('data.0.valores_despues');
     }
 
@@ -92,7 +90,7 @@ class AuditoriaTest extends TestCase
         $response->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
     }
 
-    public function test_el_detalle_incluye_valores_e_ip(): void
+    public function test_el_detalle_incluye_los_valores(): void
     {
         $id = $this->registro(['valores_antes' => json_encode(['nombre' => 'Nota'])]);
         $this->actingAs($this->usuarioCon('ver_auditoria'));
@@ -100,7 +98,7 @@ class AuditoriaTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.valores_antes.nombre', 'Nota')
             ->assertJsonPath('data.valores_despues.nombre', 'Carta')
-            ->assertJsonPath('data.ip', '10.0.0.1');
+            ->assertJsonMissingPath('data.ip');
     }
 
     public function test_un_registro_inexistente_devuelve_404(): void
