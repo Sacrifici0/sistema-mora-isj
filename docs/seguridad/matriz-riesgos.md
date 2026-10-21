@@ -111,6 +111,32 @@ Los siguientes riesgos bloquean decisiones de diseño y deben tratarse primero:
 7. `R-17`: autenticidad de medios y enlaces de pago.
 8. `R-09`: comportamiento ante indisponibilidad de la API institucional, colas y tiempo real.
 
+### Avance de `R-06` (Sprint 4, GM-35 y GM-36)
+
+Controles implementados, pendientes de verificacion por seguridad:
+
+- `auditorias` es append-only en la base: triggers rechazan `UPDATE`, `DELETE` y
+  `TRUNCATE` sobre la tabla y cada particion, aun fuera de la aplicacion. La API
+  solo expone lectura con el permiso `ver_auditoria`.
+- Se registra actor, fecha, operacion, registro afectado, resultado, origen, IP y
+  valores antes/despues sin claves sensibles (contraseñas, tokens, secretos). Un
+  ingreso fallido no guarda el email ni la contraseña.
+- La tabla esta particionada por mes (`fecha_hora`). El comando
+  `auditoria:particiones` corre mensualmente y crea los meses siguientes; lo que
+  caiga fuera queda en `auditorias_default` y no se pierde. Si eso pasa, el
+  comando falla al crear ese mes (Postgres no admite una particion cuyas filas ya
+  estan en la por defecto): es la señal para revisar el scheduler.
+
+Pendiente: identificador de correlacion (`SEG-AUD-03`) y plazo de retencion
+(`SEG-DAT-02`), que debe definir el cliente. Cuando exista, archivar un periodo es:
+
+1. `ALTER TABLE auditorias DETACH PARTITION auditorias_AAAA_MM;`
+2. `pg_dump -t auditorias_AAAA_MM` a un respaldo cifrado y verificar la restauracion.
+3. `DROP TABLE auditorias_AAAA_MM;`
+
+Quitar una particion no choca con el append-only: los triggers impiden alterar
+filas, no desprender particiones, y esa operacion requiere el dueño de la tabla.
+
 Los riesgos `R-07`, `R-10`, `R-11` y `R-12` se concretaran sobre el stack decidido
 al fijar versiones y confirmar la infraestructura. La incorporacion de Nginx,
 WebSocket y colas amplia los escenarios y controles de riesgos existentes; no
