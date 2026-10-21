@@ -1,7 +1,6 @@
 import {
   ArrowsClockwise,
   ChartBar,
-  ChatsCircle,
   ClockCounterClockwise,
   FileText,
   Flask,
@@ -9,6 +8,7 @@ import {
   Handshake,
   House,
   PaperPlaneTilt,
+  PhoneCall,
   SealCheck,
   Users,
   type Icon,
@@ -32,7 +32,7 @@ export type ItemNav = {
  */
 export const navegacion: ItemNav[] = [
   { clave: 'cartera', etiqueta: 'Cartera', icono: House, ruta: '/cartera', prefijos: ['/contribuyentes'] },
-  { clave: 'gestiones', etiqueta: 'Gestiones', icono: ChatsCircle, ruta: '/gestiones', permiso: 'ver_cartera' },
+  { clave: 'gestiones', etiqueta: 'Gestiones', icono: PhoneCall, ruta: '/gestiones', permiso: 'ver_cartera' },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },

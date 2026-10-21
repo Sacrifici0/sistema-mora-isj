@@ -141,9 +141,11 @@ function Rail() {
           height={241}
           className="h-9 w-9 shrink-0 object-contain"
         />
+        {/* Misma estructura que el nombre en el ingreso: primera línea liviana y segunda en negrita. */}
         {!contraida && (
-          <span className="truncate text-xs font-medium leading-tight text-sidebar-foreground">
-            Gestión de Morosidad
+          <span className="whitespace-nowrap font-marca text-[0.95rem] leading-[1.05] text-marca-texto">
+            <span className="block font-normal">Sistema de</span>
+            <strong className="block font-bold">Gestión de Morosidad</strong>
           </span>
         )}
       </div>
