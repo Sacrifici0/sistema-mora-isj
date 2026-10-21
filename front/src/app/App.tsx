@@ -10,6 +10,7 @@ import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
 import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
 import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
+import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -54,6 +55,12 @@ function Rutas() {
           path="/gestiones"
           element={usuario.permisos.includes('ver_cartera')
             ? <HistorialGestionesPage />
+            : <Navigate to="/cartera" replace />}
+        />
+        <Route
+          path="/auditoria"
+          element={usuario.permisos.includes('ver_auditoria')
+            ? <AuditoriaPage />
             : <Navigate to="/cartera" replace />}
         />
         <Route

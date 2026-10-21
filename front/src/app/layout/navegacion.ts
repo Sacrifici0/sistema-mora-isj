@@ -38,7 +38,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
-  { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks },
+  { clave: 'auditoria', etiqueta: 'Auditoría', icono: ListChecks, ruta: '/auditoria', permiso: 'ver_auditoria' },
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
   { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
