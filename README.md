@@ -48,6 +48,9 @@ y deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con
 dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
 
 Usuarios de demostración que crea el seeder (contraseña `password` en todos):
+Para cargar únicamente usuarios, roles y permisos, dejando la cartera vacía en una
+base recién migrada, ejecutá `docker compose exec api php artisan db:seed --class=AuthSeeder`
+en lugar del seeder completo. Este comando no borra datos existentes.
 
 | Usuario | Rol |
 | --- | --- |

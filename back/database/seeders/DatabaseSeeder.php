@@ -3,9 +3,6 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use App\Models\Rol;
-use App\Models\Permiso;
 use App\Models\User;
 use App\Models\Fuente;
 use App\Models\Tributo;
@@ -25,80 +22,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Roles
-        $admin = Rol::firstOrCreate(['nombre' => 'ADMINISTRADOR'], ['descripcion' => 'Rol de administrador']);
-        $notificador = Rol::firstOrCreate(['nombre' => 'NOTIFICADOR'], ['descripcion' => 'Rol de notificador']);
-        $aprobador = Rol::firstOrCreate(['nombre' => 'APROBADOR'], ['descripcion' => 'Rol de aprobador']);
-        $analista = Rol::firstOrCreate(['nombre' => 'ANALISTA'], ['descripcion' => 'Rol de analista']);
-
-        // Permisos
-        $permisos = [
-            ['nombre' => 'ver_cartera', 'descripcion' => 'Ver cartera'],
-            ['nombre' => 'registrar_acciones', 'descripcion' => 'Registrar acciones'],
-            ['nombre' => 'editar_contactos', 'descripcion' => 'Editar contactos'],
-            ['nombre' => 'validar_acciones', 'descripcion' => 'Validar acciones'],
-            ['nombre' => 'configurar_rangos', 'descripcion' => 'Configurar rangos de mora'],
-            ['nombre' => 'administrar_tipos_accion', 'descripcion' => 'Administrar tipos de acción'],
-            ['nombre' => 'ver_auditoria', 'descripcion' => 'Ver auditoría'],
-            ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
-            ['nombre' => 'ver_sincronizacion', 'descripcion' => 'Ver estado de la sincronización'],
-            ['nombre' => 'sincronizar', 'descripcion' => 'Ejecutar la sincronización con la API institucional'],
-        ];
-
-        foreach ($permisos as $p) {
-            Permiso::firstOrCreate($p);
-        }
-
-        // Por nombre y no por id: los ids dependen del orden de insercion y la
-        // asignacion se rompe en silencio al agregar un permiso.
-        // Reparto provisorio sujeto a USR-01 (la matriz no esta validada).
-        $porNombre = fn (array $nombres) => Permiso::whereIn('nombre', $nombres)->pluck('id')->toArray();
-
-        $admin->permisos()->sync(Permiso::pluck('id')->toArray());
-        $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
-        $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
-        $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria']));
-
-        // Usuarios
-        $userAdmin = User::firstOrCreate(
-            ['email' => 'silvana.pereyra@imsj.gub.uy'],
-            [
-                'name' => 'Silvana Pereyra',
-                'password' => Hash::make('password'),
-                'estado' => 'activo'
-            ]
-        );
-        $userAdmin->roles()->sync([$admin->id]);
-
-        $userAnalista = User::firstOrCreate(
-            ['email' => 'martin.cabrera@imsj.gub.uy'],
-            [
-                'name' => 'Martin Cabrera',
-                'password' => Hash::make('password'),
-                'estado' => 'activo'
-            ]
-        );
-        $userAnalista->roles()->sync([$analista->id]);
-
-        $userNotificador = User::firstOrCreate(
-            ['email' => 'lorena.bentancor@imsj.gub.uy'],
-            [
-                'name' => 'Lorena Bentancor',
-                'password' => Hash::make('password'),
-                'estado' => 'activo'
-            ]
-        );
-        $userNotificador->roles()->sync([$notificador->id]);
-
-        $userAprobador = User::firstOrCreate(
-            ['email' => 'gustavo.methol@imsj.gub.uy'],
-            [
-                'name' => 'Gustavo Methol',
-                'password' => Hash::make('password'),
-                'estado' => 'activo'
-            ]
-        );
-        $userAprobador->roles()->sync([$aprobador->id]);
+        $this->call(AuthSeeder::class);
+        $userAnalista = User::where('email', 'martin.cabrera@imsj.gub.uy')->firstOrFail();
 
         // Fuentes
         $fuentes = [
