@@ -8,6 +8,7 @@ import { api, ApiError } from '@/shared/api/http'
 import { formatearEntero } from '@/shared/lib/formato'
 import { fechaParaApi, fechaVisible } from '@/shared/lib/fecha'
 import { importeInstitucional } from './valores'
+import { DetalleRegistroInstitucional } from './DetalleRegistroInstitucional'
 
 type Registro = Record<string, string | number | boolean | null>
 type Pagina = {
@@ -227,13 +228,10 @@ export function ExploradorInstitucional({ limite }: { limite?: number }) {
                 {pagina.data.map((fila, indice) => (
                   <tr key={`${pagina.meta.current_page}-${indice}`} className="border-b border-border align-top">
                     {columnasVisibles.map(([campo]) => <td key={campo} className="px-3 py-3">{valorCelda(campo, fila[campo])}</td>)}
-                    <td className="min-w-64 px-3 py-3">
-                      <details key={`${pagina.fecha}-${indice}`}>
-                        <summary className="cursor-pointer rounded-sm text-primary focus-visible:outline-2 focus-visible:outline-ring">Ver todos los campos<span className="sr-only"> del CM {String(fila.CM)}</span></summary>
-                        <dl className="mt-3 space-y-2">
-                          {Object.entries(fila).map(([campo, valor]) => <div key={campo}><dt className="text-xs text-muted-foreground">{etiquetas[campo] ?? campo} <span className="font-mono">({campo})</span></dt><dd className="break-words whitespace-pre-wrap">{valorVisible(valor)}</dd></div>)}
-                        </dl>
-                      </details>
+                    <td className="px-3 py-3">
+                      <DetalleRegistroInstitucional key={`${pagina.fecha}-${indice}`} fila={fila} origen={pagina.origen}
+                        consulta={pendientes ? 'Deudas pendientes' : canceladas ? 'Cobros / facturas canceladas' : 'Contribuyentes'}
+                        etiquetas={etiquetas} valorVisible={valorVisible} />
                     </td>
                   </tr>
                 ))}
