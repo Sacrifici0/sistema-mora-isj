@@ -31,6 +31,12 @@ El sistema usa `page=1&per_page=1` en la prueba de conexion y en la pagina de pr
 
 ## Datos generales
 
+**Verificación posterior (26/10/2026):** los seis endpoints respondieron con datos
+autenticados y paginación válida en consultas acotadas. Se verificó también el
+explorador de la aplicación. Ver [evidencia y límites de la prueba](../reuniones/demo-api-institucional.md).
+Las secciones históricas que indican ausencia de paginación o pruebas autenticadas
+corresponden al contrato y relevamiento anteriores a estas actualizaciones.
+
 | Item | Valor |
 | :--- | :--- |
 | URL base | `https://servicios.sanjose.gub.uy/utec_geopagos_service` |

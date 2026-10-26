@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Integrations\Institucional\EndpointsInstitucionales;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -261,84 +260,21 @@ class PruebasApiInstitucionalTest extends TestCase
 
     public function test_exige_sesion_y_rol_administrador_ademas_del_permiso(): void
     {
-        $this->getJson('/api/pruebas-api/endpoints')->assertUnauthorized();
-        $this->postJson('/api/pruebas-api/probar', [])->assertUnauthorized();
+        $this->getJson('/api/pruebas-api/configuracion')->assertUnauthorized();
         $this->actingAs($this->usuarioCon('sincronizar'));
-        $this->getJson('/api/pruebas-api/endpoints')->assertForbidden();
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertForbidden();
+        $this->getJson('/api/pruebas-api/configuracion')->assertForbidden();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $this->getJson('/api/pruebas-api/configuracion')->assertForbidden();
         Http::assertNothingSent();
     }
 
-    public function test_el_catalogo_tiene_seis_endpoints_y_no_depende_del_entorno(): void
+    public function test_configuracion_devuelve_solo_el_limite_sin_consultar_el_servicio(): void
     {
         $this->app->detectEnvironment(fn () => 'production');
-        $this->actingAs($this->administrador())->getJson('/api/pruebas-api/endpoints')
-            ->assertOk()->assertJsonCount(6, 'endpoints')
-            ->assertJsonPath('endpoints.1.requiere_fechas', true)
-            ->assertJsonPath('endpoints.0.requiere_fechas', false);
+        config(['services.institucional.consultas_por_minuto' => 30]);
+        $this->actingAs($this->administrador())->getJson('/api/pruebas-api/configuracion')
+            ->assertOk()->assertExactJson(['consultas_por_minuto' => 30]);
         Http::assertNothingSent();
-    }
-
-    public static function endpoints(): array
-    {
-        $casos = [];
-        foreach (EndpointsInstitucionales::CATALOGO as $endpoint => $datos) {
-            $casos[$endpoint] = [$endpoint, $datos['requiere_fechas']];
-        }
-
-        return $casos;
-    }
-
-    #[DataProvider('endpoints')]
-    public function test_consulta_cada_endpoint_sin_exponer_datos_ni_guardar_cartera(string $endpoint, bool $conFechas): void
-    {
-        Http::fake(['*' => Http::response(['data' => [['DOCUMENTO' => 'dato-personal', 'CM' => 123]], 'meta' => ['total' => 4521]], 200)]);
-        $parametros = $conFechas ? ['fecha_desde' => '2026-10-13', 'fecha_hasta' => '2026-10-14'] : [];
-
-        $respuesta = $this->actingAs($this->administrador())->postJson('/api/pruebas-api/probar', ['endpoint' => $endpoint, ...$parametros])
-            ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('status_http', 200)
-            ->assertJsonPath('cantidad_registros', 4521)->assertJsonPath('endpoint', $endpoint)
-            ->assertJsonStructure(['duracion_ms', 'fecha']);
-        $this->assertStringNotContainsString('dato-personal', $respuesta->getContent());
-        $this->assertStringNotContainsString('clave-secreta', $respuesta->getContent());
-        Http::assertSent(fn ($request) => $request->method() === 'GET'
-            && str_starts_with($request->url(), 'https://institucional.test/api/v1/utec/'.$endpoint)
-            && $request->hasHeader('Authorization', 'Basic '.base64_encode('usuario-secreto:clave-secreta'))
-            // Una sola fila: el total sale de meta.total y no se trae el volcado completo.
-            && $request['page'] == 1 && $request['per_page'] == 1
-            && ($conFechas ? $request['fecha_desde'] === '2026-10-13' : !str_contains($request->url(), 'fecha_desde')));
-        $this->assertDatabaseCount('deudas', 0);
-        $this->assertDatabaseCount('sincronizaciones', 0);
-    }
-
-    public function test_valida_endpoint_y_fechas_antes_de_contactar_el_servicio(): void
-    {
-        $this->actingAs($this->administrador());
-        foreach (['https://otro.test', '../config', ['facturas/pendientes']] as $endpoint) {
-            $this->postJson('/api/pruebas-api/probar', ['endpoint' => $endpoint])->assertUnprocessable()->assertJsonValidationErrors('endpoint');
-        }
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/canceladas'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['fecha_desde', 'fecha_hasta']);
-        $this->postJson('/api/pruebas-api/probar', [
-            'endpoint' => 'sucive/facturas/canceladas', 'fecha_desde' => '2026-10-14', 'fecha_hasta' => '2026-10-14',
-        ])->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes', 'fecha_desde' => '2026-10-13'])
-            ->assertUnprocessable()->assertJsonValidationErrors('fecha_desde');
-        Http::assertNothingSent();
-    }
-
-    public function test_un_resultado_vacio_es_correcto_pero_json_invalido_no(): void
-    {
-        Http::fakeSequence()->push(['data' => [], 'meta' => ['total' => 0]])->push(['data' => []])
-            ->push(['message' => 'sin data'])->push('HTML privado');
-        $this->actingAs($this->administrador());
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
-            ->assertOk()->assertJsonPath('estado', 'ok')->assertJsonPath('cantidad_registros', 0);
-        foreach ([1, 2, 3] as $intento) {
-            $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
-                ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', 200)
-                ->assertJsonPath('cantidad_registros', null);
-        }
     }
 
     public static function errores(): array
@@ -351,42 +287,87 @@ class PruebasApiInstitucionalTest extends TestCase
     {
         Http::fake(['*' => Http::response(['message' => 'ruta-privada-del-servidor'], $status)]);
         $respuesta = $this->actingAs($this->administrador())
-            ->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
-            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', $status);
+            ->getJson('/api/pruebas-api/pendientes-geopagos')
+            ->assertStatus(502)->assertJsonPath('message', 'El servicio institucional respondió con error (HTTP '.$status.').');
         $this->assertStringNotContainsString('ruta-privada', $respuesta->getContent());
         Http::assertSentCount($intentos);
-    }
-
-    public function test_fallo_de_conexion_y_configuracion_sin_filtrar_secretos(): void
-    {
-        $this->actingAs($this->administrador());
-        Http::fake(['*' => Http::failedConnection('error-con-secreto')]);
-        $respuesta = $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
-            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('status_http', null);
-        $this->assertStringNotContainsString('error-con-secreto', $respuesta->getContent());
-
-        config(['services.institucional.password' => null]);
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])
-            ->assertOk()->assertJsonPath('estado', 'error')->assertJsonPath('cantidad_registros', null);
     }
 
     public function test_administrador_inactivo_no_puede_consultar(): void
     {
         $usuario = $this->administrador();
         $usuario->forceFill(['estado' => 'inactivo'])->save();
-        $this->actingAs($usuario)->getJson('/api/pruebas-api/endpoints')->assertForbidden();
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertForbidden();
+        $this->actingAs($usuario)->getJson('/api/pruebas-api/configuracion')->assertForbidden();
         Http::assertNothingSent();
     }
 
-    public function test_limita_las_pruebas_a_seis_por_minuto(): void
+    public function test_limite_configurable_compartido_entre_listados(): void
     {
-        Http::fake(['*' => Http::response(['data' => []])]);
+        config(['services.institucional.consultas_por_minuto' => 2]);
+        Http::fake(['*' => Http::response(['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false]])]);
         $this->actingAs($this->administrador());
-        for ($i = 0; $i < 6; $i++) {
-            $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertOk();
+        $this->getJson('/api/pruebas-api/configuracion')->assertOk()->assertJsonPath('consultas_por_minuto', 2);
+        $this->getJson('/api/pruebas-api/contribuyentes-geopagos')->assertOk();
+        $this->getJson('/api/pruebas-api/pendientes-geopagos')->assertOk();
+        $respuesta = $this->getJson('/api/pruebas-api/pendientes-sucive')->assertStatus(429)->assertHeader('Retry-After');
+        $this->assertStringContainsString('2 consultas por minuto', $respuesta->json('message'));
+        Http::assertSentCount(2);
+        $this->actingAs($this->administrador())->getJson('/api/pruebas-api/contribuyentes-sucive')->assertOk();
+        Http::assertSentCount(3);
+    }
+
+    public static function listados(): array
+    {
+        $casos = [];
+        foreach (['geopagos', 'sucive'] as $origen) {
+            foreach (['contribuyentes', 'pendientes', 'canceladas'] as $consulta) {
+                $casos[] = ["/api/pruebas-api/{$consulta}-{$origen}".($consulta === 'canceladas' ? '?fecha_desde=2026-03-28&fecha_hasta=2026-03-29' : '')];
+            }
         }
-        $this->postJson('/api/pruebas-api/probar', ['endpoint' => 'facturas/pendientes'])->assertStatus(429);
-        Http::assertSentCount(6);
+        return $casos;
+    }
+
+    #[DataProvider('listados')]
+    public function test_todos_los_listados_rechazan_inactivos_y_sin_permiso(string $ruta): void
+    {
+        $sinPermiso = $this->usuarioCon('ver_cartera');
+        $sinPermiso->roles()->attach(Rol::firstOrCreate(['nombre' => 'ADMINISTRADOR'])->id);
+        $this->actingAs($sinPermiso)->getJson($ruta)->assertForbidden();
+        $inactivo = $this->administrador();
+        $inactivo->update(['estado' => 'inactivo']);
+        $this->actingAs($inactivo)->getJson($ruta)->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    #[DataProvider('listados')]
+    public function test_errores_y_vacios_en_los_seis_listados(string $ruta): void
+    {
+        Http::fakeSequence()->push(['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false]])
+            ->push(['message' => 'traza-privada clave-secreta usuario-secreto'], 500)
+            ->push(['data' => [], 'meta' => ['total' => 0]])
+            ->pushStatus(302, ['Location' => 'https://otro.test/']);
+        $this->actingAs($this->administrador());
+        $this->getJson($ruta)->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 0);
+        for ($i = 0; $i < 3; $i++) {
+            $respuesta = $this->getJson($ruta)->assertStatus(502);
+            foreach (['traza-privada', 'clave-secreta', 'usuario-secreto', 'otro.test'] as $secreto) {
+                $this->assertStringNotContainsString($secreto, $respuesta->getContent());
+            }
+        }
+        Http::assertSentCount(4);
+        foreach (['contribuyentes', 'padrones', 'deudas', 'pagos_informados', 'sincronizaciones'] as $tabla) {
+            $this->assertDatabaseCount($tabla, 0);
+        }
+    }
+
+    public function test_listado_informa_timeout_y_falta_de_configuracion_sin_secretos(): void
+    {
+        $this->actingAs($this->administrador());
+        Http::fake(['*' => Http::failedConnection('secreto-de-conexion')]);
+        $respuesta = $this->getJson('/api/pruebas-api/contribuyentes-geopagos')->assertStatus(504);
+        $this->assertStringNotContainsString('secreto-de-conexion', $respuesta->getContent());
+        config(['services.institucional.password' => null]);
+        $this->getJson('/api/pruebas-api/contribuyentes-geopagos')->assertStatus(503)
+            ->assertJsonPath('message', 'No se pudo preparar la conexión. Revisá la configuración institucional del backend.');
     }
 }

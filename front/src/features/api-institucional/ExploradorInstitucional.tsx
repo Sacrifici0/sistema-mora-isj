@@ -76,7 +76,7 @@ function valorCelda(campo: string, valor: Registro[string] | undefined): string 
   return valorVisible(valor)
 }
 
-export function ExploradorInstitucional() {
+export function ExploradorInstitucional({ limite }: { limite?: number }) {
   const [origen, setOrigen] = useState('GeoPagos')
   const [consulta, setConsulta] = useState('contribuyentes')
   const [convenio, setConvenio] = useState('todos')
@@ -128,8 +128,7 @@ export function ExploradorInstitucional() {
       if (!controlador.signal.aborted) setPagina(datos)
     } catch (e: unknown) {
       if (controlador.signal.aborted) return
-      setError(e instanceof ApiError && e.status === 429
-        ? 'Alcanzaste el límite de seis consultas por minuto. Esperá un momento y volvé a consultar.'
+      setError(e instanceof ApiError ? Object.values(e.errors)[0]?.[0] ?? e.message
         : e instanceof Error ? e.message : 'No se pudo consultar el servicio institucional.')
     } finally {
       if (!controlador.signal.aborted) setCargando(false)
@@ -212,7 +211,7 @@ export function ExploradorInstitucional() {
         <Button type="button" variant="outline" onClick={() => { reiniciar(); setFiltros(filtrosVacios); setConvenio('todos') }}>Limpiar filtros</Button>
       </div>
       </form>
-      <p className="text-xs text-muted-foreground">Máximo seis consultas por minuto. Los cambios de página realizan una nueva consulta al servicio.</p>
+      <p className="text-xs text-muted-foreground">{limite ? `Máximo ${limite} consultas por minuto por usuario. ` : ''}Los cambios de página realizan una nueva consulta al servicio.</p>
       {cargando && <p role="status" className="text-sm">Consultando {origen}… La respuesta puede demorar.</p>}
       {error && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
       {pagina && (

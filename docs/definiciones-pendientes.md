@@ -264,6 +264,16 @@ No borrar una decisión reemplazada: registrar otra fila que la sustituya.
 | 20/10/2026 | DOM-03 | Confirmado por la Intendencia | El `CM` no se comparte entre GeoPagos y SUCIVE (antes GeoPat): no se usa de forma cruzada. La clave del padrón pasa de `cm` global a `(fuente_id, cm)`, con `UNIQUE NULLS NOT DISTINCT`. GeoPat se unifica con la fuente SUCIVE porque los endpoints `geopat/*` se renombraron como `sucive/*`. | Intendencia | Correo de la Intendencia del 20/10/2026. | Migraciones `2026_10_20_120000_unificar_fuente_geopat_en_sucive` y `2026_10_20_120100_clave_de_padron_por_fuente`; GM-14, GM-15 y GM-21. | Cuando se confirme la unicidad del `CM` dentro de cada origen. |
 | 20/10/2026 | GES-01 / MOR-05 / MOR-06 | Supuesto adoptado (provisional) | El catálogo inicial de tipos de acción son las líneas de acción de la política, asociadas al segmento de mora (`rangos_mora`) y no a la clase de deudor, porque la política aplica las mismas líneas a todas las clases de un segmento. El canal es opcional por asociación. La baja de un tipo es lógica (`estado = inactivo`) y conserva las acciones registradas. «Priorización de grandes deudores recurrentes» y «Estrategias diferenciadas para grandes deudores» no se cargan como tipos: son criterios de orden, no acciones sobre una deuda. Las acciones disponibles son una recomendación visible, no una tarea obligatoria. | Equipo (técnica) | Política de gestión de la morosidad (10/09/2026). | GM-25, GM-26 y GM-27; migración `2026_10_20_130000_catalogo_de_tipos_de_accion`. | Al validar el catálogo con el cliente o al definir MOR-06. |
 
+Actualización del 26/10/2026 — INT-01 / INT-03: se verificaron consultas autenticadas
+reales de los seis endpoints con una fila por página y el explorador en navegador.
+La evidencia, alcance y recorrido están en [la guía de demostración](reuniones/demo-api-institucional.md).
+El explorador muestra registros sin importarlos. El límite local pasa a 30 consultas
+por minuto por usuario, configurable y compartido entre los seis listados; reemplaza el
+límite técnico de seis del 14/10. No constituye un acuerdo de capacidad con la
+Intendencia ni cierra las definiciones de identidad, retención o rotación de secretos.
+Se retiraron la sección «Probar endpoint» y su lógica de diagnóstico; el catálogo
+se reemplazó por una consulta mínima de configuración del explorador.
+
 Evidencia aceptable: enlace a minuta o confirmación del cliente, contrato versionado,
 resultado de prueba autorizado o decisión técnica del equipo. Una prueba de formato
 no confirma por sí sola una regla de negocio.

@@ -90,27 +90,6 @@ class ClienteInstitucional
     }
 
     /**
-     * Resumen de diagnóstico: nunca devuelve registros ni cuerpos de error (INT-09).
-     * Pide una sola fila y toma el total de meta.total, para no traer el volcado
-     * completo (era lo que agotaba el tiempo de espera).
-     */
-    public function diagnosticar(string $endpoint, array $query = []): array
-    {
-        $respuesta = $this->http()->withoutRedirecting()
-            ->get($endpoint, [...$query, 'page' => 1, 'per_page' => 1])->throw();
-        $filas = $respuesta->json('data');
-        $total = $respuesta->json('meta.total');
-        $valido = $respuesta->successful() && is_array($filas) && array_is_list($filas)
-            && collect($filas)->every(fn ($fila) => is_array($fila)) && is_int($total);
-
-        return [
-            'status_http' => $respuesta->status(),
-            'formato_valido' => $valido,
-            'cantidad_registros' => $valido ? $total : null,
-        ];
-    }
-
-    /**
      * Recorre un endpoint página por página mientras meta.has_more sea true.
      * include_total=0 evita que el servicio cuente el total en cada página.
      *

@@ -119,11 +119,11 @@ Sin credenciales cargadas, la prueba falla con un mensaje explícito y queda reg
 igual en la tabla `sincronizaciones`. El detalle de la API está en
 [docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
 
-#### Pruebas manuales de los seis endpoints
+#### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
-en el menú o <http://localhost:8080/pruebas-api>. Elegir un endpoint y ejecutar
-una consulta a la vez. El listado superior permite explorar los **contribuyentes
+en el menú o <http://localhost:8080/pruebas-api>. Elegir origen y consulta.
+El explorador permite consultar los **contribuyentes
 GeoPagos y SUCIVE**: elegir origen, seleccionar 10, 25, 50 o 100 registros por página, consultar, navegar
 con Anterior/Siguiente y abrir «Ver todos los campos». Muestra los datos del
 servicio, los valores nulos y vacíos y la fecha de consulta. No importa registros
@@ -151,23 +151,26 @@ no todos los pagos ni un saldo actualizado. Se conservan el número de cobro com
 lo devuelve la API, la precisión de importes textuales y la procedencia personal.
 Las fechas con hora se muestran sin convertirlas a otra zona horaria.
 
-Los endpoints de facturas canceladas requieren fechas:
-la inicial se incluye y la final se excluye. Los demás consultan el conjunto
-de forma paginada en la API institucional. El diagnóstico solicita una sola fila
-y utiliza `meta.total` para informar la cantidad. Límite local: seis consultas
-por minuto para el listado y el diagnóstico; los cambios de página consumen consultas.
+Los seis endpoints se consultan de forma paginada. El explorador utiliza
+`meta.total` para informar la cantidad. Límite local: **30 consultas
+por minuto por usuario**, compartidas entre los seis listados.
+Se configura con `INSTITUCIONAL_CONSULTAS_POR_MINUTO` en `back/.env`; los cambios
+de página consumen consultas. Un 429 informa cuántos segundos esperar.
+Este límite es una decisión local configurable, no un límite acordado con la Intendencia.
 
-El resultado muestra el estado HTTP **institucional**, la cantidad de registros y la
-duración total (incluidos los reintentos). Un arreglo vacío es válido. Un HTTP
-200 con formato inesperado no se considera una prueba correcta. El HTTP 200
-de `/api/pruebas-api/probar` significa que terminó el diagnóstico: su campo
-`estado` indica si la consulta externa fue correcta.
+El resultado muestra los registros, la paginación y la fecha de consulta.
+Un arreglo vacío es válido. Una respuesta con formato inesperado se informa
+como error. La sección «Probar endpoint» y su lógica de diagnóstico fueron retiradas.
+`GET /api/pruebas-api/configuracion` devuelve únicamente el límite de consultas.
 
 Las credenciales permanecen en Laravel. El listado devuelve una página de registros
-y sus metadatos; el diagnóstico solo devuelve un resumen. No se exponen cuerpos
+y sus metadatos. No se exponen cuerpos
 de error institucionales, y no se actualizan la cartera ni
 el historial de sincronizaciones. Esta herramienta temporal no está limitada
 por entorno: eliminar su página, rutas y acceso del menú antes de producción.
+
+Recorrido para la reunión y evidencia de las pruebas reales:
+[Demostración de la API institucional](docs/reuniones/demo-api-institucional.md).
 
 ## Arquitectura
 
