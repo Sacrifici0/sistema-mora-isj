@@ -135,6 +135,14 @@ parciales. Al cambiar origen, filtros o cantidad se cancela la solicitud anterio
 y se limpia el resultado; «Consultar registros» comienza en la página 1.
 El detalle de SUCIVE incluye matrícula y procedencia de los datos personales.
 
+El selector **Consulta** permite pasar de contribuyentes a **Deudas pendientes**
+conservando origen y filtros comunes (incluido CM). Pendientes incorpora filtros
+por documento y convenio activo, y muestra importe, vencimientos, tributos y años.
+Los importes de texto se presentan sin redondear ni convertir a punto flotante;
+el detalle conserva los valores originales. Los nulos no se interpretan como cero.
+El importe es agregado por padrón, no por factura o tributo; no se calcula un total
+consolidado porque puede existir deuda de convenios compartida entre padrones.
+
 Los endpoints de facturas canceladas requieren fechas:
 la inicial se incluye y la final se excluye. Los demás consultan el conjunto
 de forma paginada en la API institucional. El diagnóstico solicita una sola fila

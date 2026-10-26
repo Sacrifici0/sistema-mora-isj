@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class ConsultaContribuyentesInstitucionalesRequest extends FormRequest
+class ConsultaInstitucionalRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -25,6 +26,8 @@ class ConsultaContribuyentesInstitucionalesRequest extends FormRequest
             'localidad' => ['sometimes', 'string', 'max:255'],
             'tipo_padron' => ['sometimes', 'string', 'max:255'],
             'matricula' => [$this->route('origen') === 'SUCIVE' ? 'sometimes' : 'prohibited', 'string', 'max:255'],
+            'documento' => [$this->route('consulta') === 'pendientes' ? 'sometimes' : 'prohibited', 'string', 'max:255'],
+            'convenio' => [$this->route('consulta') === 'pendientes' ? 'sometimes' : 'prohibited', Rule::in(['SI', 'NO'])],
         ];
     }
 

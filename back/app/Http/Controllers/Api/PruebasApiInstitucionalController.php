@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PruebaApiInstitucionalRequest;
-use App\Http\Requests\ConsultaContribuyentesInstitucionalesRequest;
+use App\Http\Requests\ConsultaInstitucionalRequest;
 use App\Integrations\Institucional\ClienteInstitucional;
 use App\Integrations\Institucional\EndpointsInstitucionales;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,14 +17,15 @@ use RuntimeException;
 
 class PruebasApiInstitucionalController extends Controller
 {
-    public function contribuyentes(ConsultaContribuyentesInstitucionalesRequest $request, ClienteInstitucional $cliente): JsonResponse
+    public function consultar(ConsultaInstitucionalRequest $request, ClienteInstitucional $cliente): JsonResponse
     {
         $origen = $request->route('origen');
         try {
             return response()->json([
-                ...$cliente->paginaContribuyentes($origen, $request->validated()),
+                ...$cliente->paginaConsulta($origen, $request->route('consulta'), $request->validated()),
                 'fecha' => now()->toIso8601String(),
                 'origen' => $origen,
+                'consulta' => $request->route('consulta'),
             ])->header('Cache-Control', 'no-store');
         } catch (RequestException $e) {
             $mensaje = 'El servicio institucional respondió con error (HTTP '.$e->response->status().').';

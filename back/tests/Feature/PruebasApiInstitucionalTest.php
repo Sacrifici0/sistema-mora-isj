@@ -138,6 +138,64 @@ class PruebasApiInstitucionalTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public static function origenesPendientes(): array
+    {
+        return [['geopagos', 'GeoPagos', 'facturas/pendientes'], ['sucive', 'SUCIVE', 'sucive/facturas/pendientes']];
+    }
+
+    #[DataProvider('origenesPendientes')]
+    public function test_pendientes_filtra_y_conserva_importes_nulos_y_datos_del_padron(string $sufijo, string $origen, string $endpoint): void
+    {
+        $filas = [
+            ['CM' => 1001, 'NUMERO_PADRON' => '00123', 'DOCUMENTO' => '0090021869', 'PERSONA' => 'Persona ficticia',
+                'IMPORTE_DEUDA' => '14018.55', 'DEUDA_DESDE' => '2025-09-05', 'ULTIMO_VENCIMIENTO' => '2026-10-08',
+                'TRIBUTOS_DEUDA' => '201, 2401', 'ANIOS_DEUDA' => '2025, 2026', 'CONVENIO' => 'NO'],
+            ['CM' => 1002, 'PERSONA' => null, 'DOCUMENTO' => null, 'IMPORTE_DEUDA' => null],
+            ['CM' => 1003, 'IMPORTE_DEUDA' => '-0.0100'],
+        ];
+        Http::fake(['*' => Http::response(['data' => $filas, 'meta' => ['total' => 28, 'current_page' => 2, 'per_page' => 25, 'last_page' => 2, 'has_more' => false]])]);
+        $this->actingAs($this->administrador())
+            ->getJson("/api/pruebas-api/pendientes-{$sufijo}?page=2&cm=1001&documento=0090021869&convenio=NO&consulta=contribuyentes")
+            ->assertOk()->assertJsonPath('origen', $origen)->assertJsonPath('consulta', 'pendientes')
+            ->assertJsonPath('data', $filas)->assertJsonPath('meta.current_page', 2);
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://institucional.test/api/v1/utec/'.$endpoint)
+            && $r['cm'] === '1001' && $r['documento'] === '0090021869' && $r['convenio'] === 'NO'
+            && $r['page'] == 2 && ! isset($r['consulta']));
+        foreach (['contribuyentes', 'padrones', 'deudas', 'sincronizaciones'] as $tabla) {
+            $this->assertDatabaseCount($tabla, 0);
+        }
+    }
+
+    #[DataProvider('origenesPendientes')]
+    public function test_pendientes_rechaza_filtros_invalidos_y_exige_autorizacion(string $sufijo): void
+    {
+        $ruta = "/api/pruebas-api/pendientes-{$sufijo}";
+        $this->getJson($ruta)->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('sincronizar'))->getJson($ruta)->assertForbidden();
+        $this->actingAs($this->administrador())->getJson($ruta.'?convenio=talvez&documento[]=x')
+            ->assertUnprocessable()->assertJsonValidationErrors(['convenio', 'documento']);
+        Http::assertNothingSent();
+    }
+
+    public function test_filtros_de_pendientes_no_se_envian_a_contribuyentes(): void
+    {
+        $this->actingAs($this->administrador())->getJson('/api/pruebas-api/contribuyentes-geopagos?documento=123&convenio=SI')
+            ->assertUnprocessable()->assertJsonValidationErrors(['documento', 'convenio']);
+        Http::assertNothingSent();
+    }
+
+    public function test_pendientes_rechaza_importes_invalidos_sin_exponer_la_respuesta(): void
+    {
+        Http::fakeSequence()->push(['data' => [['CM' => 1, 'IMPORTE_DEUDA' => 'no es un importe']],
+            'meta' => ['total' => 1, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false]])
+            ->push(['data' => [['CM' => 1]], 'meta' => ['total' => 1, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false]]);
+        $this->actingAs($this->administrador());
+        for ($i = 0; $i < 2; $i++) {
+            $this->getJson('/api/pruebas-api/pendientes-sucive')->assertStatus(502)
+                ->assertJsonPath('message', 'El servicio institucional respondió con una página de formato inesperado.');
+        }
+    }
+
     public function test_exige_sesion_y_rol_administrador_ademas_del_permiso(): void
     {
         $this->getJson('/api/pruebas-api/endpoints')->assertUnauthorized();

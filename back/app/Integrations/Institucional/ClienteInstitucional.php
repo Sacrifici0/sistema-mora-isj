@@ -20,12 +20,14 @@ use RuntimeException;
 class ClienteInstitucional
 {
     /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */
-    public function paginaContribuyentes(string $origen, array $query): array
+    public function paginaConsulta(string $origen, string $consulta, array $query): array
     {
-        $endpoint = match ($origen) {
-            'GeoPagos' => 'contribuyentes-geopagos',
-            'SUCIVE' => 'sucive/contribuyentes',
-            default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
+        $endpoint = match ([$origen, $consulta]) {
+            ['GeoPagos', 'contribuyentes'] => 'contribuyentes-geopagos',
+            ['SUCIVE', 'contribuyentes'] => 'sucive/contribuyentes',
+            ['GeoPagos', 'pendientes'] => 'facturas/pendientes',
+            ['SUCIVE', 'pendientes'] => 'sucive/facturas/pendientes',
+            default => throw new \InvalidArgumentException('Consulta institucional no admitida.'),
         };
         $pagina = (int) ($query['page'] ?? 1);
         $cantidad = (int) ($query['per_page'] ?? 25);
@@ -48,6 +50,15 @@ class ClienteInstitucional
                     || collect($fila)->contains(fn ($valor) => ! is_scalar($valor) && $valor !== null)) {
                     $valido = false;
                     break;
+                }
+                if ($consulta === 'pendientes') {
+                    $importe = $fila['IMPORTE_DEUDA'] ?? null;
+                    if (! array_key_exists('IMPORTE_DEUDA', $fila)
+                        || ($importe !== null && (! is_string($importe) && ! is_int($importe) && ! is_float($importe)))
+                        || ($importe !== null && ! preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', (string) $importe))) {
+                        $valido = false;
+                        break;
+                    }
                 }
             }
         }
