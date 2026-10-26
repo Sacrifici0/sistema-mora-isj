@@ -27,6 +27,8 @@ class ClienteInstitucional
             ['SUCIVE', 'contribuyentes'] => 'sucive/contribuyentes',
             ['GeoPagos', 'pendientes'] => 'facturas/pendientes',
             ['SUCIVE', 'pendientes'] => 'sucive/facturas/pendientes',
+            ['GeoPagos', 'canceladas'] => 'facturas/canceladas',
+            ['SUCIVE', 'canceladas'] => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Consulta institucional no admitida.'),
         };
         $pagina = (int) ($query['page'] ?? 1);
@@ -51,14 +53,23 @@ class ClienteInstitucional
                     $valido = false;
                     break;
                 }
-                if ($consulta === 'pendientes') {
-                    $importe = $fila['IMPORTE_DEUDA'] ?? null;
-                    if (! array_key_exists('IMPORTE_DEUDA', $fila)
+                if ($consulta !== 'contribuyentes') {
+                    $campoImporte = $consulta === 'pendientes' ? 'IMPORTE_DEUDA' : 'IMPORTE_TOTAL';
+                    $importe = $fila[$campoImporte] ?? null;
+                    if (! array_key_exists($campoImporte, $fila)
                         || ($importe !== null && (! is_string($importe) && ! is_int($importe) && ! is_float($importe)))
                         || ($importe !== null && ! preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', (string) $importe))) {
                         $valido = false;
                         break;
                     }
+                }
+                if ($consulta === 'canceladas'
+                    && (! isset($fila['NUMERO_COBRO'], $fila['FECHA_COBRO'])
+                        || (! is_int($fila['NUMERO_COBRO']) && ! (is_string($fila['NUMERO_COBRO']) && ctype_digit($fila['NUMERO_COBRO'])))
+                        || ! is_string($fila['FECHA_COBRO'])
+                        || ! preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $fila['FECHA_COBRO']))) {
+                    $valido = false;
+                    break;
                 }
             }
         }

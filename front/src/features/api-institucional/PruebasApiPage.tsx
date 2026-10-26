@@ -103,7 +103,7 @@ export function PruebasApiPage() {
         <h2 className="text-lg font-semibold">Pruebas de la API institucional</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Consultas reales de solo lectura a GeoPagos y SUCIVE. Las credenciales se utilizan
-          únicamente en Laravel. Podés explorar contribuyentes y deudas pendientes de ambos orígenes o diagnosticar los seis endpoints.
+          únicamente en Laravel. Podés explorar contribuyentes, deudas pendientes y cobros de ambos orígenes o diagnosticar los seis endpoints.
         </p>
       </div>
 

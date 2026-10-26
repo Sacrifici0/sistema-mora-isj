@@ -144,6 +144,69 @@ class PruebasApiInstitucionalTest extends TestCase
     }
 
     #[DataProvider('origenesPendientes')]
+    public function test_canceladas_preserva_cobros_y_envia_periodo_y_filtros(string $sufijo, string $origen): void
+    {
+        $filas = [
+            ['CM' => 1001, 'NUMERO_PADRON' => '00123', 'NUMERO_COBRO' => $sufijo === 'sucive' ? '0066657657' : 728024,
+                'FECHA_COBRO' => $sufijo === 'sucive' ? '2026-03-28' : '2026-03-28 14:30:00',
+                'IMPORTE_TOTAL' => '1343.0000', 'PERSONA' => null, 'DOCUMENTO' => null,
+                'ORIGEN_DATOS_PERSONALES' => 'CONVENIO', 'CM_CONVENIO_DATOS_PERSONALES' => 1001],
+            ['CM' => 1002, 'NUMERO_COBRO' => '9007199254740993', 'FECHA_COBRO' => '2026-03-28', 'IMPORTE_TOTAL' => null],
+            ['CM' => 1003, 'NUMERO_COBRO' => '3', 'FECHA_COBRO' => '2026-03-28', 'IMPORTE_TOTAL' => '-0.01'],
+        ];
+        Http::fake(['*' => Http::response(['data' => $filas, 'meta' => ['total' => 28, 'current_page' => 2, 'per_page' => 25, 'last_page' => 2, 'has_more' => false]])]);
+        $parametros = ['page' => 2, 'fecha_desde' => '2026-03-22', 'fecha_hasta' => '2026-03-29', 'cm' => '1001',
+            'documento' => '00123', 'numero_cobro' => '0066657657'];
+        if ($sufijo === 'sucive') $parametros['matricula'] = 'ABC123';
+        $this->actingAs($this->administrador())->getJson("/api/pruebas-api/canceladas-{$sufijo}?".http_build_query($parametros))
+            ->assertOk()->assertJsonPath('consulta', 'canceladas')->assertJsonPath('origen', $origen)->assertJsonPath('data', $filas);
+        $endpoint = $sufijo === 'sucive' ? 'sucive/facturas/canceladas' : 'facturas/canceladas';
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://institucional.test/api/v1/utec/'.$endpoint)
+            && $r['fecha_desde'] === '2026-03-22' && $r['fecha_hasta'] === '2026-03-29'
+            && $r['numero_cobro'] === '0066657657' && $r['documento'] === '00123' && $r['page'] == 2
+            && ($sufijo !== 'sucive' || $r['matricula'] === 'ABC123'));
+        foreach (['contribuyentes', 'padrones', 'deudas', 'pagos_informados', 'sincronizaciones'] as $tabla) {
+            $this->assertDatabaseCount($tabla, 0);
+        }
+    }
+
+    #[DataProvider('origenesPendientes')]
+    public function test_canceladas_valida_fechas_y_permisos_antes_de_consultar(string $sufijo): void
+    {
+        $ruta = "/api/pruebas-api/canceladas-{$sufijo}";
+        $this->getJson($ruta)->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('sincronizar'))->getJson($ruta)->assertForbidden();
+        $this->actingAs($this->administrador())->getJson($ruta)->assertUnprocessable()->assertJsonValidationErrors(['fecha_desde', 'fecha_hasta']);
+        foreach (['2026-03-22', '2026-03-21', '2026-02-30'] as $hasta) {
+            $this->getJson($ruta.'?fecha_desde=2026-03-22&fecha_hasta='.$hasta)->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
+        }
+        $this->getJson($ruta.'?fecha_desde=2026-03-22&fecha_hasta=2026-03-29&convenio=SI&numero_cobro[]=x')
+            ->assertUnprocessable()->assertJsonValidationErrors(['convenio', 'numero_cobro']);
+        Http::assertNothingSent();
+    }
+
+    public function test_filtros_de_cobros_no_se_admiten_en_otras_consultas(): void
+    {
+        $this->actingAs($this->administrador());
+        foreach (['contribuyentes', 'pendientes'] as $consulta) {
+            $this->getJson("/api/pruebas-api/{$consulta}-geopagos?fecha_desde=2026-03-22&fecha_hasta=2026-03-29&numero_cobro=12")
+                ->assertUnprocessable()->assertJsonValidationErrors(['fecha_desde', 'fecha_hasta', 'numero_cobro']);
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_canceladas_distingue_vacio_de_cobro_incompleto(): void
+    {
+        $meta = ['total' => 0, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false];
+        Http::fakeSequence()->push(['data' => [], 'meta' => $meta])
+            ->push(['data' => [['CM' => 1, 'IMPORTE_TOTAL' => '2.00']], 'meta' => [...$meta, 'total' => 1]]);
+        $this->actingAs($this->administrador());
+        $ruta = '/api/pruebas-api/canceladas-sucive?fecha_desde=2026-03-22&fecha_hasta=2026-03-29';
+        $this->getJson($ruta)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($ruta)->assertStatus(502)->assertJsonPath('message', 'El servicio institucional respondió con una página de formato inesperado.');
+    }
+
+    #[DataProvider('origenesPendientes')]
     public function test_pendientes_filtra_y_conserva_importes_nulos_y_datos_del_padron(string $sufijo, string $origen, string $endpoint): void
     {
         $filas = [

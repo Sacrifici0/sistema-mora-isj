@@ -143,6 +143,14 @@ el detalle conserva los valores originales. Los nulos no se interpretan como cer
 El importe es agregado por padrón, no por factura o tributo; no se calcula un total
 consolidado porque puede existir deuda de convenios compartida entre padrones.
 
+**Cobros / facturas canceladas** permite consultar GeoPagos y SUCIVE con un
+intervalo obligatorio: fecha inicial incluida y fecha final excluida. Admite
+documento y número de cobro, además de los filtros comunes; convenio es exclusivo
+de pendientes. El listado muestra el último cobro por padrón dentro del período,
+no todos los pagos ni un saldo actualizado. Se conservan el número de cobro como
+lo devuelve la API, la precisión de importes textuales y la procedencia personal.
+Las fechas con hora se muestran sin convertirlas a otra zona horaria.
+
 Los endpoints de facturas canceladas requieren fechas:
 la inicial se incluye y la final se excluye. Los demás consultan el conjunto
 de forma paginada en la API institucional. El diagnóstico solicita una sola fila

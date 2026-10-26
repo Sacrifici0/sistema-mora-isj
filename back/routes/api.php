@@ -71,7 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('can:sincronizar')->group(function () {
         Route::get('/pruebas-api/endpoints', [PruebasApiInstitucionalController::class, 'index']);
         foreach (['GeoPagos' => 'geopagos', 'SUCIVE' => 'sucive'] as $origen => $sufijo) {
-            foreach (['contribuyentes', 'pendientes'] as $consulta) {
+            foreach (['contribuyentes', 'pendientes', 'canceladas'] as $consulta) {
                 Route::get("/pruebas-api/{$consulta}-{$sufijo}", [PruebasApiInstitucionalController::class, 'consultar'])
                     ->defaults('origen', $origen)
                     ->defaults('consulta', $consulta)
