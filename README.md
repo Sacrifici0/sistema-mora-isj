@@ -123,9 +123,17 @@ igual en la tabla `sincronizaciones`. El detalle de la API está en
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
 en el menú o <http://localhost:8080/pruebas-api>. Elegir un endpoint y ejecutar
-una consulta a la vez. Los endpoints de facturas canceladas requieren fechas:
+una consulta a la vez. El listado superior permite explorar los **contribuyentes
+GeoPagos**: seleccionar 10, 25, 50 o 100 registros por página, consultar, navegar
+con Anterior/Siguiente y abrir «Ver todos los campos». Muestra los datos del
+servicio, los valores nulos y vacíos y la fecha de consulta. No importa registros
+a la cartera. La consulta exige administrador activo y permiso `sincronizar`.
+
+Los endpoints de facturas canceladas requieren fechas:
 la inicial se incluye y la final se excluye. Los demás consultan el conjunto
-completo, sin paginación. Límite local de diagnóstico: seis pruebas por minuto.
+de forma paginada en la API institucional. El diagnóstico solicita una sola fila
+y utiliza `meta.total` para informar la cantidad. Límite local: seis consultas
+por minuto para el listado y el diagnóstico; los cambios de página consumen consultas.
 
 El resultado muestra el estado HTTP **institucional**, la cantidad de registros y la
 duración total (incluidos los reintentos). Un arreglo vacío es válido. Un HTTP
@@ -133,8 +141,9 @@ duración total (incluidos los reintentos). Un arreglo vacío es válido. Un HTT
 de `/api/pruebas-api/probar` significa que terminó el diagnóstico: su campo
 `estado` indica si la consulta externa fue correcta.
 
-Las credenciales permanecen en Laravel. No se devuelve el contenido de los
-registros ni cuerpos de error institucionales, y no se actualizan la cartera ni
+Las credenciales permanecen en Laravel. El listado devuelve una página de registros
+y sus metadatos; el diagnóstico solo devuelve un resumen. No se exponen cuerpos
+de error institucionales, y no se actualizan la cartera ni
 el historial de sincronizaciones. Esta herramienta temporal no está limitada
 por entorno: eliminar su página, rutas y acceso del menú antes de producción.
 

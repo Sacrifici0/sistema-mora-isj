@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PruebaApiInstitucionalRequest;
+use App\Http\Requests\ConsultaContribuyentesGeopagosRequest;
 use App\Integrations\Institucional\ClienteInstitucional;
 use App\Integrations\Institucional\EndpointsInstitucionales;
 use Illuminate\Http\Client\ConnectionException;
@@ -16,6 +17,31 @@ use RuntimeException;
 
 class PruebasApiInstitucionalController extends Controller
 {
+    public function contribuyentesGeopagos(ConsultaContribuyentesGeopagosRequest $request, ClienteInstitucional $cliente): JsonResponse
+    {
+        try {
+            return response()->json([
+                ...$cliente->paginaContribuyentesGeopagos($request->validated()),
+                'fecha' => now()->toIso8601String(),
+                'origen' => 'GeoPagos',
+            ])->header('Cache-Control', 'no-store');
+        } catch (RequestException $e) {
+            $mensaje = 'El servicio institucional respondió con error (HTTP '.$e->response->status().').';
+            $status = 502;
+        } catch (ConnectionException) {
+            $mensaje = 'No se pudo conectar con el servicio o se agotó el tiempo de espera.';
+            $status = 504;
+        } catch (\UnexpectedValueException) {
+            $mensaje = 'El servicio institucional respondió con una página de formato inesperado.';
+            $status = 502;
+        } catch (RuntimeException) {
+            $mensaje = 'No se pudo preparar la conexión. Revisá la configuración institucional del backend.';
+            $status = 503;
+        }
+
+        return response()->json(['message' => $mensaje], $status)->header('Cache-Control', 'no-store');
+    }
+
     public function index(Request $request): JsonResponse
     {
         abort_unless($request->user()->estado === 'activo'

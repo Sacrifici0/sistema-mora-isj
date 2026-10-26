@@ -9,6 +9,7 @@ import { api, ApiError } from '@/shared/api/http'
 import { formatearEntero, SIN_DATO } from '@/shared/lib/formato'
 import { cn } from '@/shared/lib/utils'
 import { fechaVisible } from '@/shared/lib/fecha'
+import { ContribuyentesGeopagos } from './ContribuyentesGeopagos'
 
 type Endpoint = {
   endpoint: string
@@ -97,14 +98,16 @@ export function PruebasApiPage() {
   }
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
+    <section className="mx-auto max-w-7xl space-y-5">
       <div>
         <h2 className="text-lg font-semibold">Pruebas de la API institucional</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Consultas reales de solo lectura a GeoPagos y SUCIVE. Las credenciales se utilizan
-          únicamente en Laravel; esta pantalla no muestra datos personales ni importa la cartera.
+          únicamente en Laravel. Podés explorar contribuyentes GeoPagos o diagnosticar los seis endpoints.
         </p>
       </div>
+
+      <ContribuyentesGeopagos />
 
       {cargando && <p role="status" className="flex items-center gap-2 text-sm"><CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />Cargando endpoints…</p>}
       {error && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
@@ -148,7 +151,7 @@ export function PruebasApiPage() {
               </div>
             ) : (
               <p className="rounded-sm bg-muted px-3 py-2.5 text-sm">
-                Este endpoint devuelve el conjunto completo, sin filtros ni paginación. Puede tardar y consumir más recursos.
+                El diagnóstico solicita una sola fila y muestra el total informado por el servicio. Para explorar contribuyentes GeoPagos, usá el listado superior.
               </p>
             )}
 

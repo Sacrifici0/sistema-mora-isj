@@ -34,6 +34,70 @@ class PruebasApiInstitucionalTest extends TestCase
         return $usuario;
     }
 
+    public function test_listado_geopagos_devuelve_una_pagina_y_no_importa_datos(): void
+    {
+        $meta = ['total' => 3, 'current_page' => 2, 'per_page' => 2, 'last_page' => 2, 'has_more' => false];
+        Http::fake(['*' => Http::response(['data' => [['CM' => 1001, 'NUMERO_PADRON' => 100001, 'NOMBRE_PERSONAS' => 'Persona ficticia', 'EMAIL_PERSONAS' => '', 'NOMBRE_GEOPAGOS' => null]], 'meta' => $meta])]);
+        $respuesta = $this->actingAs($this->administrador())
+            ->getJson('/api/pruebas-api/contribuyentes-geopagos?page=2&per_page=2&nombre=Persona&endpoint=https://otro.test')
+            ->assertOk()->assertJsonPath('data.0.CM', 1001)->assertJsonPath('data.0.EMAIL_PERSONAS', '')
+            ->assertJsonPath('data.0.NOMBRE_GEOPAGOS', null)->assertJsonPath('meta', $meta)
+            ->assertJsonStructure(['fecha', 'origen']);
+        $this->assertStringContainsString('no-store', $respuesta->headers->get('Cache-Control'));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://institucional.test/api/v1/utec/contribuyentes-geopagos')
+            && $r['page'] == 2 && $r['per_page'] == 2 && $r['nombre'] === 'Persona' && $r['include_total'] === 'true'
+            && ! isset($r['endpoint']));
+        foreach (['contribuyentes', 'padrones', 'deudas', 'sincronizaciones'] as $tabla) {
+            $this->assertDatabaseCount($tabla, 0);
+        }
+    }
+
+    public function test_listado_geopagos_exige_sesion_permiso_y_administrador_activo(): void
+    {
+        $ruta = '/api/pruebas-api/contribuyentes-geopagos';
+        $this->getJson($ruta)->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('sincronizar'))->getJson($ruta)->assertForbidden();
+        $sinPermiso = $this->usuarioCon('ver_cartera');
+        $sinPermiso->roles()->attach(Rol::firstOrCreate(['nombre' => 'ADMINISTRADOR'])->id);
+        $this->actingAs($sinPermiso)->getJson($ruta)->assertForbidden();
+        $inactivo = $this->administrador();
+        $inactivo->update(['estado' => 'inactivo']);
+        $this->actingAs($inactivo)->getJson($ruta)->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_listado_geopagos_valida_paginacion_y_filtros(): void
+    {
+        $this->actingAs($this->administrador())
+            ->getJson('/api/pruebas-api/contribuyentes-geopagos?page=0&per_page=1001&cm=abc&nombre[]=x')
+            ->assertUnprocessable()->assertJsonValidationErrors(['page', 'per_page', 'cm', 'nombre']);
+        Http::assertNothingSent();
+    }
+
+    public function test_listado_geopagos_distingue_vacio_de_respuesta_invalida(): void
+    {
+        $meta = ['total' => 0, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false];
+        Http::fakeSequence()->push(['data' => [], 'meta' => $meta])
+            ->push(['data' => []])
+            ->push(['data' => [['NOMBRE_PERSONAS' => 'Sin CM']], 'meta' => $meta])
+            ->push('<html>Información interna</html>');
+        $this->actingAs($this->administrador());
+        $this->getJson('/api/pruebas-api/contribuyentes-geopagos')->assertOk()->assertJsonCount(0, 'data');
+        for ($i = 0; $i < 3; $i++) {
+            $this->getJson('/api/pruebas-api/contribuyentes-geopagos')->assertStatus(502)
+                ->assertJsonPath('message', 'El servicio institucional respondió con una página de formato inesperado.');
+        }
+    }
+
+    public function test_listado_geopagos_no_expone_errores_externos(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'clave-secreta y traza interna'], 401)]);
+        $respuesta = $this->actingAs($this->administrador())->getJson('/api/pruebas-api/contribuyentes-geopagos')
+            ->assertStatus(502)->assertJsonPath('message', 'El servicio institucional respondió con error (HTTP 401).');
+        $this->assertStringNotContainsString('clave-secreta', $respuesta->getContent());
+    }
+
     public function test_exige_sesion_y_rol_administrador_ademas_del_permiso(): void
     {
         $this->getJson('/api/pruebas-api/endpoints')->assertUnauthorized();

@@ -19,6 +19,40 @@ use RuntimeException;
  */
 class ClienteInstitucional
 {
+    /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */
+    public function paginaContribuyentesGeopagos(array $query): array
+    {
+        $pagina = (int) ($query['page'] ?? 1);
+        $cantidad = (int) ($query['per_page'] ?? 25);
+        $respuesta = $this->http()->withoutRedirecting()->get('contribuyentes-geopagos', [
+            ...$query, 'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
+        ])->throw();
+        $datos = $respuesta->json('data');
+        $meta = $respuesta->json('meta');
+        $valido = $respuesta->successful() && is_array($datos) && array_is_list($datos)
+            && count($datos) <= $cantidad && is_array($meta)
+            && is_int($meta['total'] ?? null) && $meta['total'] >= 0
+            && ($meta['current_page'] ?? null) === $pagina
+            && ($meta['per_page'] ?? null) === $cantidad
+            && is_int($meta['last_page'] ?? null) && $meta['last_page'] >= 0
+            && is_bool($meta['has_more'] ?? null);
+        if ($valido) {
+            foreach ($datos as $fila) {
+                if (! is_array($fila) || ! isset($fila['CM'])
+                    || (! is_int($fila['CM']) && ! (is_string($fila['CM']) && ctype_digit($fila['CM'])))
+                    || collect($fila)->contains(fn ($valor) => ! is_scalar($valor) && $valor !== null)) {
+                    $valido = false;
+                    break;
+                }
+            }
+        }
+        if (! $valido) {
+            throw new \UnexpectedValueException('El servicio institucional respondió con una página de formato inesperado.');
+        }
+
+        return ['data' => $datos, 'meta' => $meta];
+    }
+
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */
     private const MAXIMO_PAGINAS = 10_000;
 
