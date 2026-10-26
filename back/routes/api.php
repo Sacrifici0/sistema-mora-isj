@@ -70,7 +70,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('can:sincronizar')->group(function () {
         Route::get('/pruebas-api/endpoints', [PruebasApiInstitucionalController::class, 'index']);
-        Route::get('/pruebas-api/contribuyentes-geopagos', [PruebasApiInstitucionalController::class, 'contribuyentesGeopagos'])
+        Route::get('/pruebas-api/contribuyentes-geopagos', [PruebasApiInstitucionalController::class, 'contribuyentes'])
+            ->defaults('origen', 'GeoPagos')
+            ->middleware('throttle:6,1');
+        Route::get('/pruebas-api/contribuyentes-sucive', [PruebasApiInstitucionalController::class, 'contribuyentes'])
+            ->defaults('origen', 'SUCIVE')
             ->middleware('throttle:6,1');
         Route::post('/pruebas-api/probar', [PruebasApiInstitucionalController::class, 'probar'])
             ->middleware('throttle:6,1');

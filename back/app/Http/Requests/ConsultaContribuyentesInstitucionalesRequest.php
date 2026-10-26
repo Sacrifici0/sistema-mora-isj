@@ -6,7 +6,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class ConsultaContribuyentesGeopagosRequest extends FormRequest
+class ConsultaContribuyentesInstitucionalesRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -24,6 +24,7 @@ class ConsultaContribuyentesGeopagosRequest extends FormRequest
             'nombre' => ['sometimes', 'string', 'max:255'],
             'localidad' => ['sometimes', 'string', 'max:255'],
             'tipo_padron' => ['sometimes', 'string', 'max:255'],
+            'matricula' => [$this->route('origen') === 'SUCIVE' ? 'sometimes' : 'prohibited', 'string', 'max:255'],
         ];
     }
 

@@ -124,10 +124,16 @@ igual en la tabla `sincronizaciones`. El detalle de la API está en
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
 en el menú o <http://localhost:8080/pruebas-api>. Elegir un endpoint y ejecutar
 una consulta a la vez. El listado superior permite explorar los **contribuyentes
-GeoPagos**: seleccionar 10, 25, 50 o 100 registros por página, consultar, navegar
+GeoPagos y SUCIVE**: elegir origen, seleccionar 10, 25, 50 o 100 registros por página, consultar, navegar
 con Anterior/Siguiente y abrir «Ver todos los campos». Muestra los datos del
 servicio, los valores nulos y vacíos y la fecha de consulta. No importa registros
 a la cartera. La consulta exige administrador activo y permiso `sincronizar`.
+
+Se puede filtrar por CM, número de padrón, nombre, localidad y tipo de padrón;
+SUCIVE también admite matrícula. Nombre y localidad permiten coincidencias
+parciales. Al cambiar origen, filtros o cantidad se cancela la solicitud anterior
+y se limpia el resultado; «Consultar registros» comienza en la página 1.
+El detalle de SUCIVE incluye matrícula y procedencia de los datos personales.
 
 Los endpoints de facturas canceladas requieren fechas:
 la inicial se incluye y la final se excluye. Los demás consultan el conjunto

@@ -98,6 +98,46 @@ class PruebasApiInstitucionalTest extends TestCase
         $this->assertStringNotContainsString('clave-secreta', $respuesta->getContent());
     }
 
+    public function test_listado_sucive_conserva_procedencia_y_envia_solo_filtros_admitidos(): void
+    {
+        $fila = ['CM' => 7664543, 'MATRICULA' => '', 'NOMBRE_PERSONAS' => null,
+            'ORIGEN_DATOS_PERSONALES' => 'CONVENIO', 'CM_CONVENIO_DATOS_PERSONALES' => 7664543];
+        $meta = ['total' => 1, 'current_page' => 1, 'per_page' => 25, 'last_page' => 1, 'has_more' => false];
+        Http::fake(['*' => Http::response(['data' => [$fila], 'meta' => $meta])]);
+        $filtros = ['cm' => '7664543', 'numero_padron' => '00123', 'nombre' => 'Ana Pérez',
+            'localidad' => 'San José', 'tipo_padron' => 'VAR', 'matricula' => 'ABC123', 'origen' => 'GeoPagos'];
+        $this->actingAs($this->administrador())
+            ->getJson('/api/pruebas-api/contribuyentes-sucive?'.http_build_query($filtros))
+            ->assertOk()->assertJsonPath('origen', 'SUCIVE')->assertJsonPath('data.0', $fila);
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://institucional.test/api/v1/utec/sucive/contribuyentes')
+            && $r['cm'] === '7664543' && $r['numero_padron'] === '00123' && $r['nombre'] === 'Ana Pérez'
+            && $r['localidad'] === 'San José' && $r['tipo_padron'] === 'VAR' && $r['matricula'] === 'ABC123'
+            && ! isset($r['origen']));
+        foreach (['contribuyentes', 'padrones', 'deudas', 'sincronizaciones'] as $tabla) {
+            $this->assertDatabaseCount($tabla, 0);
+        }
+    }
+
+    public function test_matricula_solo_se_admite_en_sucive_y_se_validan_los_filtros(): void
+    {
+        $this->actingAs($this->administrador());
+        $this->getJson('/api/pruebas-api/contribuyentes-geopagos?matricula=ABC')->assertUnprocessable()->assertJsonValidationErrors('matricula');
+        $this->getJson('/api/pruebas-api/contribuyentes-sucive?matricula[]=ABC&localidad[]=x')->assertUnprocessable()
+            ->assertJsonValidationErrors(['matricula', 'localidad']);
+        Http::assertNothingSent();
+    }
+
+    public function test_listado_sucive_exige_los_mismos_permisos(): void
+    {
+        $ruta = '/api/pruebas-api/contribuyentes-sucive';
+        $this->getJson($ruta)->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('sincronizar'))->getJson($ruta)->assertForbidden();
+        $usuario = $this->administrador();
+        $usuario->update(['estado' => 'inactivo']);
+        $this->actingAs($usuario)->getJson($ruta)->assertForbidden();
+        Http::assertNothingSent();
+    }
+
     public function test_exige_sesion_y_rol_administrador_ademas_del_permiso(): void
     {
         $this->getJson('/api/pruebas-api/endpoints')->assertUnauthorized();

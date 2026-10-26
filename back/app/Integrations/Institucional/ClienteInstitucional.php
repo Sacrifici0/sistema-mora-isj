@@ -20,11 +20,16 @@ use RuntimeException;
 class ClienteInstitucional
 {
     /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */
-    public function paginaContribuyentesGeopagos(array $query): array
+    public function paginaContribuyentes(string $origen, array $query): array
     {
+        $endpoint = match ($origen) {
+            'GeoPagos' => 'contribuyentes-geopagos',
+            'SUCIVE' => 'sucive/contribuyentes',
+            default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
+        };
         $pagina = (int) ($query['page'] ?? 1);
         $cantidad = (int) ($query['per_page'] ?? 25);
-        $respuesta = $this->http()->withoutRedirecting()->get('contribuyentes-geopagos', [
+        $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
             ...$query, 'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
         ])->throw();
         $datos = $respuesta->json('data');
