@@ -97,6 +97,7 @@ class CarteraService
         ];
     }
 
+   
     public function ficha(Deuda $deuda): Deuda
     {
         $deuda = $this->mora->proyectar(Deuda::query())->findOrFail($deuda->id);
@@ -110,7 +111,11 @@ class CarteraService
             'facturas',
             'acciones.tipoAccion',
             'acciones.canal',
-            'acciones.usuario'
+            'acciones.usuario',
+            'historialMora' => fn ($query) => $query
+                ->with('rangoMora')
+                ->orderByDesc('fecha_desde')
+                ->orderByDesc('id'),
         ]);
         $deuda->setAttribute('clasificaciones_deudor', ClasificacionDeudor::clasificar($deuda->padron->pad_tipo, $deuda->tributos_informados));
         // Última observación del CM, incluso si quedó pendiente por un conflicto.
@@ -127,6 +132,7 @@ class CarteraService
 
         return $deuda;
     }
+
 
     private function filtrar(Builder $query, array $filtros): Builder
     {
