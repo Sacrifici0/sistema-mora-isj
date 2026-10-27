@@ -87,6 +87,7 @@ class CarteraService
         ];
     }
 
+   
     public function ficha(Deuda $deuda): Deuda
     {
         return $deuda->load([
@@ -99,9 +100,14 @@ class CarteraService
             'facturas',
             'acciones.tipoAccion',
             'acciones.canal',
-            'acciones.usuario'
+            'acciones.usuario',
+            'historialMora' => fn ($query) => $query
+                ->with('rangoMora')
+                ->orderByDesc('fecha_desde')
+                ->orderByDesc('id'),
         ]);
     }
+
 
     private function filtrar(Builder $query, array $filtros): Builder
     {

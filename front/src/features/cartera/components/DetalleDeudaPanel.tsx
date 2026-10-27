@@ -126,6 +126,42 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                 </Datos>
               </Seccion>
 
+                            
+              <Seccion titulo={`Historial de mora (${detalle.historial_mora.length})`}>
+                <Lista
+                  items={detalle.historial_mora}
+                  vacio="Sin cambios de rango registrados."
+                  render={(item) => (
+                    <>
+                      <div>
+                        <div className="font-medium">
+                          {item.rango_mora?.nombre ?? SIN_DATO}
+                        </div>
+
+                        <div className="text-xs text-muted-foreground">
+                          Desde {formatearFecha(item.fecha_desde)}
+                          {' · '}
+                          {item.fecha_hasta
+                            ? `Hasta ${formatearFecha(item.fecha_hasta)}`
+                            : 'Rango actual'}
+                        </div>
+
+                        {item.motivo && (
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            {item.motivo}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 text-right text-sm tabular-nums">
+                        {item.dias_mora} días
+                      </div>
+                    </>
+                  )}
+                />
+              </Seccion>
+
+
               <Seccion titulo="Contribuyente">
                 <Datos>
                   <Dato etiqueta="Nombre" valor={detalle.padron.contribuyente.nombre} />

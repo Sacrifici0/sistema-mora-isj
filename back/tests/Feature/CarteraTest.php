@@ -141,4 +141,64 @@ class CarteraTest extends TestCase
         $this->assertNotNull($fila['ultima_gestion']);
         $this->assertStringStartsWith('2026-10-05', $fila['ultima_gestion']);
     }
+
+    
+public function test_el_detalle_de_deuda_incluye_historial_de_mora(): void
+{
+    $deuda = Deuda::factory()->create();
+
+    $temprana = RangoMora::factory()->temprana()->create();
+    $inicial = RangoMora::factory()->inicial()->create();
+
+    $fechaAnterior = now()->subDays(10);
+    $fechaCambio = now()->subDays(2);
+
+    \App\Models\HistorialMora::create([
+        'deuda_id' => $deuda->id,
+        'rango_mora_id' => $temprana->id,
+        'fecha_desde' => $fechaAnterior,
+        'fecha_hasta' => $fechaCambio,
+        'dias_mora' => 80,
+        'motivo' => 'Registro anterior',
+    ]);
+
+    \App\Models\HistorialMora::create([
+        'deuda_id' => $deuda->id,
+        'rango_mora_id' => $inicial->id,
+        'fecha_desde' => $fechaCambio,
+        'fecha_hasta' => null,
+        'dias_mora' => 95,
+        'motivo' => 'Cambio de rango',
+    ]);
+
+    $this->actingAs($this->usuarioCon('ver_cartera'));
+
+    $this->getJson("/api/cartera/{$deuda->id}")
+        ->assertOk()
+        ->assertJsonPath('id', $deuda->id)
+        ->assertJsonPath('historial_mora.0.dias_mora', 95)
+        ->assertJsonPath('historial_mora.0.rango_mora.nombre', 'Inicial')
+        ->assertJsonPath('historial_mora.1.dias_mora', 80)
+        ->assertJsonPath('historial_mora.1.rango_mora.nombre', 'Temprana')
+        ->assertJsonCount(2, 'historial_mora');
+}
+
+public function test_el_detalle_de_deuda_exige_autenticacion(): void
+{
+    $deuda = Deuda::factory()->create();
+
+    $this->getJson("/api/cartera/{$deuda->id}")
+        ->assertUnauthorized();
+}
+
+public function test_el_detalle_de_deuda_exige_permiso_ver_cartera(): void
+{
+    $deuda = Deuda::factory()->create();
+
+    $this->actingAs($this->usuarioCon('registrar_acciones'));
+
+    $this->getJson("/api/cartera/{$deuda->id}")
+        ->assertForbidden();
+}
+
 }

@@ -108,6 +108,19 @@ export type AccionDeuda = {
   } | null
 }
 
+
+export type HistorialMoraDeuda = {
+  id: number
+  deuda_id: number
+  rango_mora_id: number
+  fecha_desde: string
+  fecha_hasta: string | null
+  dias_mora: number
+  motivo: string | null
+  rango_mora: Segmento | null
+}
+
+
 export type DetalleDeuda = {
   id: number
   padron_id: number
@@ -140,5 +153,6 @@ export type DetalleDeuda = {
   rango_mora: Segmento | null
   facturas: FacturaDeuda[]
   acciones: AccionDeuda[]
+  historial_mora: HistorialMoraDeuda[]
 }
 
