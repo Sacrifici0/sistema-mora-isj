@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Estado e historial de la conexión con la API institucional. | `ver_sincronizacion` |
+| Sincronización | Estado por endpoint, última ejecución, errores e historial de la sincronización con la API institucional. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -101,6 +101,30 @@ docker compose exec api php artisan institucional:probar
 Sin credenciales cargadas, la prueba falla con un mensaje explícito y queda registrada
 igual en la tabla `sincronizaciones`. El detalle de la API está en
 [docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
+
+#### Sincronización completa
+
+**Sincronización** muestra el estado de cada endpoint, la última ejecución, los errores y
+el historial. Con el permiso `sincronizar`, **Sincronizar ahora** encola una corrida, y la
+página consulta el avance cada 5 segundos mientras dure. La corrida la ejecuta el servicio
+`worker`, así que tiene que estar levantado.
+
+La ejecución automática es diaria y se configura en `back/.env`. La hora es de Montevideo y
+el servicio `scheduler` tiene que estar levantado:
+
+```sh
+SINCRONIZACION_AUTOMATICA=true   # false por defecto; true en producción
+SINCRONIZACION_HORA=03:00
+```
+
+Para depurar sin la cola, el comando corre en el mismo proceso y muestra el resultado por endpoint:
+
+```sh
+docker compose exec api php artisan sincronizacion:ejecutar --ahora
+```
+
+Cada endpoint se lee mediante un importador registrado en `back/config/sincronizacion.php`.
+Mientras no haya ninguno, la sincronización responde «No hay importadores configurados todavía.».
 
 #### Pruebas manuales de los seis endpoints
 

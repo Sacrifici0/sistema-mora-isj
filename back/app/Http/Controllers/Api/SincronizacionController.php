@@ -5,32 +5,77 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SincronizacionIndexRequest;
+use App\Http\Resources\SincronizacionResource;
 use App\Integrations\Institucional\ClienteInstitucional;
+use App\Integrations\Institucional\ErrorInstitucional;
+use App\Jobs\EjecutarSincronizacion;
 use App\Models\Fuente;
 use App\Models\Sincronizacion;
 use App\Services\Auditoria\Auditor;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
+use App\Services\Sincronizacion\ConsultaSincronizacionService;
+use App\Services\Sincronizacion\EjecutorSincronizacion;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
-use RuntimeException;
+use Illuminate\Support\Str;
+use Throwable;
 
 class SincronizacionController extends Controller
 {
     public function __construct(
         private readonly ClienteInstitucional $cliente,
         private readonly Auditor $auditor,
+        private readonly ConsultaSincronizacionService $consulta,
     ) {}
 
     public function estado(): JsonResponse
     {
-        $ultimaExitosa = $this->fila(Sincronizacion::with('fuente:id,nombre')->where('estado', 'ok')->orderByDesc('fecha_inicio')->first());
-        $historial = Sincronizacion::with('fuente:id,nombre')->orderByDesc('fecha_inicio')->limit(20)->get()->map(fn ($s) => $this->fila($s))->toArray();
+        return response()->json($this->consulta->estado());
+    }
+
+    public function index(SincronizacionIndexRequest $request): AnonymousResourceCollection
+    {
+        return SincronizacionResource::collection($this->consulta->listar($request->validated()));
+    }
+
+    public function show(Sincronizacion $sincronizacion): JsonResponse
+    {
+        $sincronizacion->load(['fuente:id,nombre', 'usuario:id,name']);
 
         return response()->json([
-            'ultima_exitosa' => $ultimaExitosa,
-            'historial' => $historial,
+            'data' => new SincronizacionResource($sincronizacion),
+            'errores' => $this->consulta->errores($sincronizacion),
         ]);
+    }
+
+    public function ejecutar(EjecutorSincronizacion $ejecutor): JsonResponse
+    {
+        if ($ejecutor->importadores() === []) {
+            return response()->json(['message' => 'No hay importadores configurados todavía.'], 422);
+        }
+
+        if ($ejecutor->enCurso()) {
+            return response()->json(['message' => 'Ya hay una sincronización en curso.'], 409);
+        }
+
+        $ejecucionId = (string) Str::uuid();
+        EjecutarSincronizacion::dispatch($ejecucionId, Sincronizacion::MANUAL, auth()->id());
+
+        $this->auditor->registrar(
+            Auditor::SINCRONIZAR,
+            'sincronizacion',
+            null,
+            null,
+            ['ejecucion_id' => $ejecucionId],
+            Auditor::EXITOSA,
+            'solicitar',
+        );
+
+        return response()->json([
+            'message' => 'La sincronización comenzó.',
+            'ejecucion_id' => $ejecucionId,
+        ], 202);
     }
 
     public function probar(): JsonResponse
@@ -39,7 +84,7 @@ class SincronizacionController extends Controller
         try {
             $resultado = $this->cliente->probar();
             $fila = $this->registrar([
-                'estado' => 'ok',
+                'estado' => Sincronizacion::OK,
                 'endpoint' => $resultado['endpoint'],
                 'cantidad_registros' => $resultado['registros'],
                 'cantidad_errores' => 0,
@@ -48,64 +93,26 @@ class SincronizacionController extends Controller
 
             return response()->json([
                 'message' => 'Conexión correcta.',
-                'sincronizacion' => $this->fila($fila),
+                'sincronizacion' => new SincronizacionResource($fila),
             ], 200);
-        } catch (RequestException $e) {
+        } catch (Throwable $e) {
+            $error = ErrorInstitucional::describir($e);
+            if ($error['status'] === 500) {
+                report($e);
+            }
+
             $fila = $this->registrar([
-                'estado' => 'error',
+                'estado' => Sincronizacion::ERROR,
                 'endpoint' => 'facturas/canceladas',
                 'cantidad_errores' => 1,
-                'detalle_error' => 'HTTP '.$e->response->status(),
+                'detalle_error' => $error['detalle'],
             ], $inicio);
 
             return response()->json([
-                'message' => 'La API institucional respondió con error.',
-                'sincronizacion' => $this->fila($fila),
-            ], 502);
-        } catch (ConnectionException) {
-            // Timeout o DNS: no extiende RequestException ni RuntimeException.
-            $fila = $this->registrar([
-                'estado' => 'error',
-                'endpoint' => 'facturas/canceladas',
-                'cantidad_errores' => 1,
-                'detalle_error' => 'Sin conexión con la API institucional',
-            ], $inicio);
-
-            return response()->json([
-                'message' => 'No se pudo conectar con la API institucional.',
-                'sincronizacion' => $this->fila($fila),
-            ], 504);
-        } catch (RuntimeException $e) {
-            $fila = $this->registrar([
-                'estado' => 'error',
-                'cantidad_errores' => 1,
-                'detalle_error' => $e->getMessage(),
-            ], $inicio);
-
-            return response()->json([
-                'message' => $e->getMessage(),
-                'sincronizacion' => $this->fila($fila),
-            ], 503);
+                'message' => $error['mensaje'],
+                'sincronizacion' => new SincronizacionResource($fila),
+            ], $error['status']);
         }
-    }
-
-    private function fila(?Sincronizacion $s): ?array
-    {
-        if (! $s) {
-            return null;
-        }
-
-        return [
-            'id' => $s->id,
-            'origen' => $s->fuente?->nombre,
-            'endpoint' => $s->endpoint,
-            'estado' => $s->estado,
-            'fecha_inicio' => $s->fecha_inicio,
-            'fecha_fin' => $s->fecha_fin,
-            'cantidad_registros' => $s->cantidad_registros,
-            'cantidad_errores' => $s->cantidad_errores,
-            'detalle_error' => $s->detalle_error,
-        ];
     }
 
     private function registrar(array $atributos, Carbon $inicio): Sincronizacion
@@ -114,9 +121,12 @@ class SincronizacionController extends Controller
 
         $sincronizacion = Sincronizacion::create(array_merge($atributos, [
             'fuente_id' => $fuenteId,
+            'tipo' => Sincronizacion::PRUEBA,
+            'disparo' => Sincronizacion::MANUAL,
+            'user_id' => auth()->id(),
             'fecha_inicio' => $inicio,
             'fecha_fin' => now(),
-        ]));
+        ]))->load(['fuente:id,nombre', 'usuario:id,name']);
 
         $this->auditor->registrar(
             Auditor::SINCRONIZAR,
@@ -124,7 +134,7 @@ class SincronizacionController extends Controller
             $sincronizacion->id,
             null,
             ['endpoint' => $sincronizacion->endpoint, 'estado' => $sincronizacion->estado, 'detalle_error' => $sincronizacion->detalle_error],
-            $sincronizacion->estado === 'ok' ? Auditor::EXITOSA : Auditor::FALLIDA,
+            $sincronizacion->estado === Sincronizacion::OK ? Auditor::EXITOSA : Auditor::FALLIDA,
             'probar',
         );
 

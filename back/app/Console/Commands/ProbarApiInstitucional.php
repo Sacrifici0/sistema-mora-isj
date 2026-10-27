@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Integrations\Institucional\ClienteInstitucional;
+use App\Integrations\Institucional\ErrorInstitucional;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\RequestException;
-use RuntimeException;
+use Throwable;
 
 class ProbarApiInstitucional extends Command
 {
@@ -22,12 +22,9 @@ class ProbarApiInstitucional extends Command
             $this->info("Conexión correcta con {$resultado['endpoint']}: {$resultado['registros']} registros en la ventana de un día.");
 
             return self::SUCCESS;
-        } catch (RequestException $e) {
-            $this->error('La API institucional respondió HTTP '.$e->response->status().'.');
-
-            return self::FAILURE;
-        } catch (RuntimeException $e) {
-            $this->error($e->getMessage());
+        } catch (Throwable $e) {
+            $error = ErrorInstitucional::describir($e);
+            $this->error($error['mensaje'].' ('.$error['detalle'].')');
 
             return self::FAILURE;
         }

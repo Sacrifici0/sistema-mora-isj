@@ -63,10 +63,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/tipos-accion/{tipoAccion}/segmentos', [TipoAccionController::class, 'segmentos']);
     });
 
-    Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado'])
-        ->middleware('can:ver_sincronizacion');
-    Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar'])
-        ->middleware('can:sincronizar');
+    // /sincronizacion/estado antes de /sincronizacion/{sincronizacion}, igual que /cartera/resumen.
+    Route::middleware('can:ver_sincronizacion')->group(function () {
+        Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado']);
+        Route::get('/sincronizacion', [SincronizacionController::class, 'index']);
+        Route::get('/sincronizacion/{sincronizacion}', [SincronizacionController::class, 'show'])->whereNumber('sincronizacion');
+    });
+
+    Route::middleware('can:sincronizar')->group(function () {
+        Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar']);
+        Route::post('/sincronizacion/ejecutar', [SincronizacionController::class, 'ejecutar'])
+            ->middleware('throttle:3,1');
+    });
 
     Route::middleware('can:sincronizar')->group(function () {
         Route::get('/pruebas-api/endpoints', [PruebasApiInstitucionalController::class, 'index']);
