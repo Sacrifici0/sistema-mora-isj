@@ -201,6 +201,14 @@ no permite calcular mora; si hay días calculables pero ningún rango aplicable,
 informan los días sin segmento. El cambio de segmento se refleja en la siguiente
 consulta, sin necesitar una importación ni un proceso diario.
 
+### Cobros informados: base para la importación de canceladas
+
+La [iteración 1 de cobros informados](docs/modelado/cobros-informados-iteracion-1.md)
+define el contrato v2, la identidad por origen/padrón/número/fecha y la conservación
+de observaciones. Incluye el esquema y la validación exacta de datos. La importación
+por períodos y su pantalla se implementan en las siguientes iteraciones. Estos
+registros no modifican saldos ni estados de deuda; pendientes sigue informando el saldo.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
