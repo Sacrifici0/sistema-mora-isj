@@ -172,6 +172,10 @@ por entorno: eliminar su página, rutas y acceso del menú antes de producción.
 Recorrido para la reunión y evidencia de las pruebas reales:
 [Demostración de la API institucional](docs/reuniones/demo-api-institucional.md).
 
+Integración persistente del Sprint 2: [mapeo de pendientes e identidad — iteración 1](docs/modelado/cartera-institucional-iteracion-1.md).
+Define la futura importación parcial de hasta 100 pendientes por origen y los
+ajustes de compatibilidad con Cartera; la importación todavía no está implementada.
+
 ## Arquitectura
 
 Aplicación web de tres capas desplegada como contenedores Docker sobre la infraestructura

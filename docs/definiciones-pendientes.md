@@ -264,6 +264,16 @@ No borrar una decisión reemplazada: registrar otra fila que la sustituya.
 | 20/10/2026 | DOM-03 | Confirmado por la Intendencia | El `CM` no se comparte entre GeoPagos y SUCIVE (antes GeoPat): no se usa de forma cruzada. La clave del padrón pasa de `cm` global a `(fuente_id, cm)`, con `UNIQUE NULLS NOT DISTINCT`. GeoPat se unifica con la fuente SUCIVE porque los endpoints `geopat/*` se renombraron como `sucive/*`. | Intendencia | Correo de la Intendencia del 20/10/2026. | Migraciones `2026_10_20_120000_unificar_fuente_geopat_en_sucive` y `2026_10_20_120100_clave_de_padron_por_fuente`; GM-14, GM-15 y GM-21. | Cuando se confirme la unicidad del `CM` dentro de cada origen. |
 | 20/10/2026 | GES-01 / MOR-05 / MOR-06 | Supuesto adoptado (provisional) | El catálogo inicial de tipos de acción son las líneas de acción de la política, asociadas al segmento de mora (`rangos_mora`) y no a la clase de deudor, porque la política aplica las mismas líneas a todas las clases de un segmento. El canal es opcional por asociación. La baja de un tipo es lógica (`estado = inactivo`) y conserva las acciones registradas. «Priorización de grandes deudores recurrentes» y «Estrategias diferenciadas para grandes deudores» no se cargan como tipos: son criterios de orden, no acciones sobre una deuda. Las acciones disponibles son una recomendación visible, no una tarea obligatoria. | Equipo (técnica) | Política de gestión de la morosidad (10/09/2026). | GM-25, GM-26 y GM-27; migración `2026_10_20_130000_catalogo_de_tipos_de_accion`. | Al validar el catálogo con el cliente o al definir MOR-06. |
 
+Actualización del 27/10/2026 — DOM-01 / DOM-02 / DOM-04 / DOM-06 / DOM-07:
+Matías define que `DOCUMENTO` contiene la cédula uruguaya de la persona nombrada
+en el registro. Se adopta CI normalizada y validada para identificar contribuyentes,
+sin fusionar por nombre, y origen + CM para padrones. El alcance inicial es de hasta
+100 pendientes por origen y ejecución, sin bajas por ausencia en esa muestra.
+El [mapeo de la iteración 1](modelado/cartera-institucional-iteracion-1.md) documenta
+los campos, las incidencias de identidad y los ajustes de modelo y Cartera propuestos.
+Es una decisión de implementación del equipo; no cierra cotitularidad, cambios de
+titular, catálogos, totales consolidados ni las demás definiciones del cliente.
+
 Actualización del 26/10/2026 — INT-01 / INT-03: se verificaron consultas autenticadas
 reales de los seis endpoints con una fila por página y el explorador en navegador.
 La evidencia, alcance y recorrido están en [la guía de demostración](reuniones/demo-api-institucional.md).
