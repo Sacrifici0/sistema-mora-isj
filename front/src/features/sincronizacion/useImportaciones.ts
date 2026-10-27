@@ -44,8 +44,17 @@ export function useEstadoImportaciones(habilitado: boolean) {
       }
     }
     refrescar.current = () => { void recuperar() }
-    // Recupera el estado también si el canal se cae o no está configurado.
-    const intervalo = window.setInterval(() => { void recuperar() }, 15000)
+    let intervalo: number | undefined
+    const iniciarPolling = () => {
+      if (abort.signal.aborted || intervalo !== undefined) return
+      intervalo = window.setInterval(() => { void recuperar() }, 15000)
+    }
+    const detenerPolling = () => {
+      window.clearInterval(intervalo)
+      intervalo = undefined
+    }
+    // Consulta periódicamente solo mientras el canal no esté disponible.
+    iniciarPolling()
     void recuperar().then((datos) => {
       if (!datos || abort.signal.aborted) return
       if (!datos.websocket_key) {
@@ -66,18 +75,23 @@ export function useEstadoImportaciones(habilitado: boolean) {
         },
       })
       socket.connection.bind('state_change', ({ current }: { current: string }) => {
-        if (!abort.signal.aborted && current !== 'connected') setConectado(false)
+        if (!abort.signal.aborted && current !== 'connected') {
+          setConectado(false)
+          iniciarPolling()
+        }
       })
       const canal = socket.subscribe('private-sincronizacion')
       canal.bind('pusher:subscription_succeeded', () => {
         if (abort.signal.aborted) return
         setConectado(true)
+        detenerPolling()
         // Una lectura por suscripción/reconexión cierra el intervalo sin eventos.
         void recuperar()
       })
       canal.bind('pusher:subscription_error', () => {
         if (abort.signal.aborted) return
         setConectado(false)
+        iniciarPolling()
         setError('No se pudo autorizar la conexión en tiempo real. Revisá tu sesión y reintentá.')
       })
       canal.bind('sincronizacion.actualizada', ({ ejecucion }: { ejecucion: Ejecucion }) => {
@@ -85,7 +99,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
       })
     })
     return () => {
-      window.clearInterval(intervalo)
+      detenerPolling()
       abort.abort()
       socket?.disconnect()
     }

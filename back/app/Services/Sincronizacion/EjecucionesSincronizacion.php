@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sincronizacion;
 
 use App\Events\AvanceSincronizacion;
+use App\Integrations\Institucional\ImportacionCancelada;
 use App\Jobs\SincronizarPendientes;
 use App\Models\User;
 use App\Services\Auditoria\Auditor;
@@ -14,7 +15,38 @@ use Illuminate\Support\Facades\Log;
 
 class EjecucionesSincronizacion
 {
-    public const ACTIVOS = ['en_cola', 'en_curso'];
+    public const ACTIVOS = ['en_cola', 'en_curso', 'deteniendo'];
+
+    public function detener(int $id, User $user): array
+    {
+        $this->modificar($id, function (array $fila) use ($user) {
+            if ($fila['estado'] === 'deteniendo') {
+                return $fila;
+            }
+            $enCola = $fila['estado'] === 'en_cola';
+            $fila['estado'] = $enCola ? 'cancelada' : 'deteniendo';
+            $fila['mensaje'] = $enCola ? 'Importación cancelada antes de comenzar.' : 'Deteniendo la importación. Se conservarán los lotes ya guardados.';
+            if ($enCola) {
+                $fila['fecha_fin'] = now()->toIso8601String();
+                foreach ($fila['origenes'] as &$origen) {
+                    $origen['estado'] = 'cancelada';
+                }
+            }
+            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $fila['id'],
+                null, ['estado' => $fila['estado']], Auditor::EXITOSA, 'detener', $user->id);
+
+            return $fila;
+        });
+
+        return $this->obtener($id);
+    }
+
+    public function comprobarActiva(int $id): void
+    {
+        if (DB::table('ejecuciones_sincronizacion')->where('id', $id)->value('estado') !== 'en_curso') {
+            throw new ImportacionCancelada;
+        }
+    }
 
     public static function puedeVer(User $user): bool
     {
@@ -77,6 +109,9 @@ class EjecucionesSincronizacion
     public function avance(int $id, string $origen, array $datos): void
     {
         $this->modificar($id, function (array $fila) use ($origen, $datos) {
+            if ($fila['estado'] === 'deteniendo') {
+                return $fila;
+            }
             $fila['origenes'][$origen] = $datos;
             $fila['mensaje'] = match ($datos['estado']) {
                 'consultando' => "Consultando pendientes de {$origen}.",
@@ -91,6 +126,26 @@ class EjecucionesSincronizacion
     public function finalizar(int $id, ?string $error = null, bool $soloVencida = false): void
     {
         $this->modificar($id, function (array $fila) use ($error) {
+            if ($fila['estado'] === 'deteniendo') {
+                $fila['estado'] = 'cancelada';
+                $fila['parcial'] = true;
+                $fila['mensaje'] = 'Importación cancelada con resultados parciales. Se conservaron los lotes ya guardados.';
+                $fila['fecha_fin'] = now()->toIso8601String();
+                foreach ($fila['origenes'] as $nombre => &$origen) {
+                    $guardada = DB::table('importaciones_institucionales as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
+                        ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
+                    if ($guardada) {
+                        $origen = ['estado' => $guardada->estado === 'en_curso' ? 'cancelada' : $guardada->estado,
+                            'resumen' => $guardada->resumen ? json_decode($guardada->resumen, true) : null, 'error' => $guardada->error];
+                    } else {
+                        $origen['estado'] = 'cancelada';
+                    }
+                }
+                DB::table('importaciones_institucionales')->where('ejecucion_id', $fila['id'])->where('estado', 'en_curso')
+                    ->update(['estado' => 'cancelada', 'parcial' => true, 'fecha_fin' => now()]);
+
+                return $fila;
+            }
             $estados = array_column($fila['origenes'], 'estado');
             $fila['estado'] = $error !== null || in_array('error', $estados, true) ? 'error'
                 : (in_array('con_incidencias', $estados, true) ? 'con_incidencias' : 'ok');
@@ -143,6 +198,7 @@ class EjecucionesSincronizacion
             DB::table('ejecuciones_sincronizacion')->where('id', $id)->update([
                 'origenes' => json_encode($fila['origenes'], JSON_THROW_ON_ERROR), 'estado' => $fila['estado'],
                 'mensaje' => $fila['mensaje'], 'fecha_fin' => $fila['fecha_fin'], 'version' => $registro->version + 1,
+                'parcial' => $fila['parcial'],
                 'vence_en' => now()->addMinutes(15),
             ]);
             if ($fila['fecha_fin'] !== null) {
@@ -164,7 +220,7 @@ class EjecucionesSincronizacion
             'id' => $fila->id, 'version' => $fila->version, 'estado' => $fila->estado,
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
-            'parcial' => (bool) $fila->parcial, 'limite_por_origen' => $fila->parcial ? 100 : null,
+            'parcial' => (bool) $fila->parcial, 'limite_por_origen' => $fila->parcial && $fila->estado !== 'cancelada' ? 100 : null,
         ];
     }
 

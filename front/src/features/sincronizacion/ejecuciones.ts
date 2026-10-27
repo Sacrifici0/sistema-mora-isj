@@ -34,9 +34,10 @@ export function combinarEjecuciones(actuales: Ejecucion[], recibidas: Ejecucion[
   return [...porId.values()].sort((a, b) => b.id - a.id).slice(0, 20)
 }
 
-export const enCurso = (fila: Ejecucion) => fila.estado === 'en_cola' || fila.estado === 'en_curso'
+export const enCurso = (fila: Ejecucion) => ['en_cola', 'en_curso', 'deteniendo'].includes(fila.estado)
 
 export const estadosImportacion: Record<string, string> = {
+  deteniendo: 'Deteniendo…', cancelada: 'Cancelada',
   en_cola: 'En cola', en_curso: 'En curso', pendiente: 'Pendiente', consultando: 'Consultando',
   procesando: 'Procesando', ok: 'Completada', con_incidencias: 'Con incidencias', error: 'Error',
 }

@@ -55,7 +55,7 @@ final class ImportadorPendientes
                     if ($ejecucionId !== null) {
                         $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
                         if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
-                            throw new \RuntimeException('La ejecución ya no está activa.');
+                            throw new ImportacionCancelada;
                         }
                     }
                     // Serializa las escrituras de ambos orígenes (también comparten CI).
@@ -100,6 +100,8 @@ final class ImportadorPendientes
                 $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen);
             }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
+        } catch (ImportacionCancelada) {
+            $estado = 'cancelada';
         } catch (Throwable $e) {
             // No propagar mensajes SQL ni cuerpos HTTP que puedan contener datos personales.
             $estado = 'error';
@@ -110,12 +112,13 @@ final class ImportadorPendientes
                 default => 'No se pudo completar la importación. Revisá la configuración y la integridad de los datos.',
             };
         }
-        DB::table('importaciones_institucionales')->where('id', $id)->update([
+        DB::table('importaciones_institucionales')->where('id', $id)->where('estado', 'en_curso')->update([
+            'parcial' => $estado === 'cancelada',
             'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => false, 'limite' => null, 'resumen' => $resumen, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $estado === 'cancelada', 'limite' => null, 'resumen' => $resumen, 'error' => $error];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array

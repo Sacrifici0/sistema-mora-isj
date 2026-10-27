@@ -70,6 +70,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->whereNumber('ejecucion')->middleware('can:ver_sincronizacion');
     Route::post('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'store'])
         ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
+    Route::post('/sincronizacion/importaciones/{ejecucion}/detener', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'detener'])
+        ->whereNumber('ejecucion')->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
     Route::get('/sincronizacion/cobros', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'index'])
         ->middleware('can:ver_sincronizacion');
     Route::post('/sincronizacion/cobros', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'store'])

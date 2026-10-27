@@ -46,6 +46,70 @@ class SincronizacionTiempoRealTest extends TestCase
         return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 1000, 'last_page' => 1, 'has_more' => false]];
     }
 
+    public function test_cancelar_en_cola_impide_consultas_y_permite_otra_ejecucion(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        $respuesta = $this->postJson("/api/sincronizacion/importaciones/{$id}/detener")->assertOk()
+            ->assertJsonPath('ejecucion.estado', 'cancelada')->json('ejecucion');
+        $this->postJson("/api/sincronizacion/importaciones/{$id}/detener")->assertOk()
+            ->assertJsonPath('ejecucion.version', $respuesta['version']);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertNothingSent();
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
+        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['estado'] === 'cancelada');
+    }
+
+    public function test_detener_durante_consulta_conserva_lote_previo_y_no_importa_respuesta_tardia(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        $consultas = 0;
+        Http::fake(function () use ($id, &$consultas) {
+            $consultas++;
+            $pagina = $this->pagina();
+            $pagina['data'] = [['CM' => 123 + $consultas, 'DOCUMENTO' => '12345672', 'IMPORTE_DEUDA' => '10.25',
+                'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+            if ($consultas === 1) {
+                $pagina['data'] = [...$pagina['data'], ...array_fill(0, 999, [])];
+            }
+            $pagina['meta'] = ['total' => 1001, 'current_page' => $consultas, 'per_page' => 1000, 'last_page' => 2, 'has_more' => $consultas === 1];
+            if ($consultas === 2) {
+                $this->assertDatabaseCount('deudas', 1);
+                $this->postJson("/api/sincronizacion/importaciones/{$id}/detener")->assertOk()->assertJsonPath('ejecucion.estado', 'deteniendo');
+                $this->postJson('/api/sincronizacion/importaciones')->assertStatus(409);
+            }
+
+            return Http::response($pagina);
+        });
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertSentCount(2);
+        $this->assertDatabaseCount('deudas', 1);
+        $this->assertDatabaseCount('importaciones_institucionales', 1);
+        $this->getJson('/api/sincronizacion/importaciones')->assertOk()
+            ->assertJsonPath('historial.0.estado', 'cancelada')->assertJsonPath('historial.0.parcial', true)
+            ->assertJsonPath('historial.0.limite_por_origen', null)
+            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.procesadas', 1)
+            ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'cancelada');
+        (new SincronizarPendientes($id))->failed(new \RuntimeException('Fallo tardío'));
+        $this->assertSame('cancelada', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
+    }
+
+    public function test_detener_exige_permisos_y_no_altera_ejecuciones_finalizadas(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        $operador = auth()->user();
+        $this->actingAs($this->usuarioCon('ver_sincronizacion'))->postJson("/api/sincronizacion/importaciones/{$id}/detener")->assertForbidden();
+        $this->actingAs($operador)->postJson('/api/sincronizacion/importaciones/999999/detener')->assertNotFound();
+        Http::fake(['*' => Http::response($this->pagina())]);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        $antes = app(EjecucionesSincronizacion::class)->obtener($id);
+        $this->postJson("/api/sincronizacion/importaciones/{$id}/detener")->assertOk()->assertJsonPath('ejecucion.estado', 'ok');
+        $this->assertSame($antes, app(EjecucionesSincronizacion::class)->obtener($id));
+    }
+
     public function test_inicio_encola_atomicamente_sin_consultar_api_y_rechaza_duplicados(): void
     {
         $id = $this->iniciar();

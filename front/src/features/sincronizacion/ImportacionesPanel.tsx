@@ -9,10 +9,28 @@ import { useImportaciones } from './useImportaciones'
 export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boolean }) {
   const { historial, conectado, cargando, error, recibir, actualizar, reconectar } = useImportaciones()
   const [enviando, setEnviando] = useState(false)
+  const [deteniendo, setDeteniendo] = useState(false)
   const [errorInicio, setErrorInicio] = useState<string>()
   const envio = useRef(false)
   const activa = historial.find(enCurso)
   const actual = activa ?? historial[0]
+
+  async function detener() {
+    if (envio.current || !activa) return
+    envio.current = true
+    setDeteniendo(true)
+    setErrorInicio(undefined)
+    try {
+      const respuesta = await api.post<{ ejecucion: Ejecucion }>(`/sincronizacion/importaciones/${activa.id}/detener`)
+      recibir([respuesta.ejecucion])
+    } catch (e) {
+      setErrorInicio(e instanceof Error ? e.message : 'No se pudo detener la importación.')
+      actualizar()
+    } finally {
+      envio.current = false
+      setDeteniendo(false)
+    }
+  }
 
   async function iniciar() {
     if (envio.current) return
@@ -39,10 +57,14 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
           <p className="mt-1 text-sm text-muted-foreground">Importá todos los pendientes disponibles de GeoPagos y SUCIVE.</p>
           <p className="mt-1 text-xs text-muted-foreground">El proceso continúa en segundo plano. Podés seguir trabajando en otras secciones.</p>
         </div>
-        {puedeSincronizar && <Button disabled={cargando || enviando || Boolean(activa)} onClick={() => void iniciar()}>
+        {puedeSincronizar && <div className="flex flex-wrap gap-2"><Button disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void iniciar()}>
           {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
           {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
-        </Button>}
+        </Button>
+          {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void detener()}>
+            {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}
+          </Button>}
+        </div>}
       </div>
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <span role="status">{conectado ? 'Actualizaciones en tiempo real conectadas.' : 'Sin conexión en tiempo real. El proceso continúa en el servidor.'}</span>

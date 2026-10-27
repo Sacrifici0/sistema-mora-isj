@@ -10,6 +10,14 @@ use Illuminate\Support\Facades\DB;
 
 class ImportacionPendientesController extends Controller
 {
+    public function detener(Request $request, int $ejecucion, EjecucionesSincronizacion $ejecuciones): JsonResponse
+    {
+        abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
+        abort_unless(DB::table('ejecuciones_sincronizacion')->where('id', $ejecucion)->exists(), 404);
+
+        return response()->json(['ejecucion' => $ejecuciones->detener($ejecucion, $request->user())])->header('Cache-Control', 'no-store');
+    }
+
     public function incidencias(Request $request, int $ejecucion): JsonResponse
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()), 403);

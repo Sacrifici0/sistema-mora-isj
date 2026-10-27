@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Integrations\Institucional\ImportacionCancelada;
 use App\Integrations\Institucional\ImportadorPendientes;
 use App\Models\User;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
@@ -34,8 +35,16 @@ class SincronizarPendientes implements ShouldQueue
             return;
         }
         foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+            try {
+                $ejecuciones->comprobarActiva($this->ejecucionId);
+            } catch (ImportacionCancelada) {
+                break;
+            }
             $resultado = $importador->importarOrigen($origen,
-                fn (string $fase, int $recibidas, ?array $resumen = null) => $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen]),
+                function (string $fase, int $recibidas, ?array $resumen = null) use ($ejecuciones, $origen) {
+                    $ejecuciones->comprobarActiva($this->ejecucionId);
+                    $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen]);
+                },
                 $this->ejecucionId);
             $ejecuciones->avance($this->ejecucionId, $origen, $resultado);
         }
