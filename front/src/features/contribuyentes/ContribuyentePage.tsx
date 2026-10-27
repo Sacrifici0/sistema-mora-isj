@@ -9,7 +9,7 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
 import type { ContribuyenteDetalle, PadronDetalle } from './types/contribuyente'
 
-const COLUMNAS = ['Tributo', 'Segmento', 'Primer vencimiento', 'Deuda total', 'Deuda vencida']
+const COLUMNAS = ['Tributo', 'Clasificación del deudor', 'Segmento', 'Primer vencimiento', 'Deuda total', 'Deuda vencida']
 
 export function ContribuyentePage() {
   const { id } = useParams<{ id: string }>()
@@ -131,7 +131,7 @@ export function ContribuyentePage() {
                         <th
                           key={columna}
                           scope="col"
-                          className={cn('px-4 py-2.5 text-xs font-medium text-muted-foreground', i >= 3 ? 'text-right' : 'text-left')}
+                          className={cn('px-4 py-2.5 text-xs font-medium text-muted-foreground', i >= 4 ? 'text-right' : 'text-left')}
                         >
                           {columna}
                         </th>
@@ -163,6 +163,11 @@ export function ContribuyentePage() {
                             <td className="px-4 py-2.5">
                               <span className="block">{deuda.tributo ?? (deuda.tributos_informados ? `Códigos: ${deuda.tributos_informados}` : SIN_DATO)}</span>
                               <span className="block text-xs text-muted-foreground">{deuda.fuente ?? SIN_DATO}</span>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              {deuda.clasificaciones_deudor.length > 0
+                                ? <ul className="space-y-1">{deuda.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre}</li>)}</ul>
+                                : <span className="text-muted-foreground">Sin clasificación</span>}
                             </td>
                             <td className="px-4 py-2.5">
                               <span className="block">{deuda.rango_mora ?? SIN_DATO}</span>

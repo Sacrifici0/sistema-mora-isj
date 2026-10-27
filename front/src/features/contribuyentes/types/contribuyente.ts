@@ -1,3 +1,5 @@
+import type { ClasificacionDeudor } from '@/features/cartera/types/cartera'
+
 export type PadronContribuyente = {
   id: number
   cm: string
@@ -21,6 +23,7 @@ export type DeudaPadron = {
   importe_total: string | null
   importe_vencido: string | null
   tributos_informados: string | null
+  clasificaciones_deudor: ClasificacionDeudor[]
   institucional: boolean
   dias_mora: number | null
   fecha_primera_vencida: string | null

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Cartera\ClasificacionDeudor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,7 @@ class PadronResource extends JsonResource
                     'importe_total' => $deuda->importe_total,
                     'importe_vencido' => $deuda->importe_vencido,
                     'tributos_informados' => $deuda->tributos_informados,
+                    'clasificaciones_deudor' => ClasificacionDeudor::clasificar($this->pad_tipo, $deuda->tributos_informados),
                     'institucional' => $deuda->actualizado_institucional_en !== null,
                     'dias_mora' => $deuda->dias_mora,
                     'fecha_primera_vencida' => $deuda->fecha_primera_vencida?->format('Y-m-d'),
