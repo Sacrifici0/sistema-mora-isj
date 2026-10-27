@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { formatearEntero } from '@/shared/lib/formato'
@@ -42,7 +43,7 @@ export function CarteraPage() {
 
   return (
     <div className="space-y-4">
-      <ResumenCartera resumen={resumen} />
+      <ResumenCartera resumen={resumen} cargando={cargando} />
 
       <div className="flex flex-wrap items-center gap-2">
         <form className="flex items-center gap-2" onSubmit={buscar} role="search">
@@ -158,12 +159,29 @@ export function CarteraPage() {
   )
 }
 
-function ResumenCartera({ resumen }: { resumen: ReturnType<typeof useCartera>['resumen'] }) {
+function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean }) {
   const segmentos = resumen?.segmentos ?? []
   const total = resumen?.deuda_vencida ?? null
 
   return (
-    <section aria-label="Resumen de la cartera" className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-sm border border-border bg-card px-5 py-4">
+    <section aria-label="Resumen de la cartera" aria-busy={cargando} className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-sm border border-border bg-card px-5 py-4">
+      {cargando ? <>
+        <span role="status" className="sr-only">Cargando resumen de la cartera…</span>
+        <div aria-hidden="true">
+          <h2 className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</h2>
+          <Skeleton className="mt-1 h-9 w-56" />
+          <Skeleton className="mt-1 h-5 w-64" />
+          <Skeleton className="mt-1 h-4 w-72 max-w-full" />
+        </div>
+        <div aria-hidden="true" className="grid min-w-[18rem] flex-1 grid-cols-[6rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 gap-y-2">
+          {[0, 1, 2].map((fila) => <div key={fila} className="contents">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-1.5 w-full" />
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-10" />
+          </div>)}
+        </div>
+      </> : <>
       <div>
         <h2 className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</h2>
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total)}</p>
@@ -194,6 +212,7 @@ function ResumenCartera({ resumen }: { resumen: ReturnType<typeof useCartera>['r
           )
         })}
       </dl>
+      </>}
     </section>
   )
 }
