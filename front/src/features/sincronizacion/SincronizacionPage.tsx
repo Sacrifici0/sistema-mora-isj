@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
 import { etiquetaEstadoSincronizacion } from '@/shared/lib/etiquetas'
 import { ImportacionesPanel } from './ImportacionesPanel'
+import { CobrosPanel } from './CobrosPanel'
 
 type Sincronizacion = {
   id: number
@@ -93,6 +94,7 @@ export function SincronizacionPage() {
   return (
     <div className="space-y-4">
       <ImportacionesPanel puedeSincronizar={puede('sincronizar')} />
+      <CobrosPanel puedeSincronizar={puede('sincronizar')} />
       <h2 className="pt-4 font-semibold">Pruebas de conexión</h2>
       {error && (
         <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">

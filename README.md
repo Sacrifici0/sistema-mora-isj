@@ -217,8 +217,13 @@ incidencias y reconsultas:
 docker compose exec -T api php artisan institucional:importar-cobros 2026-10-20 2026-10-27 --origen=ambos
 ```
 
-La fecha final es exclusiva. El panel de Sincronización se incorpora en la
-iteración 3; el comando informa por separado los resultados de cada día y origen.
+La fecha final es exclusiva; el comando informa por separado los resultados de
+cada día y origen.
+
+La [iteración 3](docs/modelado/cobros-informados-iteracion-3.md) incorpora el panel
+**Sincronización → Cobros informados**: selección de fechas y origen, actualización
+con margen de reconsulta, reintento de períodos pendientes, cobertura e incidencias.
+Usa la cola institucional, progreso privado por WebSocket y recuperación sin polling.
 
 #### Exploración de los seis endpoints
 

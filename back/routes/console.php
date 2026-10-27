@@ -14,6 +14,7 @@ Schedule::command('auditoria:particiones')->monthly();
 
 Artisan::command('sincronizacion:recuperar', function () {
     $cantidad = app(\App\Services\Sincronizacion\EjecucionesSincronizacion::class)->recuperarInterrumpidas();
+    $cantidad += app(\App\Services\Sincronizacion\EjecucionesCobros::class)->recuperarInterrumpidas();
     $this->info("Ejecuciones interrumpidas recuperadas: {$cantidad}.");
 })->purpose('Cierra importaciones interrumpidas para permitir una nueva ejecución.');
 

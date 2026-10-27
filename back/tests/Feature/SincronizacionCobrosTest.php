@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\AvanceCobros;
+use App\Integrations\Institucional\ImportadorCobros;
+use App\Jobs\SincronizarDiaCobros;
+use App\Models\Fuente;
+use App\Services\Sincronizacion\EjecucionesCobros;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+class SincronizacionCobrosTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
+        config(['services.institucional.base_url' => 'https://institucional.test',
+            'services.institucional.usuario' => 'prueba', 'services.institucional.password' => 'secreto']);
+        Http::preventStrayRequests();
+        Event::fake([AvanceCobros::class]);
+    }
+
+    private function iniciar(array $datos = []): int
+    {
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $usuario->forceFill(['estado' => 'activo'])->save();
+        $this->actingAs($usuario);
+
+        return $this->postJson('/api/sincronizacion/cobros', array_replace([
+            'modo' => 'manual', 'origen' => 'ambos', 'desde' => '2026-10-25', 'hasta' => '2026-10-26',
+        ], $datos))->assertStatus(202)->json('ejecucion.id');
+    }
+
+    private function pagina(array $filas = []): array
+    {
+        return ['data' => $filas, 'meta' => ['total' => count($filas), 'current_page' => 1,
+            'per_page' => 1000, 'last_page' => count($filas) ? 1 : 0, 'has_more' => false]];
+    }
+
+    private function ejecutar(int $id, int $indice): void
+    {
+        (new SincronizarDiaCobros($id, $indice))->handle(app(ImportadorCobros::class), app(EjecucionesCobros::class));
+    }
+
+    public function test_inicio_atomico_cola_real_progreso_privado_y_recuperacion_http(): void
+    {
+        Http::fake(['*' => Http::response($this->pagina())]);
+        $id = $this->iniciar();
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'GeoPagos', 'desde' => '2026-10-25', 'hasta' => '2026-10-26'])->assertStatus(409);
+        foreach ([0, 1] as $indice) {
+            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
+        }
+        $this->assertDatabaseCount('jobs', 0);
+        $this->getJson('/api/sincronizacion/cobros')->assertOk()->assertJsonPath('historial.0.estado', 'ok')
+            ->assertJsonPath('historial.0.tareas.0.estado', 'ok')->assertJsonPath('historial.0.tareas.1.estado', 'ok')
+            ->assertJsonPath('cobertura.0.hasta_exclusivo', '2026-10-26');
+        $eventos = Event::dispatched(AvanceCobros::class)->map(fn ($args) => $args[0]);
+        $versiones = $eventos->map(fn ($e) => $e->ejecucion['version'])->all();
+        $this->assertSame(range(1, count($versiones)), $versiones);
+        $this->assertSame('private-sincronizacion', $eventos->last()->broadcastOn()[0]->name);
+        $this->assertSame('cobros.actualizados', $eventos->last()->broadcastAs());
+        $this->assertSame(2, DB::table('auditorias')->where('entidad', 'ejecucion_cobros')->where('entidad_id', $id)->count());
+        $this->ejecutar($id, 0);
+        Http::assertSentCount(2);
+    }
+
+    public function test_permisos_fechas_y_cuenta_revocada(): void
+    {
+        $this->getJson('/api/sincronizacion/cobros')->assertUnauthorized();
+        $this->actingAs($this->usuarioCon('ver_cartera'))->getJson('/api/sincronizacion/cobros')->assertForbidden();
+        $this->actingAs($this->usuarioCon('ver_sincronizacion'))->postJson('/api/sincronizacion/cobros', [])->assertForbidden();
+        Queue::fake();
+        $id = $this->iniciar();
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'ambos', 'desde' => '2026-02-30', 'hasta' => '2026-10-26'])->assertUnprocessable();
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'ambos', 'desde' => '2024-01-01', 'hasta' => '2026-10-26'])->assertUnprocessable();
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'actualizar', 'origen' => 'ambos', 'dias_reconsulta' => 31])->assertUnprocessable();
+        auth()->user()->forceFill(['estado' => 'inactivo'])->save();
+        $this->getJson('/api/sincronizacion/cobros')->assertForbidden();
+        $this->getJson("/api/sincronizacion/cobros/{$id}/incidencias")->assertForbidden();
+        $this->ejecutar($id, 0);
+        $this->assertDatabaseHas('ejecuciones_cobros', ['id' => $id, 'estado' => 'error']);
+        Http::assertNothingSent();
+    }
+
+    public function test_recuperar_corte_conserva_dia_confirmado_y_reintenta_solo_faltantes(): void
+    {
+        Queue::fake();
+        Http::fake(['*' => Http::response($this->pagina())]);
+        $id = $this->iniciar();
+        $servicio = app(EjecucionesCobros::class);
+        $servicio->comenzar($id, 0);
+        // El importador confirmó el día, pero el trabajo murió antes de publicar el resultado.
+        app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', 'GeoPagos', 1000, auth()->id(), $id);
+        DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
+        $this->artisan('sincronizacion:recuperar')->assertSuccessful();
+        $r = $servicio->obtener($id);
+        $this->assertSame('ok', $r['tareas'][0]['estado']);
+        $this->assertSame('error', $r['tareas'][1]['estado']);
+        $this->artisan('sincronizacion:recuperar')->assertSuccessful();
+        $this->assertSame($r, $servicio->obtener($id));
+        $this->ejecutar($id, 1);
+        Http::assertSentCount(1);
+        $nuevo = $this->postJson('/api/sincronizacion/cobros', ['modo' => 'reintentar', 'ejecucion_id' => $id])->assertStatus(202);
+        $nuevo->assertJsonCount(1, 'ejecucion.tareas')->assertJsonPath('ejecucion.tareas.0.origen', 'SUCIVE');
+    }
+
+    public function test_cobertura_no_salta_huecos_y_actualizar_reconsulta_margen(): void
+    {
+        Queue::fake();
+        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        foreach (['2026-10-23' => 0, '2026-10-24' => 1, '2026-10-25' => 0, '2026-10-26' => 0] as $fecha => $rechazadas) {
+            DB::table('importaciones_cobros')->insert([
+                'fuente_id' => $fuente->id, 'endpoint' => 'facturas/canceladas', 'fecha_desde' => $fecha,
+                'fecha_hasta' => Carbon::parse($fecha)->addDay()->toDateString(), 'estado' => 'con_incidencias',
+                'parametros' => '{}', 'resumen' => json_encode(['rechazadas' => $rechazadas]), 'fecha_inicio' => now(),
+            ]);
+        }
+        $c = app(EjecucionesCobros::class)->cobertura()[0];
+        $this->assertSame('2026-10-24', $c['hasta_exclusivo']);
+        $this->assertSame(1, $c['dias_pendientes']);
+        $id = $this->iniciar(['modo' => 'actualizar', 'origen' => 'GeoPagos', 'dias_reconsulta' => 1]);
+        $tareas = app(EjecucionesCobros::class)->obtener($id)['tareas'];
+        $this->assertSame(['2026-10-24', '2026-10-26', '2026-10-27'], array_column($tareas, 'desde'));
+    }
+
+    public function test_fallos_por_origen_incidencias_y_periodo_provisional(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar(['desde' => '2026-10-27', 'hasta' => '2026-10-28']);
+        Http::fakeSequence()->push('datos secretos', 500)->push($this->pagina([
+            ['CM' => '123', 'NUMERO_COBRO' => '55', 'FECHA_COBRO' => '2026-10-27', 'IMPORTE_TOTAL' => '10.00'],
+        ]));
+        $this->ejecutar($id, 0);
+        $this->ejecutar($id, 1);
+        $r = app(EjecucionesCobros::class)->obtener($id);
+        $this->assertSame('error', $r['estado']);
+        $this->assertSame('con_incidencias', $r['tareas'][1]['estado']);
+        $this->assertTrue($r['tareas'][1]['provisional']);
+        $this->assertFalse(EjecucionesCobros::completo($r['tareas'][1]));
+        $this->getJson("/api/sincronizacion/cobros/{$id}/incidencias")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.cm', '123')->assertJsonMissing(['PERSONA']);
+        $this->assertStringNotContainsString('secretos', json_encode($r));
+    }
+
+    public function test_fragmentos_son_acotados_para_periodos_largos(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar(['desde' => '2026-09-27', 'hasta' => '2026-10-27']);
+        $eventos = Event::dispatched(AvanceCobros::class)->map(fn ($args) => $args[0]);
+        $this->assertCount(6, $eventos);
+        foreach ($eventos as $evento) {
+            $this->assertLessThan(10000, strlen(json_encode($evento->broadcastWith())));
+            $this->assertSame(6, $evento->fragmentos);
+        }
+        $this->assertSame('en_cola', app(EjecucionesCobros::class)->obtener($id)['estado']);
+    }
+
+    public function test_broadcast_caido_conserva_resultado_y_se_recupera_por_http(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar(['origen' => 'GeoPagos']);
+        Http::fake(['*' => Http::response($this->pagina())]);
+        Event::partialMock()->shouldReceive('dispatch')->with(\Mockery::type(AvanceCobros::class))->andThrow(new \RuntimeException('Reverb no disponible'));
+        $this->ejecutar($id, 0);
+        $this->getJson('/api/sincronizacion/cobros')->assertOk()->assertJsonPath('historial.0.estado', 'ok');
+    }
+
+    public function test_recuperacion_durante_http_impide_proyectar_resultados_tardios(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar(['origen' => 'GeoPagos']);
+        Http::fake(function () use ($id) {
+            DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
+            app(EjecucionesCobros::class)->recuperarInterrumpidas();
+
+            return Http::response($this->pagina([['CM' => '123', 'NUMERO_COBRO' => '55', 'FECHA_COBRO' => '2026-10-25', 'IMPORTE_TOTAL' => '10.00']]));
+        });
+        $this->ejecutar($id, 0);
+        $this->assertDatabaseCount('cobros_informados', 0);
+        $this->assertDatabaseHas('ejecuciones_cobros', ['id' => $id, 'estado' => 'error']);
+        $this->assertDatabaseHas('importaciones_cobros', ['ejecucion_id' => $id, 'estado' => 'error']);
+    }
+}

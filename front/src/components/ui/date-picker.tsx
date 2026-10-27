@@ -13,6 +13,7 @@ type DatePickerProps = {
   onChange: (valor: string) => void
   disabled?: boolean
   despuesDe?: string
+  hasta?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
 }
@@ -24,12 +25,14 @@ export function DatePicker({
   onChange,
   disabled = false,
   despuesDe,
+  hasta,
   'aria-describedby': descripcion,
   'aria-invalid': invalido,
 }: DatePickerProps) {
   const [abierto, setAbierto] = useState(false)
   const fecha = fechaDesdeApi(value)
   const limite = despuesDe ? fechaDesdeApi(despuesDe) : undefined
+  const maximo = hasta ? fechaDesdeApi(hasta) : undefined
 
   return (
     <Popover open={abierto && !disabled} onOpenChange={setAbierto}>
@@ -55,7 +58,10 @@ export function DatePicker({
           autoFocus
           selected={fecha}
           defaultMonth={fecha ?? limite}
-          disabled={disabled ? true : limite ? { before: new Date(limite.getFullYear(), limite.getMonth(), limite.getDate() + 1) } : undefined}
+          disabled={disabled ? true : [
+            ...(limite ? [{ before: new Date(limite.getFullYear(), limite.getMonth(), limite.getDate() + 1) }] : []),
+            ...(maximo ? [{ after: maximo }] : []),
+          ]}
           onSelect={(seleccionada) => {
             onChange(fechaParaApi(seleccionada))
             setAbierto(false)
