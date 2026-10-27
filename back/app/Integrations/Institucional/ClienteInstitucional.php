@@ -19,6 +19,60 @@ use RuntimeException;
  */
 class ClienteInstitucional
 {
+    /** Lectura exacta y paginada para persistir cobros; no usa el JSON convertido a float. */
+    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100): \Generator
+    {
+        $endpoint = match ($origen) {
+            'GeoPagos' => 'facturas/canceladas',
+            'SUCIVE' => 'sucive/facturas/canceladas',
+            default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
+        };
+        if ($cantidad < 1 || $cantidad > 1000) {
+            throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
+        }
+        $totalEsperado = null;
+        for ($pagina = 1; $pagina <= self::MAXIMO_PAGINAS; $pagina++) {
+            $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
+                'fecha_desde' => $desde, 'fecha_hasta' => $hasta,
+                'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
+            ])->throw();
+            $json = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?/s',
+                fn ($token) => str_starts_with($token[0], '"') ? $token[0] : '"'.$token[0].'"', $respuesta->body());
+            try {
+                $datos = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw new \UnexpectedValueException('La página institucional no contiene JSON válido.');
+            }
+            $meta = $datos['meta'] ?? [];
+            $total = $meta['total'] ?? null;
+            $ultima = $meta['last_page'] ?? null;
+            if (! $respuesta->successful() || ! is_array($datos['data'] ?? null) || ! array_is_list($datos['data'])
+                || ($meta['current_page'] ?? null) !== (string) $pagina
+                || ($meta['per_page'] ?? null) !== (string) $cantidad
+                || ! is_string($total) || ! ctype_digit($total) || strlen($total) > 9
+                || ! is_string($ultima) || ! ctype_digit($ultima) || strlen($ultima) > 5
+                || ! is_bool($meta['has_more'] ?? null)) {
+                throw new \UnexpectedValueException('La página institucional tiene un formato inesperado.');
+            }
+            $total = (int) $total;
+            $ultima = (int) $ultima;
+            $paginas = (int) ceil($total / $cantidad);
+            if (($totalEsperado !== null && $total !== $totalEsperado)
+                || ($ultima !== $paginas && ! ($total === 0 && $ultima === 1))
+                || $ultima > self::MAXIMO_PAGINAS
+                || $meta['has_more'] !== ($pagina < $paginas)
+                || count($datos['data']) !== min($cantidad, max(0, $total - ($pagina - 1) * $cantidad))) {
+                throw new \UnexpectedValueException('La paginación institucional cambió o está incompleta.');
+            }
+            $totalEsperado = $total;
+            yield $pagina => $datos['data'];
+            if (! $meta['has_more']) {
+                return;
+            }
+        }
+        throw new \UnexpectedValueException('Se alcanzó el límite de páginas institucionales.');
+    }
+
     /** Una sola página para la importación parcial. La validación de filas deja incidencias individuales. */
     public function pendientesParaImportar(string $origen): array
     {
@@ -145,7 +199,7 @@ class ClienteInstitucional
             }
         }
 
-        throw new RuntimeException("La API institucional devolvió más de ".self::MAXIMO_PAGINAS." páginas en {$endpoint}.");
+        throw new RuntimeException('La API institucional devolvió más de '.self::MAXIMO_PAGINAS." páginas en {$endpoint}.");
     }
 
     /**

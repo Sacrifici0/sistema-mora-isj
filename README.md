@@ -209,6 +209,17 @@ de observaciones. Incluye el esquema y la validación exacta de datos. La import
 por períodos y su pantalla se implementan en las siguientes iteraciones. Estos
 registros no modifican saldos ni estados de deuda; pendientes sigue informando el saldo.
 
+La [iteración 2](docs/modelado/cobros-informados-iteracion-2.md) permite importar
+períodos diarios desde el backend, recorriendo todas las páginas y conservando
+incidencias y reconsultas:
+
+```sh
+docker compose exec -T api php artisan institucional:importar-cobros 2026-10-20 2026-10-27 --origen=ambos
+```
+
+La fecha final es exclusiva. El panel de Sincronización se incorpora en la
+iteración 3; el comando informa por separado los resultados de cada día y origen.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
