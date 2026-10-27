@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\AvanceSincronizacion;
 use App\Integrations\Institucional\ImportadorPendientes;
 use App\Jobs\SincronizarPendientes;
+use App\Models\Fuente;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -184,5 +185,39 @@ class SincronizacionTiempoRealTest extends TestCase
         $this->getJson('/api/sincronizacion/importaciones/999999/incidencias')->assertNotFound();
         $this->actingAs($this->usuarioCon('ver_cartera'))
             ->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertForbidden();
+    }
+
+    public function test_recuperacion_de_worker_interrumpido_conserva_origen_confirmado_y_es_idempotente(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        $ejecuciones = app(EjecucionesSincronizacion::class);
+        $ejecuciones->comenzar($id);
+        $pagina = $this->pagina();
+        $pagina['data'] = [['CM' => 123, 'DOCUMENTO' => '12345672', 'IMPORTE_DEUDA' => '10.25',
+            'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        Http::fake(['*' => Http::response($pagina)]);
+        app(ImportadorPendientes::class)->importarOrigen('GeoPagos', null, $id);
+        $abierta = DB::table('importaciones_institucionales')->insertGetId([
+            'fuente_id' => Fuente::firstOrCreate(['nombre' => 'SUCIVE'])->id,
+            'endpoint' => 'sucive/facturas/pendientes', 'estado' => 'en_curso', 'parcial' => true,
+            'limite' => 100, 'fecha_inicio' => now(), 'ejecucion_id' => $id,
+        ]);
+        // Corte después del commit del origen, antes de publicar su resultado.
+        DB::table('ejecuciones_sincronizacion')->where('id', $id)->update(['vence_en' => now()->subSecond()]);
+        $this->artisan('sincronizacion:recuperar')->assertSuccessful();
+        $resultado = $ejecuciones->obtener($id);
+        $this->assertSame('error', $resultado['estado']);
+        $this->assertSame('ok', $resultado['origenes']['GeoPagos']['estado']);
+        $this->assertSame(1, $resultado['origenes']['GeoPagos']['resumen']['recibidas']);
+        $this->assertSame('error', $resultado['origenes']['SUCIVE']['estado']);
+        $this->assertDatabaseCount('deudas', 1);
+        $this->assertDatabaseHas('deudas', ['importe_vencido' => '10.25', 'estado' => 'pendiente']);
+        $this->assertDatabaseHas('importaciones_institucionales', ['id' => $abierta, 'estado' => 'error']);
+        $this->artisan('sincronizacion:recuperar')->assertSuccessful();
+        $this->assertSame($resultado, $ejecuciones->obtener($id));
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), $ejecuciones);
+        Http::assertSentCount(1);
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
     }
 }

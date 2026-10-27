@@ -171,6 +171,11 @@ presentan por separado.
 
 Detalle: [iteración 4 — Cartera y documentos ficticios](docs/modelado/cartera-institucional-iteracion-4.md).
 
+La [iteración 5 — validación integral](docs/modelado/cartera-institucional-iteracion-5.md)
+documenta el contraste de datos, la reimportación sin duplicados, la conservación
+de deudas fuera de la muestra y la recuperación del circuito ante desconexiones.
+Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fallos parciales.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
