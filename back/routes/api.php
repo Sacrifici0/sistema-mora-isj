@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\TipoAccionController;
 use App\Http\Controllers\Api\AccionesDisponiblesController;
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\GestionController;
+use App\Http\Controllers\Api\SincronizacionController;
 
 Route::get('/health', function () {
     try {
@@ -75,6 +76,18 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
     Route::get('/sincronizacion/cobros/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'incidencias'])
         ->whereNumber('ejecucion')->middleware('can:ver_sincronizacion');
+    // /sincronizacion/estado antes de /sincronizacion/{sincronizacion}, igual que /cartera/resumen.
+    Route::middleware('can:ver_sincronizacion')->group(function () {
+        Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado']);
+        Route::get('/sincronizacion', [SincronizacionController::class, 'index']);
+        Route::get('/sincronizacion/{sincronizacion}', [SincronizacionController::class, 'show'])->whereNumber('sincronizacion');
+    });
+
+    Route::middleware('can:sincronizar')->group(function () {
+        Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar']);
+        Route::post('/sincronizacion/ejecutar', [SincronizacionController::class, 'ejecutar'])
+            ->middleware('throttle:3,1');
+    });
 
     Route::middleware('can:sincronizar')->group(function () {
         Route::get('/pruebas-api/configuracion', [PruebasApiInstitucionalController::class, 'configuracion']);

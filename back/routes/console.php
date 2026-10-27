@@ -19,3 +19,10 @@ Artisan::command('sincronizacion:recuperar', function () {
 })->purpose('Cierra importaciones interrumpidas para permitir una nueva ejecución.');
 
 Schedule::command('sincronizacion:recuperar')->everyMinute()->withoutOverlapping();
+
+// GM-44: sincronización diaria (INT-03). Hora y activación en config/sincronizacion.php.
+Schedule::command('sincronizacion:ejecutar')
+    ->dailyAt(config('sincronizacion.hora'))
+    ->timezone(config('sincronizacion.zona_horaria'))
+    ->when(fn () => config('sincronizacion.automatica'))
+    ->withoutOverlapping();

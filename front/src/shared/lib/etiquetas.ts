@@ -16,8 +16,18 @@ const tiposPersona: Record<string, string> = {
 }
 
 const estadosSincronizacion: Record<string, string> = {
+  en_curso: 'En curso',
   ok: 'Correcta',
+  parcial: 'Parcial',
   error: 'Con error',
+  interrumpida: 'Interrumpida',
+}
+
+const erroresSincronizacion: Record<string, string> = {
+  registro: 'Registro inválido',
+  pagina: 'Página con error',
+  duplicado: 'Duplicado',
+  conexion: 'Conexión',
 }
 
 const operacionesAuditoria: Record<string, string> = {
@@ -55,6 +65,9 @@ export const etiquetaEstado = (valor: string | null | undefined) =>
 
 export const etiquetaEstadoSincronizacion = (valor: string) =>
   estadosSincronizacion[valor] ?? etiquetaEstado(valor)
+
+export const etiquetaErrorSincronizacion = (valor: string) =>
+  erroresSincronizacion[valor] ?? etiquetaEstado(valor)
 
 /** Los roles llegan en mayúsculas sin tildes ("ANALISTA"). */
 export const etiquetaRol = (valor: string | null | undefined) =>

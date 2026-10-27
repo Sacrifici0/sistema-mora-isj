@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Importación completa de pendientes en segundo plano, avance por WebSocket e indicador en el menú lateral. | `ver_sincronizacion` |
+| Sincronización | Importación de pendientes y cobros con avance por WebSocket, e historial del ejecutor genérico por endpoint. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -237,6 +237,35 @@ aceptación integrada y la carga real de treinta días: 14.885 asociaciones,
 cuatro coincidencias con padrones locales y reimportación sin duplicados ni
 cambios en las deudas. GeoPagos conserva 28 días pendientes de cobertura por
 filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
+
+#### Ejecutor genérico e historial por endpoint
+
+**Sincronización** conserva los paneles de pendientes y cobros y agrega el estado por
+endpoint y el historial del ejecutor genérico. Este historial es independiente de las
+importaciones de esos paneles. El ejecutor genérico todavía no tiene importadores
+configurados y no se ofrece un segundo botón para ejecutarlo en la pantalla.
+Las corridas genéricas usan el servicio `worker`; su estado se consulta cada 5 segundos
+mientras están en curso.
+
+La ejecución automática es diaria y se configura en `back/.env`. La hora es de Montevideo y
+el servicio `scheduler` tiene que estar levantado:
+
+```sh
+SINCRONIZACION_AUTOMATICA=true   # false por defecto; true en producción
+SINCRONIZACION_HORA=03:00
+```
+
+Para depurar sin la cola, el comando corre en el mismo proceso y muestra el resultado por endpoint:
+
+```sh
+docker compose exec api php artisan sincronizacion:ejecutar --ahora
+```
+
+Cada endpoint se lee mediante un importador registrado en `back/config/sincronizacion.php`.
+Mientras no haya ninguno, la sincronización responde «No hay importadores configurados todavía.».
+
+Esta programación corresponde al ejecutor genérico: no programa las importaciones
+de pendientes ni de cobros. Mantenerla desactivada hasta configurar sus importadores.
 
 #### Exploración de los seis endpoints
 

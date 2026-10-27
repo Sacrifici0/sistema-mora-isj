@@ -366,6 +366,20 @@ Lo que el resto del sistema da por cumplido cuando la cartera, la ficha del cont
 - **Segmento:** `deudas.rango_mora_id` lo asigna la clasificación de mora (GM-23) sobre `rangos_mora`, que es la tabla de segmentos. Sin ese dato, las acciones disponibles responden «La deuda todavía no tiene un segmento de mora asignado.».
 - **Errores:** un lote o un endpoint que falla no vacía ni da de baja la cartera existente (INT-04, INT-05). El error se registra sanitizado, sin el cuerpo de la respuesta (INT-09).
 
+### Importadores (GM-44)
+
+Desde el Sprint 5 la lectura, el registro y los errores los resuelve el orquestador `App\Services\Sincronizacion\EjecutorSincronizacion`. GM-14 y GM-15 se implementan como **un importador por endpoint**: una clase que implementa `App\Integrations\Institucional\Importacion\ImportadorInstitucional` y se agrega, en orden, a `importadores` en `back/config/sincronizacion.php`. Primero van los contribuyentes, después las pendientes y por último las canceladas.
+
+| Método | Qué hace el importador | Qué hace el orquestador |
+| :--- | :--- | :--- |
+| `endpoint()`, `fuente()` | Devuelve la clave del catálogo y `GeoPagos` o `SUCIVE`. | Crea una fila de `sincronizaciones` por endpoint y corrida, con el mismo `ejecucion_id`. |
+| `filtros()` | Devuelve los parámetros fijos, por ejemplo la ventana de fechas de canceladas. | Pide las páginas de a 1000. |
+| `clave($fila)` | Devuelve la clave natural: el `CM`, o `CM\|NUMERO_COBRO` en canceladas. | Si la clave se repite en la corrida, lo registra como `duplicado` y aplica solo la primera aparición (DOM-03). |
+| `normalizar($fila)` | Valida y devuelve un arreglo normalizado. Ante un dato inválido lanza `RegistroInvalido` con un mensaje en español y sin datos personales. | Calcula el sha256 del resultado. Si coincide con el de `registros_origen`, cuenta el registro como «sin cambios» y no lo reaplica. |
+| `aplicar($normalizado)` | Crea o actualiza contribuyente, padrón, deuda, etc., y devuelve `ResultadoAplicacion::creado()` o `::actualizado()` con la entidad. | Lo ejecuta dentro de un savepoint de la transacción de la página: si falla, se revierte solo ese registro y se guarda el error «No se pudo procesar el registro.». |
+
+Si una página falla, el endpoint queda `parcial`, o `error` si todavía no había aplicado nada. Lo aplicado no se revierte y no se borra nada. Si un endpoint terminó completo, los registros que no llegaron reciben `registros_origen.ausente_desde`, sin borrarse y sin que se infiera una causa (INT-05). Si el registro vuelve a aparecer, la marca se limpia. El importador **no** escribe en `sincronizaciones`, `registros_origen` ni `errores_sincronizacion`.
+
 ## Comparativa GeoPagos y SUCIVE
 
 | Aspecto | GeoPagos | SUCIVE |
