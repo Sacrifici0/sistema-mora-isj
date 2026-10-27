@@ -16,9 +16,14 @@ return new class extends Migration
         DB::statement('ALTER TABLE padrones ALTER COLUMN contribuyente_id DROP NOT NULL');
         Schema::table('padrones', function (Blueprint $table) {
             foreach (['numero_padron', 'matricula', 'bloque', 'unidad', 'localidad'] as $campo) {
-                $table->text($campo)->nullable();
+                if (! Schema::hasColumn('padrones', $campo)) {
+                    $table->text($campo)->nullable();
+                }
             }
         });
+        if (Schema::hasColumn('padrones', 'block')) {
+            DB::table('padrones')->whereNull('bloque')->update(['bloque' => DB::raw('block')]);
+        }
         DB::statement('ALTER TABLE deudas ALTER COLUMN importe_total DROP NOT NULL, ALTER COLUMN importe_total DROP DEFAULT, ALTER COLUMN importe_vencido DROP NOT NULL, ALTER COLUMN importe_vencido DROP DEFAULT, ALTER COLUMN dias_mora DROP NOT NULL, ALTER COLUMN dias_mora DROP DEFAULT');
         Schema::table('deudas', function (Blueprint $table) {
             $table->string('convenio_informado', 2)->nullable();
@@ -63,7 +68,10 @@ return new class extends Migration
         Schema::dropIfExists('observaciones_institucionales');
         Schema::dropIfExists('importaciones_institucionales');
         Schema::table('deudas', fn (Blueprint $table) => $table->dropColumn(['convenio_informado', 'tributos_informados', 'anios_informados', 'fecha_ultimo_vencimiento', 'actualizado_institucional_en']));
-        Schema::table('padrones', fn (Blueprint $table) => $table->dropColumn(['numero_padron', 'matricula', 'bloque', 'unidad', 'localidad']));
+        $campos = Schema::hasColumn('padrones', 'block')
+            ? ['bloque']
+            : ['numero_padron', 'matricula', 'bloque', 'unidad', 'localidad'];
+        Schema::table('padrones', fn (Blueprint $table) => $table->dropColumn($campos));
         Schema::table('contribuyentes', fn (Blueprint $table) => $table->dropColumn('cedula_normalizada'));
     }
 };

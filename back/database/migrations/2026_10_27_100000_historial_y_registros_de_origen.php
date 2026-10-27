@@ -22,12 +22,31 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sincronizaciones', function (Blueprint $table) {
+        // Algunas instalaciones aplicaron la antigua importación de contribuyentes.
+        // Conservamos sus campos para no perder información del historial anterior.
+        $importacionAnterior = Schema::hasColumn('sincronizaciones', 'tipo');
+        $tieneUsuario = Schema::hasColumn('sincronizaciones', 'user_id');
+
+        if ($importacionAnterior) {
+            Schema::table('sincronizaciones', function (Blueprint $table) {
+                $table->renameColumn('tipo', 'tipo_importacion_anterior');
+                $table->string('estado_importacion_anterior')->nullable();
+            });
+            DB::statement('DROP INDEX IF EXISTS sincronizacion_contribuyentes_activa');
+            DB::table('sincronizaciones')->update(['estado_importacion_anterior' => DB::raw('estado')]);
+        }
+
+        Schema::table('sincronizaciones', function (Blueprint $table) use ($tieneUsuario) {
             $table->uuid('ejecucion_id')->nullable()->index();
             $table->string('tipo')->default('prueba');
             $table->string('disparo')->default('manual');
             // RESTRICT, igual que en auditoría: el historial no pierde quién lo disparó.
-            $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
+            if ($tieneUsuario) {
+                $table->dropForeign(['user_id']);
+                $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
+            } else {
+                $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
+            }
             $table->integer('cantidad_creados')->default(0);
             $table->integer('cantidad_actualizados')->default(0);
             $table->integer('cantidad_sin_cambios')->default(0);
@@ -36,6 +55,19 @@ return new class extends Migration
 
             $table->index(['tipo', 'endpoint', 'fecha_inicio']);
         });
+
+        if ($importacionAnterior) {
+            DB::table('sincronizaciones')->where('tipo_importacion_anterior', 'contribuyentes')
+                ->update(['tipo' => 'completa']);
+            // El trabajador anterior ya no existe: sus tareas abiertas no pueden continuar.
+            DB::table('sincronizaciones')->whereIn('estado', ['pendiente', 'en_curso'])
+                ->update(['estado' => 'interrumpida']);
+            foreach (['creados', 'actualizados', 'sin_cambios'] as $contador) {
+                if (Schema::hasColumn('sincronizaciones', $contador)) {
+                    DB::table('sincronizaciones')->update(['cantidad_'.$contador => DB::raw($contador)]);
+                }
+            }
+        }
 
         DB::statement("ALTER TABLE sincronizaciones ADD CONSTRAINT sincronizaciones_tipo_check CHECK (tipo IN ('prueba', 'completa'))");
         DB::statement("ALTER TABLE sincronizaciones ADD CONSTRAINT sincronizaciones_disparo_check CHECK (disparo IN ('manual', 'automatico'))");
@@ -83,14 +115,30 @@ return new class extends Migration
         DB::statement('ALTER TABLE sincronizaciones DROP CONSTRAINT IF EXISTS sincronizaciones_disparo_check');
         DB::statement('ALTER TABLE sincronizaciones DROP CONSTRAINT IF EXISTS sincronizaciones_estado_check');
 
-        Schema::table('sincronizaciones', function (Blueprint $table) {
+        $importacionAnterior = Schema::hasColumn('sincronizaciones', 'tipo_importacion_anterior');
+        Schema::table('sincronizaciones', function (Blueprint $table) use ($importacionAnterior) {
             $table->dropIndex(['tipo', 'endpoint', 'fecha_inicio']);
-            $table->dropConstrainedForeignId('user_id');
+            if ($importacionAnterior) {
+                $table->dropForeign(['user_id']);
+                $table->foreign('user_id')->references('id')->on('users')->nullOnDelete();
+            } else {
+                $table->dropConstrainedForeignId('user_id');
+            }
             $table->dropColumn([
                 'ejecucion_id', 'tipo', 'disparo',
                 'cantidad_creados', 'cantidad_actualizados', 'cantidad_sin_cambios',
                 'cantidad_duplicados', 'cantidad_ausentes',
             ]);
         });
+
+        if ($importacionAnterior) {
+            DB::table('sincronizaciones')->whereNotNull('estado_importacion_anterior')
+                ->update(['estado' => DB::raw('estado_importacion_anterior')]);
+            Schema::table('sincronizaciones', function (Blueprint $table) {
+                $table->renameColumn('tipo_importacion_anterior', 'tipo');
+                $table->dropColumn('estado_importacion_anterior');
+            });
+            DB::statement("CREATE UNIQUE INDEX sincronizacion_contribuyentes_activa ON sincronizaciones (fuente_id) WHERE tipo = 'contribuyentes' AND estado IN ('pendiente', 'en_curso')");
+        }
     }
 };
