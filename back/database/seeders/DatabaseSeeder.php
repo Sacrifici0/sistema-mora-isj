@@ -65,15 +65,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // RangosMora: los tres segmentos que desarrolla la politica (MOR-01).
-        $rangos = [
-            ['tributo_id' => null, 'nombre' => 'Temprana', 'dia_desde' => 0, 'dia_hasta' => 90, 'nivel' => 1, 'activo' => true],
-            ['tributo_id' => null, 'nombre' => 'Inicial', 'dia_desde' => 91, 'dia_hasta' => 365, 'nivel' => 2, 'activo' => true],
-            ['tributo_id' => null, 'nombre' => 'Tardía', 'dia_desde' => 366, 'dia_hasta' => null, 'nivel' => 3, 'activo' => true],
-        ];
-
-        foreach ($rangos as $rango) {
-            RangoMora::firstOrCreate($rango);
-        }
+        $this->call(RangosMoraSeeder::class);
 
         // Tipos de accion: las lineas de accion de la politica, con el segmento en
         // el que aplican y el canal cuando la politica lo nombra. La politica usa

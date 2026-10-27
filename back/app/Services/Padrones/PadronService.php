@@ -3,10 +3,13 @@
 namespace App\Services\Padrones;
 
 use App\Models\Padron;
+use App\Services\Cartera\MoraActual;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class PadronService
 {
+    public function __construct(private readonly MoraActual $mora) {}
+
     public function listar(array $filtros): LengthAwarePaginator
     {
         $query = Padron::query()
@@ -50,6 +53,7 @@ class PadronService
     {
         return $padron->load([
             'contribuyente',
+            'deudas' => fn ($query) => $this->mora->proyectar($query->getQuery()),
             'deudas.tributo',
             'deudas.fuente',
             'deudas.rangoMora',

@@ -4,12 +4,14 @@ namespace App\Services\Acciones;
 
 use App\Models\ConfiguracionAccionMora;
 use App\Models\Deuda;
+use App\Services\Cartera\MoraActual;
 use Illuminate\Support\Carbon;
 
 class AccionesDisponiblesService
 {
     public function para(Deuda $deuda): array
     {
+        $deuda = app(MoraActual::class)->proyectar(Deuda::query())->with('rangoMora')->findOrFail($deuda->id);
         if (is_null($deuda->rango_mora_id)) {
             return [
                 'deuda_id' => $deuda->id,

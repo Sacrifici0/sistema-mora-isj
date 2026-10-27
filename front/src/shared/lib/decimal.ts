@@ -1,10 +1,10 @@
-/** Presentación exacta del decimal recibido, sin atribuir una moneda no informada. */
+/** Presentación monetaria exacta del decimal recibido, sin conversión a punto flotante. */
 export function formatearImporteInformado(valor: string | null | undefined): string {
   if (valor == null || !/^-?\d+(\.\d+)?$/.test(valor)) return 'n/d'
   const negativo = valor.startsWith('-')
   const [entero = '', decimales = ''] = valor.replace(/^-/, '').split('.')
   const agrupado = entero.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return `${negativo ? '-' : ''}${agrupado},${decimales.padEnd(2, '0')}`
+  return `${negativo ? '-' : ''}$ ${agrupado},${decimales.padEnd(2, '0')}`
 }
 
 /** Suma de importes conocidos en centésimos, sin redondeo binario. */

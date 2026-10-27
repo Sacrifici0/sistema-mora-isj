@@ -9,6 +9,7 @@ use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\Padron;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -341,6 +342,7 @@ class ImportadorPendientesTest extends TestCase
 
     public function test_cartera_expone_decimales_nulos_personas_pendientes_y_datos_con_procedencia(): void
     {
+        $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
         Http::fake(['*' => Http::response($this->pagina([
             $this->fila(['CM' => 1, 'DOCUMENTO' => null, 'IMPORTE_DEUDA' => null, 'EMAIL' => 'informado@example.test']),
             $this->fila(['CM' => 2, 'IMPORTE_DEUDA' => '999999999999.99']),
@@ -350,7 +352,7 @@ class ImportadorPendientesTest extends TestCase
         $this->actingAs($this->usuarioCon('ver_cartera'));
         $respuesta = $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.contribuyente.id', null)->assertJsonPath('data.0.importe_vencido', null)
-            ->assertJsonPath('data.0.importe_total', null)->assertJsonPath('data.0.dias_mora', null)
+            ->assertJsonPath('data.0.importe_total', null)->assertJsonPath('data.0.dias_mora', 650)
             ->assertJsonPath('data.0.convenio_informado', 'SI')->assertJsonPath('data.0.tiene_convenio', false);
         $id = $respuesta->json('data.0.id');
         $this->getJson('/api/cartera/'.$id)->assertOk()->assertJsonPath('padron.contribuyente', null)

@@ -176,6 +176,31 @@ documenta el contraste de datos, la reimportación sin duplicados, la conservaci
 de deudas fuera de la muestra y la recuperación del circuito ante desconexiones.
 Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fallos parciales.
 
+### Mora calculada al consultar
+
+Para cargar únicamente el catálogo inicial de rangos (sin datos de demostración):
+
+```sh
+docker compose exec -T api php artisan db:seed --class=RangosMoraSeeder --force
+```
+
+La carga puede repetirse: conserva los rangos generales existentes y agrega los
+faltantes por nombre, sin modificar deudas.
+
+La Cartera calcula los días desde `fecha_primera_vencida` hasta la fecha actual de
+Uruguay (`America/Montevideo`), sin guardar el resultado en la deuda. Listado,
+ordenamiento, filtros, resumen, detalles de deuda/padrón y acciones disponibles
+usan la misma regla. Los valores históricos de `dias_mora` y `rango_mora_id` en la
+tabla no determinan las respuestas de esas consultas.
+
+Se elige un rango activo y vigente con límites de días inclusivos; un límite
+superior nulo no tiene tope. Se prioriza el rango del tributo local sobre el general
+y, ante versiones superpuestas, la versión mayor y luego el ID mayor. Las deudas
+institucionales sin tributo local usan rangos generales. Una fecha ausente o futura
+no permite calcular mora; si hay días calculables pero ningún rango aplicable, se
+informan los días sin segmento. El cambio de segmento se refleja en la siguiente
+consulta, sin necesitar una importación ni un proceso diario.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**

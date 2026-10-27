@@ -224,6 +224,7 @@ class TiposAccionTest extends TestCase
 
         $deuda = Deuda::factory()->create([
             'rango_mora_id' => $temprana->id,
+            'fecha_primera_vencida' => now('America/Montevideo')->subDays(20)->toDateString(),
             'tributo_id' => null,
             'fuente_id' => $sucive->id
         ]);

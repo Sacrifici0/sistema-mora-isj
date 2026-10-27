@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\DB;
 
 class CarteraService
 {
+    public function __construct(private readonly MoraActual $mora) {}
+
     public function listar(array $filtros): LengthAwarePaginator
     {
-        $query = Deuda::query()
+        $query = $this->mora->proyectar(Deuda::query())
             ->with([
                 'padron.contribuyente' => fn ($q) => $q->withCount([
                     'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
@@ -49,7 +51,7 @@ class CarteraService
                 break;
             case 'mora':
             default:
-                $query->orderByRaw('dias_mora '.$direccion.' NULLS LAST');
+                $query->orderByRaw('('.$this->mora->diasSql().') '.$direccion.' NULLS LAST');
         }
 
         return $query->orderBy('deudas.id')->paginate($perPage)->appends(request()->query());
@@ -60,7 +62,7 @@ class CarteraService
         $base = $this->filtrar(Deuda::query(), $filtros);
 
         $totales = (clone $base)
-            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE rango_mora_id IS NULL) AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
+            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE '.$this->mora->rangoSql().' IS NULL) AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
             ->first();
 
         $facturas = (clone $base)
@@ -68,9 +70,9 @@ class CarteraService
             ->count('facturas.id');
 
         $segmentos = (clone $base)
-            ->join('rangos_mora', 'deudas.rango_mora_id', '=', 'rangos_mora.id')
-            ->selectRaw('deudas.rango_mora_id, rangos_mora.nombre, rangos_mora.nivel, COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida')
-            ->groupBy('deudas.rango_mora_id', 'rangos_mora.nombre', 'rangos_mora.nivel')
+            ->join('rangos_mora', DB::raw($this->mora->rangoSql()), '=', 'rangos_mora.id')
+            ->selectRaw('rangos_mora.id AS rango_mora_id, rangos_mora.nombre, rangos_mora.nivel, COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida')
+            ->groupBy('rangos_mora.id', 'rangos_mora.nombre', 'rangos_mora.nivel')
             ->orderBy('rangos_mora.nivel')
             ->get()
             ->map(fn ($fila) => [
@@ -97,6 +99,7 @@ class CarteraService
 
     public function ficha(Deuda $deuda): Deuda
     {
+        $deuda = $this->mora->proyectar(Deuda::query())->findOrFail($deuda->id);
         $deuda->load([
             'padron.contribuyente.contactos',
             'padron.contribuyente.convenios',
@@ -152,7 +155,7 @@ class CarteraService
         }
 
         if (!empty($filtros['rango_mora_id'])) {
-            $query->where('rango_mora_id', $filtros['rango_mora_id']);
+            $query->whereRaw($this->mora->rangoSql().' = ?', [$filtros['rango_mora_id']]);
         }
 
         if (!empty($filtros['estado'])) {
@@ -163,7 +166,7 @@ class CarteraService
                 ? $p->whereNull('contribuyente_id') : $p->whereNotNull('contribuyente_id'));
         }
         if (!empty($filtros['sin_clasificar'])) {
-            $query->whereNull('rango_mora_id');
+            $query->whereRaw($this->mora->rangoSql().' IS NULL');
         }
         if (!empty($filtros['convenio_informado'])) {
             $query->where('convenio_informado', $filtros['convenio_informado']);
