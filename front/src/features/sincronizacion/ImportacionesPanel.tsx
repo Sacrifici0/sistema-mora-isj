@@ -78,10 +78,46 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
           <thead><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Resultado'].map((texto) => <th key={texto} className="px-3 py-2 font-medium">{texto}</th>)}</tr></thead>
           <tbody>{historial.map((fila) => <tr key={fila.id} className="border-t border-border">
             <td className="px-3 py-2">#{fila.id}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_inicio)}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_fin)}</td>
-            <td className="px-3 py-2">{estadosImportacion[fila.estado]}</td><td className="px-3 py-2">{fila.mensaje}</td>
+            <td className="px-3 py-2">{estadosImportacion[fila.estado]}</td><td className="px-3 py-2">{fila.mensaje}{!enCurso(fila) && <IncidenciasEjecucion id={fila.id} />}</td>
           </tr>)}</tbody>
         </table>
       </div>}
     </section>
   )
+}
+
+type Incidencia = { id: number; cm: string | null; origen: string; resultado: string; incidencias: string[] }
+
+function IncidenciasEjecucion({ id }: { id: number }) {
+  const [filas, setFilas] = useState<Incidencia[]>()
+  const [error, setError] = useState<string>()
+  const [cargando, setCargando] = useState(false)
+  const solicitud = useRef(false)
+  async function cargar() {
+    if (solicitud.current || filas) return
+    solicitud.current = true
+    setCargando(true)
+    setError(undefined)
+    try {
+      const respuesta = await api.get<{ data: Incidencia[] }>(`/sincronizacion/importaciones/${id}/incidencias`)
+      setFilas(respuesta.data)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar las incidencias.')
+    } finally {
+      solicitud.current = false
+      setCargando(false)
+    }
+  }
+  return <details className="mt-2" onToggle={e => { if (e.currentTarget.open) void cargar() }}>
+    <summary className="cursor-pointer text-sm underline underline-offset-2">Ver incidencias de la ejecución #{id}</summary>
+    {cargando && <p role="status">Cargando incidencias…</p>}
+    {error && <div role="alert">{error} <Button size="sm" variant="ghost" onClick={() => void cargar()}>Reintentar</Button></div>}
+    {filas?.length === 0 && <p className="mt-2 text-muted-foreground">Sin incidencias.</p>}
+    {filas && filas.length > 0 && <ul className="mt-2 max-h-72 space-y-3 overflow-y-auto">
+      {filas.map(fila => <li key={fila.id}>
+        <p className="font-medium">{fila.origen} · CM {fila.cm ?? 'no informado'} · {fila.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Guardado'}</p>
+        <ul className="list-disc pl-5">{fila.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul>
+      </li>)}
+    </ul>}
+  </details>
 }

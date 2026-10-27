@@ -41,6 +41,7 @@ final class ImportadorPendientes
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
             'parcial' => true, 'limite' => 100, 'fecha_inicio' => $inicio,
             'ejecucion_id' => $ejecucionId,
+            'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
         $resumen = ['recibidas' => 0, 'procesadas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'con_incidencias' => 0];
         $error = null;
@@ -115,7 +116,9 @@ final class ImportadorPendientes
 
             return $pendiente;
         }
-        $cedula = CedulaUruguaya::normalizar($fila['DOCUMENTO'] ?? null);
+        $validarVerificador = ! config('services.institucional.documentos_ficticios', false);
+        $documento = $fila['DOCUMENTO'] ?? null;
+        $cedula = CedulaUruguaya::normalizar($documento, $validarVerificador);
         if ($padron?->contribuyente_id && ($cedula === null || $padron->contribuyente->cedula_normalizada !== $cedula)) {
             $incidencias[] = 'La identidad informada no coincide con el titular vinculado.';
 
@@ -127,7 +130,7 @@ final class ImportadorPendientes
             // Incluye documentos locales anteriores a esta migración, sin fusionarlos a ciegas.
             $coincidencias = Contribuyente::where('cedula_normalizada', $cedula)
                 ->orWhere(fn ($q) => $q->whereNull('cedula_normalizada')->whereNotNull('documento'))
-                ->get()->filter(fn ($c) => $c->cedula_normalizada === $cedula || CedulaUruguaya::normalizar($c->documento) === $cedula);
+                ->get()->filter(fn ($c) => $c->cedula_normalizada === $cedula || CedulaUruguaya::normalizar($c->documento, $validarVerificador) === $cedula);
             if ($coincidencias->count() > 1) {
                 $incidencias[] = 'Hay varias personas locales con la misma cédula; se requiere revisión.';
 
@@ -149,7 +152,11 @@ final class ImportadorPendientes
                 $persona->save();
             }
         } else {
-            $incidencias[] = 'Cédula ausente o inválida; padrón pendiente de vinculación.';
+            $incidencias[] = match (true) {
+                $documento === null || (is_string($documento) && trim($documento) === '') => 'Documento ausente; padrón pendiente de vinculación.',
+                CedulaUruguaya::normalizar($documento, false) === null => 'Formato de documento inválido; padrón pendiente de vinculación.',
+                default => 'Dígito verificador inválido; padrón pendiente de vinculación.',
+            };
         }
         $padron ??= new Padron(['fuente_id' => $fuenteId, 'cm' => PendienteInstitucional::cm($fila)]);
         $padron->fill([...PendienteInstitucional::padron($fila), 'contribuyente_id' => $persona?->id]);

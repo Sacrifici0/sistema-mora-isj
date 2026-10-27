@@ -2,10 +2,13 @@
 
 namespace App\Services\Cartera;
 
+use App\Integrations\Institucional\CedulaUruguaya;
 use App\Models\Contribuyente;
 use App\Models\Deuda;
+use App\Models\Fuente;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class CarteraService
 {
@@ -32,7 +35,7 @@ class CarteraService
 
         switch ($orden) {
             case 'importe':
-                $query->orderBy('importe_vencido', $direccion);
+                $query->orderByRaw('importe_vencido '.$direccion.' NULLS LAST');
                 break;
             case 'contribuyente':
                 $query->orderBy(
@@ -46,10 +49,10 @@ class CarteraService
                 break;
             case 'mora':
             default:
-                $query->orderBy('dias_mora', $direccion);
+                $query->orderByRaw('dias_mora '.$direccion.' NULLS LAST');
         }
 
-        return $query->paginate($perPage)->appends(request()->query());
+        return $query->orderBy('deudas.id')->paginate($perPage)->appends(request()->query());
     }
 
     public function resumen(array $filtros): array
@@ -57,7 +60,7 @@ class CarteraService
         $base = $this->filtrar(Deuda::query(), $filtros);
 
         $totales = (clone $base)
-            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, COALESCE(SUM(importe_vencido), 0) AS deuda_vencida')
+            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE rango_mora_id IS NULL) AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
             ->first();
 
         $facturas = (clone $base)
@@ -66,7 +69,7 @@ class CarteraService
 
         $segmentos = (clone $base)
             ->join('rangos_mora', 'deudas.rango_mora_id', '=', 'rangos_mora.id')
-            ->selectRaw('deudas.rango_mora_id, rangos_mora.nombre, rangos_mora.nivel, COUNT(DISTINCT deudas.padron_id) AS padrones, COALESCE(SUM(deudas.importe_vencido), 0) AS deuda_vencida')
+            ->selectRaw('deudas.rango_mora_id, rangos_mora.nombre, rangos_mora.nivel, COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida')
             ->groupBy('deudas.rango_mora_id', 'rangos_mora.nombre', 'rangos_mora.nivel')
             ->orderBy('rangos_mora.nivel')
             ->get()
@@ -75,13 +78,18 @@ class CarteraService
                 'nombre' => $fila->nombre,
                 'nivel' => (int) $fila->nivel,
                 'padrones' => (int) $fila->padrones,
-                'deuda_vencida' => (float) $fila->deuda_vencida,
+                'deuda_vencida' => $fila->deuda_vencida === null ? null : (string) $fila->deuda_vencida,
             ])
             ->all();
 
         return [
             'padrones' => (int) $totales->padrones,
-            'deuda_vencida' => (float) $totales->deuda_vencida,
+            'deuda_vencida' => $totales->deuda_vencida === null ? null : (string) $totales->deuda_vencida,
+            'sin_importe' => (int) $totales->sin_importe,
+            'sin_clasificar' => (int) $totales->sin_clasificar,
+            'institucionales' => (int) $totales->institucionales,
+            'fuentes' => Fuente::orderBy('nombre')->get(['id', 'nombre']),
+            'clasificaciones_deudor' => ClasificacionDeudor::catalogo(),
             'facturas' => $facturas,
             'segmentos' => $segmentos,
         ];
@@ -89,7 +97,7 @@ class CarteraService
 
     public function ficha(Deuda $deuda): Deuda
     {
-        return $deuda->load([
+        $deuda->load([
             'padron.contribuyente.contactos',
             'padron.contribuyente.convenios',
             'tributo',
@@ -101,17 +109,37 @@ class CarteraService
             'acciones.canal',
             'acciones.usuario'
         ]);
+        $deuda->setAttribute('clasificaciones_deudor', ClasificacionDeudor::clasificar($deuda->padron->pad_tipo, $deuda->tributos_informados));
+        // Última observación del CM, incluso si quedó pendiente por un conflicto.
+        $observacion = DB::table('observaciones_institucionales as o')
+            ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
+            ->where('i.fuente_id', $deuda->fuente_id)->where('o.cm', $deuda->padron->cm)
+            ->orderByDesc('o.id')->select('o.*', 'i.fecha_inicio', 'i.endpoint', 'i.documentos_ficticios')->first();
+        $deuda->setAttribute('observacion_institucional', $observacion ? [
+            'fecha' => $observacion->fecha_inicio, 'endpoint' => $observacion->endpoint,
+            'resultado' => $observacion->resultado, 'documentos_ficticios' => $observacion->documentos_ficticios,
+            'datos' => json_decode($observacion->datos, true),
+            'incidencias' => json_decode($observacion->incidencias, true),
+        ] : null);
+
+        return $deuda;
     }
 
     private function filtrar(Builder $query, array $filtros): Builder
     {
+        if (!empty($filtros['clasificacion_deudor'])) {
+            ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
+        }
         if (!empty($filtros['q'])) {
             $patron = '%'.$filtros['q'].'%';
-            $query->where(function (Builder $q) use ($patron) {
-                $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron))
+            $documento = CedulaUruguaya::normalizar($filtros['q'], false);
+            $query->where(function (Builder $q) use ($patron, $documento) {
+                $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron)
+                    ->orWhere('numero_padron', 'ILIKE', $patron)->orWhere('matricula', 'ILIKE', $patron))
                     ->orWhereHas('padron.contribuyente', fn (Builder $c) => $c
                         ->where('codigo_contribuyente', 'ILIKE', $patron)
-                        ->orWhere('nombre', 'ILIKE', $patron));
+                        ->orWhere('nombre', 'ILIKE', $patron)->orWhere('documento', 'ILIKE', $patron)
+                        ->when($documento !== null, fn ($c) => $c->orWhere('cedula_normalizada', $documento)));
             });
         }
 
@@ -130,8 +158,18 @@ class CarteraService
         if (!empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }
+        if (isset($filtros['sin_vincular'])) {
+            $query->whereHas('padron', fn ($p) => $filtros['sin_vincular']
+                ? $p->whereNull('contribuyente_id') : $p->whereNotNull('contribuyente_id'));
+        }
+        if (!empty($filtros['sin_clasificar'])) {
+            $query->whereNull('rango_mora_id');
+        }
+        if (!empty($filtros['convenio_informado'])) {
+            $query->where('convenio_informado', $filtros['convenio_informado']);
+        }
 
-        if (!empty($filtros['importe_min'])) {
+        if (isset($filtros['importe_min'])) {
             $query->where('importe_vencido', '>=', $filtros['importe_min']);
         }
 

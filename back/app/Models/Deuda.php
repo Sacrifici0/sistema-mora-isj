@@ -18,8 +18,8 @@ class Deuda extends Model
     protected $casts = [
         'importe_total' => 'decimal:2',
         'importe_vencido' => 'decimal:2',
-        'fecha_primera_vencida' => 'date',
-        'fecha_ultimo_vencimiento' => 'date',
+        'fecha_primera_vencida' => 'date:Y-m-d',
+        'fecha_ultimo_vencimiento' => 'date:Y-m-d',
         'actualizado_institucional_en' => 'datetime',
     ];
 

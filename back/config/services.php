@@ -46,6 +46,7 @@ return [
     */
 
     'institucional' => [
+        'documentos_ficticios' => (bool) env('INSTITUCIONAL_DOCUMENTOS_FICTICIOS', false),
         'base_url' => env('INSTITUCIONAL_BASE_URL', 'https://servicios.sanjose.gub.uy/utec_geopagos_service'),
         'usuario' => env('INSTITUCIONAL_USUARIO'),
         'password' => env('INSTITUCIONAL_PASSWORD'),

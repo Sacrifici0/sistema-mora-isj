@@ -168,4 +168,21 @@ class SincronizacionTiempoRealTest extends TestCase
         $this->assertTrue($resultado['nueva']);
         $this->assertSame('en_cola', app(EjecucionesSincronizacion::class)->obtener($resultado['ejecucion']['id'])['estado']);
     }
+
+    public function test_incidencias_son_consultables_solo_con_permiso_y_por_ejecucion(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        $pagina = $this->pagina();
+        $pagina['data'] = [['CM' => 123, 'DOCUMENTO' => null, 'IMPORTE_DEUDA' => null,
+            'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        Http::fake(['*' => Http::response($pagina)]);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.incidencias.0', 'Documento ausente; padrón pendiente de vinculación.')
+            ->assertJsonMissingPath('data.0.datos');
+        $this->getJson('/api/sincronizacion/importaciones/999999/incidencias')->assertNotFound();
+        $this->actingAs($this->usuarioCon('ver_cartera'))
+            ->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertForbidden();
+    }
 }

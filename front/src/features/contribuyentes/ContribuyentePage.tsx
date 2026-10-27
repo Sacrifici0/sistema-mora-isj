@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearEntero, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
 import type { ContribuyenteDetalle, PadronDetalle } from './types/contribuyente'
@@ -57,8 +58,9 @@ export function ContribuyentePage() {
     const deudas = padrones.flatMap((padron) => padron.deudas ?? [])
     return {
       deudas: deudas.length,
-      total: deudas.reduce((suma, deuda) => suma + Number(deuda.importe_total ?? 0), 0),
-      vencida: deudas.reduce((suma, deuda) => suma + Number(deuda.importe_vencido ?? 0), 0),
+      total: deudas.some(deuda => deuda.importe_total === null) ? null : sumarImportes(deudas.map(deuda => deuda.importe_total)),
+      vencida: sumarImportes(deudas.map(deuda => deuda.importe_vencido)),
+      institucional: deudas.some(deuda => deuda.institucional),
     }
   }, [padrones])
 
@@ -90,7 +92,7 @@ export function ContribuyentePage() {
       {!cargando && contribuyente && (
         <>
           <header>
-            <h2 className="text-2xl font-semibold tracking-tight">{contribuyente.nombre}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">{contribuyente.nombre ?? 'Nombre no informado'}</h2>
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
               <Dato etiqueta="Código" valor={contribuyente.codigo} mono />
               <Dato etiqueta="Documento" valor={contribuyente.documento ?? SIN_DATO} mono />
@@ -104,13 +106,14 @@ export function ContribuyentePage() {
             className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-sm border border-border bg-card px-5 py-4"
           >
             <div>
-              <p className="text-sm text-muted-foreground">Deuda vencida</p>
+              <p className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
             </div>
             <Cifra etiqueta="Deuda total" valor={formatearImporte(resumen.total)} />
             <Cifra etiqueta="Padrones" valor={formatearEntero(padrones.length)} />
             <Cifra etiqueta="Deudas" valor={formatearEntero(resumen.deudas)} />
           </section>
+          {resumen.institucional && <p className="text-xs text-muted-foreground">Muestra parcial, con moneda no informada. La suma puede incluir deuda compartida por convenios y no constituye un total consolidado.</p>}
 
           <section className="space-y-3">
             <h3 className="text-base font-semibold">Deudas por padrón</h3>
@@ -140,9 +143,9 @@ export function ContribuyentePage() {
                       <Fragment key={padron.id}>
                         <tr className="border-b border-border bg-secondary/60">
                           <th scope="rowgroup" colSpan={COLUMNAS.length} className="px-4 py-2 text-left font-normal">
-                            <span className="font-mono text-xs font-medium">{padron.cm}</span>
+                            <span className="font-mono text-xs font-medium">CM {padron.cm} · Padrón {padron.numero_padron ?? SIN_DATO} · Matrícula {padron.matricula ?? SIN_DATO}</span>
                             <span className="ml-3 text-xs text-muted-foreground">
-                              {etiquetaTipoPadron(padron.pad_tipo)}, {etiquetaEstado(padron.estado).toLowerCase()}
+                              {padron.deudas.some(deuda => deuda.institucional) ? padron.pad_tipo ?? SIN_DATO : etiquetaTipoPadron(padron.pad_tipo)}, {etiquetaEstado(padron.estado).toLowerCase()}
                             </span>
                           </th>
                         </tr>
@@ -158,7 +161,7 @@ export function ContribuyentePage() {
                         {(padron.deudas ?? []).map((deuda) => (
                           <tr key={deuda.id} className="border-b border-border last:border-b-0">
                             <td className="px-4 py-2.5">
-                              <span className="block">{deuda.tributo ?? SIN_DATO}</span>
+                              <span className="block">{deuda.tributo ?? (deuda.tributos_informados ? `Códigos: ${deuda.tributos_informados}` : SIN_DATO)}</span>
                               <span className="block text-xs text-muted-foreground">{deuda.fuente ?? SIN_DATO}</span>
                             </td>
                             <td className="px-4 py-2.5">
@@ -171,10 +174,10 @@ export function ContribuyentePage() {
                               {formatearFecha(deuda.fecha_primera_vencida)}
                             </td>
                             <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
-                              {formatearImporte(Number(deuda.importe_total))}
+                              {formatearImporte(deuda.importe_total)}
                             </td>
                             <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                              {formatearImporte(Number(deuda.importe_vencido))}
+                              {formatearImporte(deuda.importe_vencido)}
                             </td>
                           </tr>
                         ))}
@@ -191,11 +194,11 @@ export function ContribuyentePage() {
   )
 }
 
-function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string; mono?: boolean }) {
+function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string | null; mono?: boolean }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-      <dd className={mono ? 'mt-0.5 font-mono text-[13px]' : 'mt-0.5'}>{valor}</dd>
+      <dd className={mono ? 'mt-0.5 font-mono text-[13px]' : 'mt-0.5'}>{valor ?? SIN_DATO}</dd>
     </div>
   )
 }

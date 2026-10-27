@@ -88,7 +88,7 @@ class CarteraTest extends TestCase
         $this->getJson('/api/cartera/resumen')
             ->assertOk()
             ->assertJsonPath('padrones', 3)
-            ->assertJsonPath('deuda_vencida', 350000)
+            ->assertJsonPath('deuda_vencida', '350000.00')
             ->assertJsonPath('segmentos.1.nombre', 'Tardía')
             ->assertJsonPath('segmentos.1.padrones', 2);
     }

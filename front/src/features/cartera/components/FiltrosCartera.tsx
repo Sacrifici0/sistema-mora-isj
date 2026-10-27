@@ -18,6 +18,7 @@ export type SegmentoFiltro = { rango_mora_id: number; nombre: string; padrones: 
 type FiltrosCarteraProps = {
   filtros: FiltrosCartera
   segmentos: SegmentoFiltro[]
+  clasificaciones: { codigo: string; nombre: string }[]
   onAplicar: (cambio: Partial<FiltrosCartera>) => void
 }
 
@@ -41,14 +42,18 @@ function OpcionSegmento({ etiqueta, cantidad, activo, onClick }: { etiqueta: str
 }
 
 export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
-  const { filtros, segmentos, onAplicar } = props
+  const { filtros, segmentos, clasificaciones, onAplicar } = props
   const [abierto, setAbierto] = useState(false)
   const [importeTexto, setImporteTexto] = useState(filtros.importe_min?.toString() ?? '')
 
   const activos = [
+    filtros.clasificacion_deudor !== undefined,
     filtros.rango_mora_id !== undefined,
     filtros.con_contacto !== undefined,
     filtros.con_convenio !== undefined,
+    filtros.sin_vincular !== undefined,
+    filtros.sin_clasificar !== undefined,
+    filtros.convenio_informado !== undefined,
     filtros.importe_min !== undefined
   ].filter(Boolean).length
 
@@ -63,9 +68,13 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
 
   const limpiarFiltros = () => {
     onAplicar({
+      clasificacion_deudor: undefined,
       rango_mora_id: undefined,
       con_contacto: undefined,
       con_convenio: undefined,
+      sin_vincular: undefined,
+      sin_clasificar: undefined,
+      convenio_informado: undefined,
       importe_min: undefined
     })
     setImporteTexto('')
@@ -92,14 +101,28 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
           />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-96 space-y-4 rounded-sm p-4">
+      <PopoverContent align="start" className="max-h-[75svh] w-96 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto rounded-sm p-4">
+        <div className="grid gap-1.5">
+          <Label htmlFor="filtro-clasificacion">Clasificación del deudor</Label>
+          <Select value={filtros.clasificacion_deudor ?? 'todas'} onValueChange={valor => onAplicar({ clasificacion_deudor: valor === 'todas' ? undefined : valor })}>
+            <SelectTrigger id="filtro-clasificacion" className="h-8 w-full rounded-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todas">Todas</SelectItem>{clasificaciones.map(clase => <SelectItem key={clase.codigo} value={clase.codigo}>{clase.nombre}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="filtro-vinculacion">Vinculación de persona</Label>
+          <Select value={aOpcion(filtros.sin_vincular)} onValueChange={valor => onAplicar({ sin_vincular: aFiltro(valor) })}>
+            <SelectTrigger id="filtro-vinculacion" className="h-8 w-full rounded-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todos">Todas</SelectItem><SelectItem value="si">Pendiente</SelectItem><SelectItem value="no">Vinculada</SelectItem></SelectContent>
+          </Select>
+        </div>
         <div className="grid gap-1.5">
           <span id="filtro-segmento" className="text-sm font-medium">Segmento de mora</span>
           <div role="group" aria-labelledby="filtro-segmento" className="grid grid-cols-4 rounded-sm border border-border-strong p-0.5">
             <OpcionSegmento
               etiqueta="Todos"
-              activo={filtros.rango_mora_id === undefined}
-              onClick={() => onAplicar({ rango_mora_id: undefined })}
+               activo={filtros.rango_mora_id === undefined && !filtros.sin_clasificar}
+               onClick={() => onAplicar({ rango_mora_id: undefined, sin_clasificar: undefined })}
             />
             {segmentos.map(segmento => (
               <OpcionSegmento
@@ -107,14 +130,15 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
                 etiqueta={segmento.nombre}
                 cantidad={segmento.padrones}
                 activo={filtros.rango_mora_id === segmento.rango_mora_id}
-                onClick={() => onAplicar({ rango_mora_id: segmento.rango_mora_id })}
+                 onClick={() => onAplicar({ rango_mora_id: segmento.rango_mora_id, sin_clasificar: undefined })}
               />
             ))}
           </div>
+          <OpcionSegmento etiqueta="Sin clasificar" activo={Boolean(filtros.sin_clasificar)} onClick={() => onAplicar({ rango_mora_id: undefined, sin_clasificar: true })} />
         </div>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="filtro-contacto">Datos de contacto</Label>
+          <Label htmlFor="filtro-contacto">Contactos operativos locales</Label>
           <Select
             value={aOpcion(filtros.con_contacto)}
             onValueChange={valor => onAplicar({ con_contacto: aFiltro(valor) })}
@@ -131,7 +155,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
         </div>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="filtro-convenio">Convenio</Label>
+          <Label htmlFor="filtro-convenio">Convenio local vigente</Label>
           <Select
             value={aOpcion(filtros.con_convenio)}
             onValueChange={valor => onAplicar({ con_convenio: aFiltro(valor) })}
@@ -144,6 +168,14 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
               <SelectItem value="si">Vigente</SelectItem>
               <SelectItem value="no">Sin convenio</SelectItem>
             </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="filtro-convenio-informado">Convenio informado por la fuente</Label>
+          <Select value={filtros.convenio_informado ?? 'todos'} onValueChange={valor => onAplicar({ convenio_informado: valor === 'todos' ? undefined : valor as 'SI' | 'NO' })}>
+            <SelectTrigger id="filtro-convenio-informado" className="h-8 w-full rounded-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="SI">Sí</SelectItem><SelectItem value="NO">No</SelectItem></SelectContent>
           </Select>
         </div>
 

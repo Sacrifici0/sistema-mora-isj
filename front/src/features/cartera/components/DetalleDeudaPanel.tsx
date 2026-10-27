@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SIN_DATO, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerDetalleDeuda } from '../api/cartera'
@@ -68,6 +69,8 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
 
   const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
   const error = resultado?.id === deudaId ? resultado.error : undefined
+  const persona = detalle?.padron.contribuyente
+  const observacion = detalle?.observacion_institucional
 
   if (deudaId === null) return null
 
@@ -87,7 +90,7 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
             </h2>
             {detalle && (
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {detalle.padron.contribuyente.nombre} · Padrón <span className="font-mono">{detalle.padron.cm}</span>
+                {persona?.nombre ?? 'Persona pendiente de identificación'} · CM <span className="font-mono">{detalle.padron.cm}</span> · {detalle.fuente?.nombre ?? SIN_DATO}
               </p>
             )}
           </div>
@@ -115,39 +118,69 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
             <div className="space-y-7">
               <Seccion titulo="Deuda">
                 <Datos>
-                  <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.estado)} />
+                  <Dato etiqueta="Estado local" valor={etiquetaEstado(detalle.estado)} />
+                  <Dato etiqueta="Clasificación del deudor" valor={detalle.clasificaciones_deudor.map(clase => clase.nombre).join(' · ') || 'Sin clasificación'} />
                   <Dato etiqueta="Tributo" valor={detalle.tributo?.nombre} />
+                  <Dato etiqueta="Códigos informados" valor={detalle.tributos_informados} />
+                  <Dato etiqueta="Años informados" valor={detalle.anios_informados} />
                   <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
                   <Dato etiqueta="Segmento" valor={detalle.rango_mora?.nombre} />
-                  <Dato etiqueta="Días de mora" valor={`${detalle.dias_mora} días`} />
+                  <Dato etiqueta="Días de mora" valor={detalle.dias_mora === null ? 'Sin calcular' : `${detalle.dias_mora} días`} />
                   <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
-                  <Dato etiqueta="Importe total" valor={formatearImporte(Number(detalle.importe_total))} numerico />
-                  <Dato etiqueta="Importe vencido" valor={formatearImporte(Number(detalle.importe_vencido))} numerico />
+                  <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />
+                  <Dato etiqueta="Importe total" valor={formatearImporte(detalle.importe_total)} numerico />
+                  <Dato etiqueta="Importe vencido" valor={formatearImporte(detalle.importe_vencido)} numerico />
+                  <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : SIN_DATO} />
+                  <Dato etiqueta="Actualización" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
                 </Datos>
+                {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada de una muestra parcial. La fuente no informa moneda, facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
 
               <Seccion titulo="Contribuyente">
                 <Datos>
-                  <Dato etiqueta="Nombre" valor={detalle.padron.contribuyente.nombre} />
-                  <Dato etiqueta="Código" valor={detalle.padron.contribuyente.codigo_contribuyente} mono />
-                  <Dato etiqueta="Documento" valor={detalle.padron.contribuyente.documento} mono />
-                  <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(detalle.padron.contribuyente.tipo_persona)} />
-                  <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.padron.contribuyente.estado)} />
+                  <Dato etiqueta="Vinculación" valor={persona ? 'Persona vinculada' : 'Pendiente de vinculación'} />
+                  <Dato etiqueta="Nombre" valor={persona?.nombre} />
+                  <Dato etiqueta="Código" valor={persona?.codigo_contribuyente} mono />
+                  <Dato etiqueta="Documento" valor={persona?.documento} mono />
+                  <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(persona?.tipo_persona)} />
+                  <Dato etiqueta="Estado" valor={etiquetaEstado(persona?.estado)} />
                 </Datos>
               </Seccion>
 
               <Seccion titulo="Padrón">
                 <Datos>
                   <Dato etiqueta="CM" valor={detalle.padron.cm} mono />
-                  <Dato etiqueta="Tipo" valor={etiquetaTipoPadron(detalle.padron.pad_tipo)} />
+                  <Dato etiqueta="Número de padrón" valor={detalle.padron.numero_padron} mono />
+                  <Dato etiqueta="Matrícula" valor={detalle.padron.matricula} mono />
+                  <Dato etiqueta="Bloque" valor={detalle.padron.bloque} />
+                  <Dato etiqueta="Unidad" valor={detalle.padron.unidad} />
+                  <Dato etiqueta="Localidad" valor={detalle.padron.localidad} />
+                  <Dato etiqueta="Tipo" valor={detalle.actualizado_institucional_en ? detalle.padron.pad_tipo : etiquetaTipoPadron(detalle.padron.pad_tipo)} />
                   <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.padron.estado)} />
                 </Datos>
               </Seccion>
 
+              {observacion && <Seccion titulo="Última información institucional">
+                <p className="mb-3 text-xs text-muted-foreground">{detalle.fuente?.nombre} · {formatearFechaHora(observacion.fecha)} · {observacion.endpoint}</p>
+                {observacion.documentos_ficticios && <p className="mb-3 text-sm">Modo de documentos ficticios: no se exige el dígito verificador para vincular una persona.</p>}
+                <p className="mb-3 text-xs text-muted-foreground">Datos recibidos para este CM. Los contactos informados no están verificados ni sustituyen los contactos operativos. Una observación pendiente puede diferir de los datos guardados.</p>
+                <Datos>
+                  <Dato etiqueta="Resultado" valor={observacion.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Datos guardados'} />
+                  {([
+                    ['Persona informada', 'PERSONA'], ['Documento informado', 'DOCUMENTO'],
+                    ['Teléfono informado', 'TELEFONO'], ['Correo informado', 'EMAIL'],
+                    ['Dirección informada', 'DIRECCION'], ['Número de puerta', 'NUMERO_PUERTA'],
+                    ['Origen de los datos', 'ORIGEN_DATOS_PERSONALES'], ['CM del convenio', 'CM_CONVENIO_DATOS_PERSONALES'],
+                  ] as const).map(([etiqueta, campo]) => <Dato key={campo} etiqueta={etiqueta} valor={Object.hasOwn(observacion.datos, campo) ? observacion.datos[campo] === null ? 'Nulo informado' : observacion.datos[campo] === '' ? 'Vacío informado' : String(observacion.datos[campo]) : 'No informado'} />)}
+                </Datos>
+                <h4 className="mb-2 mt-4 text-sm font-medium">Incidencias de la última consulta</h4>
+                {observacion.incidencias.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{observacion.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul> : <p className="text-sm text-muted-foreground">Sin incidencias.</p>}
+              </Seccion>}
+
               <Seccion titulo={`Facturas (${detalle.facturas.length})`}>
                 <Lista
                   items={detalle.facturas}
-                  vacio="Sin facturas registradas."
+                  vacio={detalle.actualizado_institucional_en ? 'La fuente informa una deuda agregada sin desglose de facturas.' : 'Sin facturas registradas.'}
                   render={(item) => (
                     <>
                       <div>
@@ -156,15 +189,15 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                           Vence {formatearFecha(item.fecha_vencimiento)} · {etiquetaEstado(item.estado)}
                         </div>
                       </div>
-                      <div className="text-right tabular-nums">{formatearImporte(Number(item.saldo))}</div>
+                      <div className="text-right tabular-nums">{formatearImporte(item.saldo)}</div>
                     </>
                   )}
                 />
               </Seccion>
 
-              <Seccion titulo={`Contactos (${detalle.padron.contribuyente.contactos.length})`}>
+              <Seccion titulo={`Contactos operativos (${persona?.contactos.length ?? 0})`}>
                 <Lista
-                  items={detalle.padron.contribuyente.contactos}
+                  items={persona?.contactos ?? []}
                   vacio="Sin contactos registrados."
                   render={(item) => (
                     <>
@@ -196,9 +229,9 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                 />
               </Seccion>
 
-              <Seccion titulo={`Convenios (${detalle.padron.contribuyente.convenios.length})`}>
+              <Seccion titulo={`Convenios locales (${persona?.convenios.length ?? 0})`}>
                 <Lista
-                  items={detalle.padron.contribuyente.convenios}
+                  items={persona?.convenios ?? []}
                   vacio="Sin convenios registrados."
                   render={(item) => (
                     <>

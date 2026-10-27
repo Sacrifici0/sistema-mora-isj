@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { formatearEntero, formatearImporte } from '@/shared/lib/formato'
+import { formatearEntero } from '@/shared/lib/formato'
+import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { useCartera } from './api/useCartera'
 import { TablaCartera } from './components/TablaCartera'
 import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
@@ -21,6 +22,8 @@ export function CarteraPage() {
   const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
 
   const { filas, meta, resumen, cargando, error } = useCartera(filtros)
+  const primeraPaginaVisible = meta ? Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4)) : 1
+  const paginas = meta ? Array.from({ length: Math.min(5, meta.last_page) }, (_, i) => primeraPaginaVisible + i) : []
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
@@ -51,7 +54,7 @@ export function CarteraPage() {
             <Input
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="CM, código o nombre"
+              placeholder="CM, documento, padrón o nombre"
               aria-label="Buscar en la cartera"
               className="h-8 w-64 rounded-sm pl-8"
             />
@@ -61,7 +64,21 @@ export function CarteraPage() {
           </Button>
         </form>
 
-        <FiltrosCarteraMenu filtros={filtros} segmentos={segmentos} onAplicar={aplicar} />
+        <Select
+          value={filtros.fuente_id?.toString() ?? 'todos'}
+          onValueChange={(valor) => aplicar({ fuente_id: valor === 'todos' ? undefined : Number(valor) })}
+        >
+          <SelectTrigger aria-label="Filtrar por origen" className="h-8 w-auto min-w-40 gap-2 rounded-sm">
+            <span className="text-muted-foreground">Origen</span>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos</SelectItem>
+            {(resumen?.fuentes ?? []).map((fuente) => <SelectItem key={fuente.id} value={String(fuente.id)}>{fuente.nombre}</SelectItem>)}
+          </SelectContent>
+        </Select>
+
+        <FiltrosCarteraMenu filtros={filtros} segmentos={segmentos} clasificaciones={resumen?.clasificaciones_deudor ?? []} onAplicar={aplicar} />
 
         <Select
           value={filtros.orden === 'importe' ? 'importe' : 'mora'}
@@ -87,32 +104,50 @@ export function CarteraPage() {
       <TablaCartera filas={filas} cargando={cargando} onVerDetalle={setDeudaSeleccionada} />
 
       {meta && meta.total > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <span className="tabular-nums">
             {formatearEntero(meta.from ?? 0)} a {formatearEntero(meta.to ?? 0)} de {formatearEntero(meta.total)} deudas
           </span>
 
-          <nav aria-label="Paginación" className="flex items-center gap-1">
+          <nav aria-label="Paginación" aria-busy={cargando} className="flex flex-wrap items-center gap-1">
+            <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={cargando || meta.current_page <= 1} onClick={() => aplicar({ page: 1 })}>
+              Primera
+            </Button>
             <Button
               size="sm"
               variant="ghost"
               className="h-8 rounded-sm"
-              disabled={meta.current_page <= 1}
+              disabled={cargando || meta.current_page <= 1}
               onClick={() => aplicar({ page: meta.current_page - 1 })}
             >
               Anterior
             </Button>
-            <span className="px-2 tabular-nums">
-              Página {meta.current_page} de {meta.last_page}
-            </span>
+            <span className="sr-only" role="status">Página {meta.current_page} de {meta.last_page}</span>
+            {paginas.map((pagina) => (
+              <Button
+                key={pagina}
+                size="sm"
+                variant={pagina === meta.current_page ? 'secondary' : 'ghost'}
+                className="h-8 min-w-8 rounded-sm tabular-nums"
+                aria-label={`Ir a la página ${pagina}`}
+                aria-current={pagina === meta.current_page ? 'page' : undefined}
+                disabled={cargando}
+                onClick={() => { if (pagina !== meta.current_page) aplicar({ page: pagina }) }}
+              >
+                {pagina}
+              </Button>
+            ))}
             <Button
               size="sm"
               variant="ghost"
               className="h-8 rounded-sm"
-              disabled={meta.current_page >= meta.last_page}
+              disabled={cargando || meta.current_page >= meta.last_page}
               onClick={() => aplicar({ page: meta.current_page + 1 })}
             >
               Siguiente
+            </Button>
+            <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={cargando || meta.current_page >= meta.last_page} onClick={() => aplicar({ page: meta.last_page })}>
+              Última
             </Button>
           </nav>
         </div>
@@ -125,21 +160,24 @@ export function CarteraPage() {
 
 function ResumenCartera({ resumen }: { resumen: ReturnType<typeof useCartera>['resumen'] }) {
   const segmentos = resumen?.segmentos ?? []
-  const total = resumen?.deuda_vencida ?? 0
+  const total = resumen?.deuda_vencida ?? null
 
   return (
     <section aria-label="Resumen de la cartera" className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-sm border border-border bg-card px-5 py-4">
       <div>
-        <h2 className="text-sm text-muted-foreground">Deuda vencida</h2>
+        <h2 className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</h2>
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total)}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {formatearEntero(resumen?.padrones ?? 0)} padrones y {formatearEntero(resumen?.facturas ?? 0)} facturas
+          {formatearEntero(resumen?.padrones ?? 0)} padrones y {formatearEntero(resumen?.facturas ?? 0)} facturas locales
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">{resumen?.sin_clasificar ?? 0} deudas sin segmento de mora · {resumen?.sin_importe ?? 0} sin importe informado.</p>
+        {Boolean(resumen?.institucionales) && <p className="mt-2 max-w-lg text-xs text-muted-foreground">Incluye una muestra institucional parcial. La suma no representa un total consolidado: puede incluir deuda compartida por convenios. Moneda no informada.</p>}
       </div>
 
       <dl className="grid min-w-[18rem] flex-1 grid-cols-[6rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 gap-y-2 text-sm">
         {segmentos.map((segmento) => {
-          const porcentaje = total > 0 ? (segmento.deuda_vencida / total) * 100 : 0
+          // Solo la barra usa una proporción aproximada; los importes conservan su decimal.
+          const porcentaje = Number(total) > 0 ? Math.max(0, Math.min(100, (Number(segmento.deuda_vencida) / Number(total)) * 100)) : 0
           return (
             <div key={segmento.rango_mora_id} className="contents">
               <dt className="text-muted-foreground">{segmento.nombre}</dt>

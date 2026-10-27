@@ -7,8 +7,8 @@ export type PadronContribuyente = {
 
 export type ContribuyenteDetalle = {
   id: number
-  codigo: string
-  nombre: string
+  codigo: string | null
+  nombre: string | null
   tipo_persona: string | null
   documento: string | null
   estado: string | null
@@ -18,8 +18,10 @@ export type ContribuyenteDetalle = {
 export type DeudaPadron = {
   id: number
   estado: string | null
-  importe_total: number
-  importe_vencido: number
+  importe_total: string | null
+  importe_vencido: string | null
+  tributos_informados: string | null
+  institucional: boolean
   dias_mora: number | null
   fecha_primera_vencida: string | null
   tributo: string | null
@@ -28,6 +30,8 @@ export type DeudaPadron = {
 }
 
 export type PadronDetalle = {
+  numero_padron: string | null
+  matricula: string | null
   id: number
   cm: string
   pad_tipo: string | null

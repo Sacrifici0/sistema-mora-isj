@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearEntero, formatearFecha, formatearImporte } from '@/shared/lib/formato'
+import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera } from '../types/cartera'
 
@@ -10,7 +11,7 @@ import type { FilaCartera } from '../types/cartera'
 const COLUMNAS: { titulo: string; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Padrón' },
   { titulo: 'Contribuyente' },
-  { titulo: 'Tributo' },
+  { titulo: 'Clasificación del deudor' },
   { titulo: 'Segmento' },
   { titulo: 'Deuda vencida', derecha: true },
   { titulo: 'Última gestión' },
@@ -79,22 +80,26 @@ export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
             filas.map((fila) => (
               <tr key={fila.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
                 <td className="whitespace-nowrap px-2.5 py-2.5">
-                  <span className="block font-mono text-xs">{fila.cm}</span>
-                  <span className="block text-xs text-muted-foreground">{etiquetaTipoPadron(fila.pad_tipo)}</span>
+                  <span className="block font-mono text-xs">CM {fila.cm}</span>
+                  <span className="block text-xs text-muted-foreground">{fila.numero_padron ? `Padrón ${fila.numero_padron}` : fila.matricula ?? SIN_DATO}</span>
+                  <span className="block text-xs text-muted-foreground">{fila.institucional ? fila.pad_tipo ?? SIN_DATO : etiquetaTipoPadron(fila.pad_tipo)}</span>
                 </td>
 
                 <td className="px-2.5 py-2.5">
-                  <Link
+                  {fila.contribuyente.id !== null ? <Link
                     to={`/contribuyentes/${fila.contribuyente.id}`}
                     className="block max-w-[12rem] truncate font-medium underline-offset-2 hover:text-marca-texto hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    {fila.contribuyente.nombre}
-                  </Link>
-                  <span className="block font-mono text-xs text-muted-foreground">{fila.contribuyente.codigo}</span>
+                    {fila.contribuyente.nombre ?? 'Nombre no informado'}
+                  </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}
+                  <span className="block font-mono text-xs text-muted-foreground">{fila.contribuyente.documento ?? fila.contribuyente.codigo ?? SIN_DATO}</span>
                 </td>
 
                 <td className="px-2.5 py-2.5">
-                  <span className="block whitespace-nowrap">{fila.tributo?.nombre ?? SIN_DATO}</span>
+                  {fila.clasificaciones_deudor.length > 0
+                    ? <ul className="space-y-1">{fila.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre}</li>)}</ul>
+                    : <span className="block text-muted-foreground">Sin clasificación</span>}
+                  <span className="block whitespace-nowrap">{fila.tributo?.nombre ?? (fila.tributos_informados ? `Códigos: ${fila.tributos_informados}` : SIN_DATO)}</span>
                   <span className="block text-xs text-muted-foreground">{fila.fuente?.nombre ?? SIN_DATO}</span>
                 </td>
 
@@ -110,18 +115,18 @@ export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
                         {fila.segmento.nombre}
                       </span>
                       <span className="block text-xs text-muted-foreground tabular-nums">
-                        {formatearEntero(fila.dias_mora)} días
+                        {fila.dias_mora === null ? 'Sin calcular' : `${formatearEntero(fila.dias_mora)} días`}
                       </span>
                     </>
                   ) : (
-                    SIN_DATO
+                    'Sin segmento de mora'
                   )}
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
                   <span className="block font-medium tabular-nums">{formatearImporte(fila.importe_vencido)}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {fila.facturas === 1 ? '1 factura' : `${formatearEntero(fila.facturas)} facturas`}
+                    {fila.institucional && fila.facturas === 0 ? 'Desglose no disponible' : fila.facturas === 1 ? '1 factura local' : `${formatearEntero(fila.facturas)} facturas locales`}
                   </span>
                 </td>
 
@@ -131,11 +136,12 @@ export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
                   <span className={cn('block', !fila.tiene_contacto && 'text-muted-foreground')}>
-                    {fila.tiene_contacto ? 'Con contacto' : 'Sin contacto'}
+                    {fila.tiene_contacto ? 'Con contacto operativo' : 'Sin contacto operativo'}
                   </span>
                   <span className={cn('block', !fila.tiene_convenio && 'text-muted-foreground')}>
-                    {fila.tiene_convenio ? 'Convenio vigente' : 'Sin convenio'}
+                    {fila.tiene_convenio ? 'Convenio local vigente' : 'Sin convenio local vigente'}
                   </span>
+                  {fila.institucional && <span className="block text-muted-foreground">Convenio informado: {fila.convenio_informado === 'SI' ? 'Sí' : fila.convenio_informado === 'NO' ? 'No' : SIN_DATO}</span>}
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">

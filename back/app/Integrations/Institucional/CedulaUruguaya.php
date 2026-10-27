@@ -6,7 +6,7 @@ namespace App\Integrations\Institucional;
 
 final class CedulaUruguaya
 {
-    public static function normalizar(mixed $documento): ?string
+    public static function normalizar(mixed $documento, bool $validarVerificador = true): ?string
     {
         if (! is_string($documento) && ! is_int($documento)) {
             return null;
@@ -18,6 +18,9 @@ final class CedulaUruguaya
         $numero = str_pad($numero, 8, '0', STR_PAD_LEFT);
         if ($numero === '00000000') {
             return null;
+        }
+        if (! $validarVerificador) {
+            return $numero;
         }
         $suma = 0;
         foreach ([2, 9, 8, 7, 6, 3, 4] as $indice => $peso) {

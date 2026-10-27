@@ -237,6 +237,46 @@ class ImportadorPendientesTest extends TestCase
         }
     }
 
+    public function test_modo_ficticio_vincula_existentes_sin_duplicar_y_mantiene_conflictos(): void
+    {
+        $fila = $this->fila(['DOCUMENTO' => '1.234.567-3']);
+        Http::fakeSequence()->push($this->pagina([$fila]))->push($this->pagina([$fila]))
+            ->push($this->pagina([$fila]))->push($this->pagina([$fila]))
+            ->push($this->pagina([$this->fila(['DOCUMENTO' => '23456784'])]))->push($this->pagina([$fila]));
+        $this->assertSame(1, $this->importar()['resumen']['con_incidencias']);
+        $deudaId = Deuda::first()->id;
+        $this->assertNull(Padron::first()->contribuyente_id);
+        config(['services.institucional.documentos_ficticios' => true]);
+        $this->assertSame(1, $this->importar()['resumen']['actualizadas']);
+        $this->assertSame(1, $this->importar()['resumen']['sin_cambios']);
+        $this->assertSame('ok', $this->importar('SUCIVE')['estado']);
+        $this->assertDatabaseCount('contribuyentes', 1);
+        $this->assertDatabaseCount('deudas', 2);
+        $this->assertSame($deudaId, Deuda::orderBy('id')->first()->id);
+        $this->assertSame('12345673', Contribuyente::first()->cedula_normalizada);
+        $this->assertDatabaseHas('importaciones_institucionales', ['documentos_ficticios' => true]);
+        $this->assertSame(0, $this->importar()['resumen']['procesadas']);
+        $this->assertDatabaseCount('contribuyentes', 1);
+        config(['services.institucional.documentos_ficticios' => false]);
+        $this->assertSame(0, $this->importar()['resumen']['procesadas']);
+        $this->assertSame('12345673', Contribuyente::first()->cedula_normalizada);
+    }
+
+    public function test_modo_ficticio_no_admite_ausentes_ni_formatos_invalidos_y_desglosa_motivos(): void
+    {
+        config(['services.institucional.documentos_ficticios' => true]);
+        Http::fake(['*' => Http::response($this->pagina([
+            $this->fila(['CM' => 1, 'DOCUMENTO' => null]),
+            $this->fila(['CM' => 2, 'DOCUMENTO' => 'CI12345673']),
+            $this->fila(['CM' => 3, 'DOCUMENTO' => '00000000']),
+        ]))]);
+        $this->assertSame(3, $this->importar()['resumen']['con_incidencias']);
+        $this->assertDatabaseCount('contribuyentes', 0);
+        $motivos = DB::table('observaciones_institucionales')->orderBy('id')->pluck('incidencias')->map(fn ($j) => json_decode($j, true)[0]);
+        $this->assertStringStartsWith('Documento ausente', $motivos[0]);
+        $this->assertStringStartsWith('Formato de documento inválido', $motivos[1]);
+    }
+
     public function test_recupera_persona_local_por_documento_y_vincula_padron_pendiente(): void
     {
         $persona = Contribuyente::create(['codigo_contribuyente' => 'local', 'nombre' => 'Persona ficticia', 'documento' => '12345672']);
@@ -297,5 +337,37 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('CONVENIO', $datos['ORIGEN_DATOS_PERSONALES']);
         $this->assertSame('789', $datos['CM_CONVENIO_DATOS_PERSONALES']);
         $this->assertSame('ABC1234', Padron::first()->matricula);
+    }
+
+    public function test_cartera_expone_decimales_nulos_personas_pendientes_y_datos_con_procedencia(): void
+    {
+        Http::fake(['*' => Http::response($this->pagina([
+            $this->fila(['CM' => 1, 'DOCUMENTO' => null, 'IMPORTE_DEUDA' => null, 'EMAIL' => 'informado@example.test']),
+            $this->fila(['CM' => 2, 'IMPORTE_DEUDA' => '999999999999.99']),
+            $this->fila(['CM' => 3, 'IMPORTE_DEUDA' => '-0.01']),
+        ]))]);
+        $this->importar();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $respuesta = $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.contribuyente.id', null)->assertJsonPath('data.0.importe_vencido', null)
+            ->assertJsonPath('data.0.importe_total', null)->assertJsonPath('data.0.dias_mora', null)
+            ->assertJsonPath('data.0.convenio_informado', 'SI')->assertJsonPath('data.0.tiene_convenio', false);
+        $id = $respuesta->json('data.0.id');
+        $this->getJson('/api/cartera/'.$id)->assertOk()->assertJsonPath('padron.contribuyente', null)
+            ->assertJsonPath('fecha_primera_vencida', '2025-01-15')
+            ->assertJsonPath('observacion_institucional.datos.EMAIL', 'informado@example.test')
+            ->assertJsonPath('observacion_institucional.resultado', 'creadas');
+        $this->getJson('/api/cartera?q=1.234.567-2')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/cartera?convenio_informado=SI&sin_clasificar=1')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/cartera?con_convenio=1')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('deuda_vencida', '999999999999.98')
+            ->assertJsonPath('sin_importe', 1)->assertJsonPath('sin_clasificar', 3);
+        $this->getJson('/api/cartera/resumen?sin_vincular=1')->assertOk()->assertJsonPath('deuda_vencida', null);
+        $this->getJson('/api/cartera?importe_min=0')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/cartera?orden=importe&direccion=desc')->assertOk()->assertJsonPath('data.0.importe_vencido', '999999999999.99')
+            ->assertJsonPath('data.2.importe_vencido', null);
+        $this->getJson('/api/padrones/'.Deuda::find($id)->padron_id)->assertOk()
+            ->assertJsonPath('data.deudas.0.importe_total', null);
+        $this->assertDatabaseCount('contactos', 0);
     }
 }

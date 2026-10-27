@@ -146,6 +146,31 @@ en `POST /api/broadcasting/auth`.
 
 Detalle técnico y verificaciones: [iteración 3 — sincronización por WebSocket](docs/modelado/cartera-institucional-iteracion-3.md).
 
+#### Documentos ficticios y Cartera institucional
+
+La API de pruebas entrega documentos ficticios estables por persona. Para este
+entorno, configurar en `back/.env`:
+
+```dotenv
+INSTITUCIONAL_DOCUMENTOS_FICTICIOS=true
+```
+
+El valor predeterminado es `false`: exige el dígito verificador de la CI. El modo
+ficticio conserva normalización, formato de 7 u 8 dígitos y controles de titularidad,
+pero omite el verificador. No acepta documentos ausentes, texto arbitrario ni ceros.
+Cada importación registra el modo utilizado. Después de cambiarlo, actualizar la
+configuración cacheada si corresponde y reiniciar `worker-institucional`.
+Los entornos con datos reales deben usar `false` y una base separada de las pruebas.
+
+Volver a sincronizar vincula los padrones pendientes y actualiza las mismas deudas.
+Las incidencias anteriores se conservan como historial; los resultados nuevos pueden
+consultarse en «Ver incidencias de la ejecución». Cartera muestra datos faltantes,
+centésimos exactos, CM separado del número de padrón, convenio informado y contactos
+institucionales con procedencia. Los contactos operativos y convenios locales se
+presentan por separado.
+
+Detalle: [iteración 4 — Cartera y documentos ficticios](docs/modelado/cartera-institucional-iteracion-4.md).
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
@@ -204,7 +229,7 @@ Define la importación parcial de hasta 100 pendientes por origen y los ajustes
 de compatibilidad con Cartera. El [esquema y el importador interno — iteración 2](docs/modelado/cartera-institucional-iteracion-2.md)
 ya están implementados y probados con respuestas simuladas. La ejecución desde la
 interfaz y su seguimiento en tiempo real están disponibles en la iteración 3;
-la adaptación de Cartera a los datos reales corresponde a la iteración 4.
+la adaptación de Cartera a los datos institucionales está implementada en la iteración 4.
 
 ## Arquitectura
 

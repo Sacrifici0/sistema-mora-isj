@@ -12,6 +12,8 @@ class PadronResource extends JsonResource
         return [
             'id' => $this->id,
             'cm' => $this->cm,
+            'numero_padron' => $this->numero_padron,
+            'matricula' => $this->matricula,
             'pad_tipo' => $this->pad_tipo,
             'estado' => $this->estado,
 
@@ -31,8 +33,10 @@ class PadronResource extends JsonResource
                 fn () => $this->deudas->map(fn ($deuda) => [
                     'id' => $deuda->id,
                     'estado' => $deuda->estado,
-                    'importe_total' => (float) $deuda->importe_total,
-                    'importe_vencido' => (float) $deuda->importe_vencido,
+                    'importe_total' => $deuda->importe_total,
+                    'importe_vencido' => $deuda->importe_vencido,
+                    'tributos_informados' => $deuda->tributos_informados,
+                    'institucional' => $deuda->actualizado_institucional_en !== null,
                     'dias_mora' => $deuda->dias_mora,
                     'fecha_primera_vencida' => $deuda->fecha_primera_vencida?->format('Y-m-d'),
                     'tributo' => $deuda->tributo?->nombre,

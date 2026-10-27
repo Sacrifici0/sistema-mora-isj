@@ -6,9 +6,28 @@ use App\Http\Controllers\Controller;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ImportacionPendientesController extends Controller
 {
+    public function incidencias(Request $request, int $ejecucion): JsonResponse
+    {
+        abort_unless(EjecucionesSincronizacion::puedeVer($request->user()), 403);
+        abort_unless(DB::table('ejecuciones_sincronizacion')->where('id', $ejecucion)->exists(), 404);
+        $filas = DB::table('observaciones_institucionales as o')
+            ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
+            ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
+            ->where('i.ejecucion_id', $ejecucion)->whereRaw('json_array_length(o.incidencias::json) > 0')
+            ->orderBy('o.id')->get(['o.id', 'o.cm', 'o.resultado', 'o.incidencias', 'f.nombre as origen'])
+            ->map(function ($fila) {
+                $fila->incidencias = json_decode($fila->incidencias, true);
+
+                return $fila;
+            });
+
+        return response()->json(['data' => $filas])->header('Cache-Control', 'no-store');
+    }
+
     public function index(Request $request, EjecucionesSincronizacion $ejecuciones): JsonResponse
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()), 403);
