@@ -225,6 +225,11 @@ La [iteración 3](docs/modelado/cobros-informados-iteracion-3.md) incorpora el p
 con margen de reconsulta, reintento de períodos pendientes, cobertura e incidencias.
 Usa la cola institucional, progreso privado por WebSocket y recuperación sin polling.
 
+La [iteración 4](docs/modelado/cobros-informados-iteracion-4.md) muestra los cobros
+en el detalle de deuda y en cada padrón del contribuyente, con importes exactos,
+paginación, procedencia e incidencias. La fecha de consulta de pendientes se
+presenta separadamente; los cobros informados no modifican el saldo.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**

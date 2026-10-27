@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
+import { CobrosInformados } from './CobrosInformados'
 
 type Props = {
   deudaId: number | null
@@ -131,10 +132,12 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Importe total" valor={formatearImporte(detalle.importe_total)} numerico />
                   <Dato etiqueta="Importe vencido" valor={formatearImporte(detalle.importe_vencido)} numerico />
                   <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : SIN_DATO} />
-                  <Dato etiqueta="Actualización" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
+                  <Dato etiqueta="Última consulta de pendientes" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
                 </Datos>
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada de una muestra parcial. La fuente no informa moneda, facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
+
+              <CobrosInformados key={detalle.padron.id} padronId={detalle.padron.id} />
 
               <Seccion titulo="Contribuyente">
                 <Datos>

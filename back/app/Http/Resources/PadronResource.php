@@ -39,6 +39,7 @@ class PadronResource extends JsonResource
                     'tributos_informados' => $deuda->tributos_informados,
                     'clasificaciones_deudor' => ClasificacionDeudor::clasificar($this->pad_tipo, $deuda->tributos_informados),
                     'institucional' => $deuda->actualizado_institucional_en !== null,
+                    'actualizado_institucional_en' => $deuda->actualizado_institucional_en?->toIso8601String(),
                     'dias_mora' => $deuda->dias_mora,
                     'fecha_primera_vencida' => $deuda->fecha_primera_vencida?->format('Y-m-d'),
                     'tributo' => $deuda->tributo?->nombre,

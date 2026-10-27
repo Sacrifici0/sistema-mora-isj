@@ -25,6 +25,7 @@ export type DeudaPadron = {
   tributos_informados: string | null
   clasificaciones_deudor: ClasificacionDeudor[]
   institucional: boolean
+  actualizado_institucional_en: string | null
   dias_mora: number | null
   fecha_primera_vencida: string | null
   tributo: string | null

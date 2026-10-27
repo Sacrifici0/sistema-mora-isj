@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);
         Route::get('/padrones', [PadronController::class, 'index']);
         Route::get('/padrones/{padron}', [PadronController::class, 'show']);
+        Route::get('/padrones/{padron}/cobros', \App\Http\Controllers\Api\CobrosPadronController::class)->whereNumber('padron');
         Route::get('/deudas/{deuda}/acciones-disponibles', AccionesDisponiblesController::class);
         Route::get('/gestiones/filtros', [GestionController::class, 'filtros']);
         Route::get('/gestiones', [GestionController::class, 'index']);

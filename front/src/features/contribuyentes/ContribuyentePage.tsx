@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { SIN_DATO, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
 import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
@@ -183,9 +184,15 @@ export function ContribuyentePage() {
                             </td>
                             <td className="px-4 py-2.5 text-right font-medium tabular-nums">
                               {formatearImporte(deuda.importe_vencido)}
+                              {deuda.institucional && <span className="mt-1 block text-xs font-normal text-muted-foreground">Pendientes consultados: {formatearFechaHora(deuda.actualizado_institucional_en)}</span>}
                             </td>
                           </tr>
                         ))}
+                        <tr className="border-b border-border last:border-b-0">
+                          <td colSpan={COLUMNAS.length} className="px-4 py-3">
+                            <CobrosPadronDesplegable padronId={padron.id} />
+                          </td>
+                        </tr>
                       </Fragment>
                     ))}
                   </tbody>
@@ -197,6 +204,14 @@ export function ContribuyentePage() {
       )}
     </div>
   )
+}
+
+function CobrosPadronDesplegable({ padronId }: { padronId: number }) {
+  const [abierto, setAbierto] = useState(false)
+  return <details onToggle={e => setAbierto(e.currentTarget.open)}>
+    <summary className="cursor-pointer font-medium">Ver cobros informados de este padrón</summary>
+    {abierto && <div className="mt-4 max-w-3xl"><CobrosInformados key={padronId} padronId={padronId} /></div>}
+  </details>
 }
 
 function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string | null; mono?: boolean }) {
