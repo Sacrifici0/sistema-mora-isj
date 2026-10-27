@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import Pusher from 'pusher-js'
 import { api } from '@/shared/api/http'
 import { combinarEjecuciones, type Ejecucion } from './ejecuciones'
 
 type Estado = { historial: Ejecucion[]; websocket_key: string | null }
 
+export const ImportacionesContext = createContext<ReturnType<typeof useEstadoImportaciones> | null>(null)
+
 export function useImportaciones() {
+  const estado = useContext(ImportacionesContext)
+  if (!estado) throw new Error('Falta el proveedor de importaciones.')
+  return estado
+}
+
+export function useEstadoImportaciones(habilitado: boolean) {
   const [historial, setHistorial] = useState<Ejecucion[]>([])
   const [conectado, setConectado] = useState(false)
   const [error, setError] = useState<string>()
@@ -15,9 +23,13 @@ export function useImportaciones() {
   const recibir = useCallback((filas: Ejecucion[]) => setHistorial((previas) => combinarEjecuciones(previas, filas)), [])
 
   useEffect(() => {
+    if (!habilitado) return
     const abort = new AbortController()
     let socket: Pusher | undefined
+    let recuperando = false
     const recuperar = async () => {
+      if (recuperando || abort.signal.aborted) return
+      recuperando = true
       try {
         const datos = await api.get<Estado>('/sincronizacion/importaciones', { signal: abort.signal })
         if (abort.signal.aborted) return
@@ -27,10 +39,13 @@ export function useImportaciones() {
       } catch (e) {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'No se pudo recuperar el estado de la importación.')
       } finally {
+        recuperando = false
         if (!abort.signal.aborted) setCargando(false)
       }
     }
     refrescar.current = () => { void recuperar() }
+    // Recupera el estado también si el canal se cae o no está configurado.
+    const intervalo = window.setInterval(() => { void recuperar() }, 15000)
     void recuperar().then((datos) => {
       if (!datos || abort.signal.aborted) return
       if (!datos.websocket_key) {
@@ -70,10 +85,11 @@ export function useImportaciones() {
       })
     })
     return () => {
+      window.clearInterval(intervalo)
       abort.abort()
       socket?.disconnect()
     }
-  }, [intento, recibir])
+  }, [intento, recibir, habilitado])
 
   return {
     historial, conectado, error, cargando, recibir,

@@ -14,7 +14,7 @@ class SincronizarPendientes implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 600;
+    public int $timeout = 21600;
 
     public int $tries = 1;
 
@@ -35,7 +35,7 @@ class SincronizarPendientes implements ShouldQueue
         }
         foreach (['GeoPagos', 'SUCIVE'] as $origen) {
             $resultado = $importador->importarOrigen($origen,
-                fn (string $fase, int $recibidas) => $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas]),
+                fn (string $fase, int $recibidas, ?array $resumen = null) => $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen]),
                 $this->ejecucionId);
             $ejecuciones->avance($this->ejecucionId, $origen, $resultado);
         }

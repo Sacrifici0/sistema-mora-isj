@@ -16,8 +16,8 @@ class CircuitoInstitucionalTest extends TestCase
 
     private function pagina(array $filas): array
     {
-        return ['data' => $filas, 'meta' => ['total' => 1000, 'current_page' => 1,
-            'per_page' => 100, 'last_page' => 10, 'has_more' => true]];
+        return ['data' => $filas, 'meta' => ['total' => count($filas), 'current_page' => 1,
+            'per_page' => 1000, 'last_page' => 1, 'has_more' => false]];
     }
 
     private function fila(int $cm, array $cambios = []): array
@@ -95,7 +95,7 @@ class CircuitoInstitucionalTest extends TestCase
         $this->assertDatabaseHas('contactos', ['valor' => 'local@example.test', 'principal' => true]);
         $this->getJson('/api/cartera/'.$ids[0])->assertOk()->assertJsonPath('importe_vencido', '30.25');
         Http::assertSentCount(6);
-        Http::assertSent(fn ($r) => $r['page'] == 1 && $r['per_page'] == 100);
+        Http::assertSent(fn ($r) => $r['page'] == 1 && $r['per_page'] == 1000);
         foreach ([$primera, $segunda, $tercera] as $id) {
             $versiones = Event::dispatched(AvanceSincronizacion::class)
                 ->map(fn ($args) => $args[0]->ejecucion)->where('id', $id)->pluck('version')->all();

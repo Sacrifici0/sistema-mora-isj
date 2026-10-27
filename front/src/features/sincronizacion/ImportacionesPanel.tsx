@@ -36,8 +36,8 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="titulo-importaciones" className="font-semibold">Importación de pendientes</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Hasta 100 registros de GeoPagos y 100 de SUCIVE por ejecución.</p>
-          <p className="mt-1 text-xs text-muted-foreground">Es una muestra parcial. Los registros fuera de ella no se dan de baja.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Importá todos los pendientes disponibles de GeoPagos y SUCIVE.</p>
+          <p className="mt-1 text-xs text-muted-foreground">El proceso continúa en segundo plano. Podés seguir trabajando en otras secciones.</p>
         </div>
         {puedeSincronizar && <Button disabled={cargando || enviando || Boolean(activa)} onClick={() => void iniciar()}>
           {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
@@ -74,7 +74,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
       {!cargando && !actual && <p className="py-4 text-sm text-muted-foreground">Todavía no se ejecutaron importaciones de pendientes.</p>}
       {historial.length > 0 && <div className="overflow-x-auto border-t border-border">
         <table className="w-full text-left text-sm">
-          <caption className="py-3 text-left font-medium">Historial de importaciones parciales</caption>
+          <caption className="py-3 text-left font-medium">Historial de importaciones</caption>
           <thead><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Resultado'].map((texto) => <th key={texto} className="px-3 py-2 font-medium">{texto}</th>)}</tr></thead>
           <tbody>{historial.map((fila) => <tr key={fila.id} className="border-t border-border">
             <td className="px-3 py-2">#{fila.id}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_inicio)}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_fin)}</td>

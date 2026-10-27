@@ -45,7 +45,7 @@ class ImportacionPendientesController extends Controller
         $resultado = $ejecuciones->iniciar($request->user());
 
         return response()->json([
-            'message' => $resultado['nueva'] ? 'Importación parcial encolada.' : 'Ya hay una importación en curso.',
+            'message' => $resultado['nueva'] ? 'Importación de pendientes encolada.' : 'Ya hay una importación en curso.',
             'ejecucion' => $resultado['ejecucion'],
         ], $resultado['nueva'] ? 202 : 409)->header('Cache-Control', 'no-store');
     }

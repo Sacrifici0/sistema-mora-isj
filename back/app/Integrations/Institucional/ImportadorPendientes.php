@@ -39,7 +39,7 @@ final class ImportadorPendientes
         $inicio = now();
         $id = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
-            'parcial' => true, 'limite' => 100, 'fecha_inicio' => $inicio,
+            'parcial' => false, 'limite' => null, 'fecha_inicio' => $inicio,
             'ejecucion_id' => $ejecucionId,
             'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
@@ -47,41 +47,58 @@ final class ImportadorPendientes
         $error = null;
         try {
             $progreso?->__invoke('consultando', 0);
-            $filas = $this->cliente->pendientesParaImportar($origen);
-            $resumen['recibidas'] = count($filas);
-            $progreso?->__invoke('procesando', count($filas));
-            $resumen = DB::transaction(function () use ($filas, $fuente, $id, $inicio, $resumen) {
-                // Serializa las escrituras de ambos orígenes (también comparten CI).
-                // No se mantiene un bloqueo durante solicitudes HTTP.
-                DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
-                $cms = array_count_values(array_filter(array_map(PendienteInstitucional::cm(...), $filas), fn ($cm) => $cm !== null));
-                foreach ($filas as $indice => $fila) {
-                    $cm = PendienteInstitucional::cm($fila);
-                    $incidencias = PendienteInstitucional::validar($fila);
-                    if ($cm !== null && $cms[$cm] > 1) {
-                        $incidencias[] = 'CM repetido en la página; no se eligió una fila arbitrariamente.';
+            foreach ($this->cliente->pendientesParaImportar($origen) as $filas) {
+                $desplazamiento = $resumen['recibidas'];
+                $resumen['recibidas'] += count($filas);
+                $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen);
+                $resumen = DB::transaction(function () use ($filas, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId) {
+                    if ($ejecucionId !== null) {
+                        $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
+                        if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
+                            throw new \RuntimeException('La ejecución ya no está activa.');
+                        }
                     }
-                    $resultado = ['resultado' => 'pendiente', 'padron_id' => null, 'deuda_id' => null];
-                    if ($incidencias === []) {
-                        $resultado = $this->guardar($fuente->id, $fila, $inicio, $incidencias);
+                    // Serializa las escrituras de ambos orígenes (también comparten CI).
+                    // No se mantiene un bloqueo durante solicitudes HTTP.
+                    DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+                    $cms = array_count_values(array_filter(array_map(PendienteInstitucional::cm(...), $filas), fn ($cm) => $cm !== null));
+                    $anteriores = DB::table('observaciones_institucionales')->where('importacion_id', $id)
+                        ->whereIn('cm', array_keys($cms))->pluck('cm')->flip();
+                    foreach ($filas as $indice => $fila) {
+                        $cm = PendienteInstitucional::cm($fila);
+                        $incidencias = PendienteInstitucional::validar($fila);
+                        if ($cm !== null && $cms[$cm] > 1) {
+                            $incidencias[] = 'CM repetido en la página; no se eligió una fila arbitrariamente.';
+                        }
+                        if ($cm !== null && $anteriores->has($cm)) {
+                            $incidencias[] = 'CM repetido entre páginas; se conservó el registro previamente importado.';
+                        }
+                        $resultado = ['resultado' => 'pendiente', 'padron_id' => null, 'deuda_id' => null];
+                        if ($incidencias === []) {
+                            $resultado = $this->guardar($fuente->id, $fila, $inicio, $incidencias);
+                        }
+                        if ($resultado['resultado'] !== 'pendiente') {
+                            $resumen['procesadas']++;
+                            $resumen[$resultado['resultado']]++;
+                        }
+                        if ($incidencias !== []) {
+                            $resumen['con_incidencias']++;
+                        }
+                        DB::table('observaciones_institucionales')->insert([
+                            'importacion_id' => $id, 'posicion' => $desplazamiento + $indice + 1, 'cm' => $cm,
+                            'datos' => json_encode($fila, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                            'incidencias' => json_encode($incidencias, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                            ...$resultado,
+                        ]);
                     }
-                    if ($resultado['resultado'] !== 'pendiente') {
-                        $resumen['procesadas']++;
-                        $resumen[$resultado['resultado']]++;
-                    }
-                    if ($incidencias !== []) {
-                        $resumen['con_incidencias']++;
-                    }
-                    DB::table('observaciones_institucionales')->insert([
-                        'importacion_id' => $id, 'posicion' => $indice + 1, 'cm' => $cm,
-                        'datos' => json_encode($fila, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                        'incidencias' => json_encode($incidencias, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                        ...$resultado,
-                    ]);
-                }
 
-                return $resumen;
-            });
+                    DB::table('importaciones_institucionales')->where('id', $id)
+                        ->update(['resumen' => json_encode($resumen, JSON_THROW_ON_ERROR)]);
+
+                    return $resumen;
+                });
+                $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen);
+            }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
         } catch (Throwable $e) {
             // No propagar mensajes SQL ni cuerpos HTTP que puedan contener datos personales.
@@ -98,7 +115,7 @@ final class ImportadorPendientes
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => true, 'limite' => 100, 'resumen' => $resumen, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => false, 'limite' => null, 'resumen' => $resumen, 'error' => $error];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array

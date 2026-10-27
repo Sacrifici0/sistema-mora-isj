@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
+import { CircleNotch, Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -16,15 +16,20 @@ import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTheme } from '@/shared/theme/useTheme'
 import { navegacion, type ItemNav } from './navegacion'
+import { ImportacionesProvider } from '@/features/sincronizacion/ImportacionesProvider'
+import { useImportaciones } from '@/features/sincronizacion/useImportaciones'
+import { enCurso } from '@/features/sincronizacion/ejecuciones'
 
 const perteneceA = (item: ItemNav, pathname: string) =>
   [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta))
 
 export function AppLayout() {
+  const { usuario } = useAuth()
   const { pathname } = useLocation()
   const seccion = navegacion.find((item) => perteneceA(item, pathname))
 
   return (
+    <ImportacionesProvider key={usuario?.id}>
     <div className="flex min-h-svh bg-background text-foreground">
       <Rail />
       <main className="min-w-0 flex-1 p-4 lg:p-6">
@@ -44,6 +49,7 @@ export function AppLayout() {
         <Outlet />
       </main>
     </div>
+    </ImportacionesProvider>
   )
 }
 
@@ -140,6 +146,8 @@ function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta:
 
 function Rail() {
   const { usuario, puede } = useAuth()
+  const { historial } = useImportaciones()
+  const sincronizando = historial.some(enCurso)
   const { pathname } = useLocation()
   const [contraida, setContraida] = useState(leerContraida)
   const esAdministrador = usuario?.roles.includes('ADMINISTRADOR') ?? false
@@ -186,10 +194,13 @@ function Rail() {
       <div className="flex min-h-0 flex-1 flex-col gap-1 px-2.5 py-3">
         {elementos.map((item) => {
           const { clave, etiqueta, icono: Icono, ruta } = item
+          const cargando = clave === 'sincronizacion' && sincronizando
+          const etiquetaAccesible = cargando ? `${etiqueta}: en curso` : etiqueta
           return (
-            <ConTooltip key={clave} activo={contraida} etiqueta={etiqueta}>
+            <ConTooltip key={clave} activo={contraida} etiqueta={etiquetaAccesible}>
               <NavLink
                 to={ruta ?? '/'}
+                aria-label={etiquetaAccesible}
                 className={({ isActive }) =>
                   cn(
                     'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
@@ -199,7 +210,9 @@ function Rail() {
                   )
                 }
               >
-                <Icono className="size-5 shrink-0" weight="regular" aria-hidden />
+                {cargando
+                  ? <CircleNotch className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+                  : <Icono className="size-5 shrink-0" weight="regular" aria-hidden />}
                 <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
               </NavLink>
             </ConTooltip>

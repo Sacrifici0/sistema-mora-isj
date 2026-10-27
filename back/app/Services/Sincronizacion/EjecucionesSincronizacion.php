@@ -30,7 +30,7 @@ class EjecucionesSincronizacion
                 return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
             }
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1,
+                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => false,
                 'origenes' => json_encode(['GeoPagos' => ['estado' => 'pendiente'], 'SUCIVE' => ['estado' => 'pendiente']]),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
                 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
@@ -38,7 +38,7 @@ class EjecucionesSincronizacion
             // Cola de base de datos: la tarea y la ejecución se confirman juntas.
             SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
             app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                null, ['alcance' => 'parcial', 'limite_por_origen' => 100], Auditor::EXITOSA, 'iniciar', $user->id);
+                null, ['alcance' => 'completo', 'limite_por_origen' => null], Auditor::EXITOSA, 'iniciar', $user->id);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -95,8 +95,8 @@ class EjecucionesSincronizacion
             $fila['estado'] = $error !== null || in_array('error', $estados, true) ? 'error'
                 : (in_array('con_incidencias', $estados, true) ? 'con_incidencias' : 'ok');
             $fila['mensaje'] = $error ?? match ($fila['estado']) {
-                'ok' => 'Importación parcial completada.',
-                'con_incidencias' => 'Importación parcial completada con registros que requieren revisión.',
+                'ok' => 'Importación de pendientes completada.',
+                'con_incidencias' => 'Importación de pendientes completada con registros que requieren revisión.',
                 default => 'La importación terminó con errores. Revisá el resultado de cada origen.',
             };
             $fila['fecha_fin'] = now()->toIso8601String();
@@ -107,7 +107,8 @@ class EjecucionesSincronizacion
                             ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
                         $origen = $guardada && $guardada->estado !== 'en_curso'
                             ? ['estado' => $guardada->estado, 'resumen' => json_decode($guardada->resumen, true), 'error' => $guardada->error]
-                            : ['estado' => 'error', 'error' => $error];
+                            : ['estado' => 'error', 'error' => $error,
+                                'resumen' => $guardada?->resumen ? json_decode($guardada->resumen, true) : null];
                     }
                 }
                 DB::table('importaciones_institucionales')->where('ejecucion_id', $fila['id'])->where('estado', 'en_curso')
@@ -142,6 +143,7 @@ class EjecucionesSincronizacion
             DB::table('ejecuciones_sincronizacion')->where('id', $id)->update([
                 'origenes' => json_encode($fila['origenes'], JSON_THROW_ON_ERROR), 'estado' => $fila['estado'],
                 'mensaje' => $fila['mensaje'], 'fecha_fin' => $fila['fecha_fin'], 'version' => $registro->version + 1,
+                'vence_en' => now()->addMinutes(15),
             ]);
             if ($fila['fecha_fin'] !== null) {
                 app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
@@ -162,7 +164,7 @@ class EjecucionesSincronizacion
             'id' => $fila->id, 'version' => $fila->version, 'estado' => $fila->estado,
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
-            'parcial' => true, 'limite_por_origen' => 100,
+            'parcial' => (bool) $fila->parcial, 'limite_por_origen' => $fila->parcial ? 100 : null,
         ];
     }
 

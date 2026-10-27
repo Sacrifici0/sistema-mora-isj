@@ -37,9 +37,12 @@ class ImportadorPendientesTest extends TestCase
         ], $cambios);
     }
 
-    private function pagina(array $filas): array
+    private function pagina(array $filas, int $numero = 1, ?int $total = null): array
     {
-        return ['data' => $filas, 'meta' => ['total' => 1000, 'current_page' => 1, 'per_page' => 100, 'last_page' => 10, 'has_more' => true]];
+        $total ??= count($filas);
+
+        return ['data' => $filas, 'meta' => ['total' => $total, 'current_page' => $numero, 'per_page' => 1000,
+            'last_page' => max(1, (int) ceil($total / 1000)), 'has_more' => $numero * 1000 < $total]];
     }
 
     private function importar(string $origen = 'GeoPagos'): array
@@ -47,7 +50,7 @@ class ImportadorPendientesTest extends TestCase
         return app(ImportadorPendientes::class)->importarOrigen($origen);
     }
 
-    public function test_identidad_cedula_y_limite_por_origen_sin_inventar_datos(): void
+    public function test_identidad_cedula_y_todos_los_registros_por_origen_sin_inventar_datos(): void
     {
         $filas = array_map(fn ($cm) => $this->fila(['CM' => $cm]), range(1, 100));
         Http::fake(['*' => Http::response($this->pagina($filas))]);
@@ -56,10 +59,11 @@ class ImportadorPendientesTest extends TestCase
             $this->assertSame('ok', $origen['estado']);
             $this->assertSame(100, $origen['resumen']['recibidas']);
             $this->assertSame(100, $origen['resumen']['creadas']);
-            $this->assertTrue($origen['parcial']);
+            $this->assertFalse($origen['parcial']);
+            $this->assertNull($origen['limite']);
         }
         Http::assertSentCount(2);
-        Http::assertSent(fn ($r) => $r['page'] == 1 && $r['per_page'] == 100 && $r['include_total'] === 'true');
+        Http::assertSent(fn ($r) => $r['page'] == 1 && $r['per_page'] == 1000 && $r['include_total'] === 'true');
         foreach (['/facturas/pendientes?', '/sucive/facturas/pendientes?'] as $ruta) {
             Http::assertSent(fn ($r) => str_contains($r->url(), '/api/v1/utec'.$ruta)
                 && $r->hasHeader('Authorization', 'Basic '.base64_encode('usuario:secreto')));
@@ -96,6 +100,54 @@ class ImportadorPendientesTest extends TestCase
         $this->assertDatabaseCount('contribuyentes', 1);
         $this->assertSame('-12.30', Deuda::first()->importe_vencido);
         $this->assertSame('pendiente', Deuda::first()->estado);
+    }
+
+    public function test_recorre_todas_las_paginas_de_ambos_origenes_y_acumula_posiciones(): void
+    {
+        Http::fake(fn ($solicitud) => Http::response($this->pagina(
+            array_map(fn ($cm) => $this->fila(['CM' => $cm]), $solicitud['page'] == 1 ? range(1, 1000) : [1001]),
+            (int) $solicitud['page'], 1001,
+        )));
+        $resultados = app(ImportadorPendientes::class)->importar();
+        foreach ($resultados as $resultado) {
+            $this->assertSame('ok', $resultado['estado']);
+            $this->assertSame(1001, $resultado['resumen']['creadas']);
+            $this->assertSame(1001, $resultado['resumen']['recibidas']);
+            $this->assertDatabaseHas('observaciones_institucionales', [
+                'importacion_id' => $resultado['id'], 'posicion' => 1001, 'cm' => '1001',
+            ]);
+        }
+        Http::assertSentCount(4);
+        $this->assertDatabaseCount('deudas', 2002);
+    }
+
+    public function test_fallo_en_segunda_pagina_conserva_lote_confirmado_y_contadores(): void
+    {
+        $filas = array_fill(0, 1000, $this->fila(['CM' => 'invalido']));
+        Http::fakeSequence()->push($this->pagina($filas, 1, 1001))->push('error privado', 500);
+        $avances = [];
+        $resultado = app(ImportadorPendientes::class)->importarOrigen('GeoPagos',
+            function ($fase, $cantidad) use (&$avances) {
+                $avances[] = $cantidad;
+            });
+        $this->assertSame('error', $resultado['estado']);
+        $this->assertSame(1000, $resultado['resumen']['recibidas']);
+        $this->assertSame(1000, $resultado['resumen']['con_incidencias']);
+        $this->assertContains(1000, $avances);
+        $this->assertDatabaseCount('observaciones_institucionales', 1000);
+        Http::assertSentCount(2);
+    }
+
+    public function test_cm_repetido_entre_paginas_no_sobrescribe_el_registro_anterior(): void
+    {
+        $filas = [$this->fila(), ...array_fill(0, 999, $this->fila(['CM' => 'invalido']))];
+        Http::fakeSequence()->push($this->pagina($filas, 1, 1001))
+            ->push($this->pagina([$this->fila(['IMPORTE_DEUDA' => '9'])], 2, 1001));
+        $resultado = $this->importar();
+        $this->assertSame('con_incidencias', $resultado['estado']);
+        $this->assertSame(1, $resultado['resumen']['creadas']);
+        $this->assertSame(1000, $resultado['resumen']['con_incidencias']);
+        $this->assertSame('1234.50', Deuda::first()->importe_vencido);
     }
 
     public function test_documentos_invalidos_y_nombre_ausente_no_generan_personas_ficticias(): void
@@ -196,7 +248,7 @@ class ImportadorPendientesTest extends TestCase
 
     public function test_paginas_invalidas_y_redirecciones_no_escriben_cartera(): void
     {
-        Http::fakeSequence()->push('<html>privado</html>')->push($this->pagina(array_fill(0, 101, $this->fila())))
+        Http::fakeSequence()->push('<html>privado</html>')->push($this->pagina(array_fill(0, 1001, $this->fila())))
             ->push(['data' => []])->push('', 302, ['Location' => 'https://otro.test']);
         foreach (range(1, 4) as $intento) {
             $this->assertSame('error', $this->importar()['estado']);

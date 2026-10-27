@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Importación parcial en segundo plano, avance por WebSocket e historial de conexiones. | `ver_sincronizacion` |
+| Sincronización | Importación completa de pendientes en segundo plano, avance por WebSocket e indicador en el menú lateral. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -120,20 +120,24 @@ Sin credenciales cargadas, el comando falla con un mensaje explícito. El detall
 
 #### Sincronización de pendientes en tiempo real
 
-En **Sincronización**, «Sincronizar pendientes» encola una importación de hasta
-100 registros de GeoPagos y 100 de SUCIVE. Exige una cuenta activa con permisos
+En **Sincronización**, «Sincronizar pendientes» encola una importación de todos
+los pendientes de GeoPagos y SUCIVE, recorriendo páginas de 1000 registros. Exige una cuenta activa con permisos
 `ver_sincronizacion` y `sincronizar`. Solo puede haber una ejecución activa.
 
-El progreso llega por un canal privado de **Laravel Reverb**, sin polling HTTP.
-La pantalla recupera el estado al abrirse, suscribirse o reconectarse. También
-ofrece «Actualizar estado» para una lectura manual si el WebSocket no está disponible.
-El proceso continúa aunque se cierre la pestaña.
+El progreso llega por un canal privado de **Laravel Reverb**. El estado se comparte
+entre la pantalla y el menú lateral, que muestra un spinner mientras la ejecución
+está en cola o en curso, incluso con la barra contraída. Se recupera al iniciar la
+sesión, suscribirse o reconectarse, y cada 15 segundos como respaldo. También se
+ofrece «Actualizar estado» para una lectura manual. El proceso continúa al navegar
+o cerrar la pestaña. Los contadores se acumulan por página; un fallo conserva los
+lotes confirmados y deja la ejecución en error, permitiendo una nueva importación.
 
 Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional` y `scheduler`,
 además de frontend/proxy. `docker compose up -d` los levanta; si el entorno ya
 está preparado, aplicar las migraciones con `docker compose exec api php artisan migrate`.
-El trabajador dedicado utiliza la conexión/cola `institucional`, timeout 600 s y
-un intento por tarea; la reserva de cola vence a los 660 s. El reintento HTTP
+El trabajador dedicado utiliza la conexión/cola `institucional`. La tarea de pendientes
+tiene un timeout de 21600 s (seis horas) y un intento; la reserva de cola vence a los
+21660 s. Cada avance renueva la vigencia de la ejecución por 15 minutos. El reintento HTTP
 institucional ante 503 sigue siendo independiente.
 
 El scheduler cierra ejecuciones interrumpidas con `sincronizacion:recuperar`;

@@ -27,13 +27,19 @@ class ClienteInstitucional
             'SUCIVE' => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
+        yield from $this->paginasParaImportar($endpoint, ['fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
+    }
+
+    /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad): \Generator
+    {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
         }
         $totalEsperado = null;
         for ($pagina = 1; $pagina <= self::MAXIMO_PAGINAS; $pagina++) {
             $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
-                'fecha_desde' => $desde, 'fecha_hasta' => $hasta,
+                ...$query,
                 'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
             ])->throw();
             $json = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?/s',
@@ -73,37 +79,15 @@ class ClienteInstitucional
         throw new \UnexpectedValueException('Se alcanzó el límite de páginas institucionales.');
     }
 
-    /** Una sola página para la importación parcial. La validación de filas deja incidencias individuales. */
-    public function pendientesParaImportar(string $origen): array
+    /** Todas las páginas de pendientes, sin acumular la respuesta completa en memoria. */
+    public function pendientesParaImportar(string $origen): \Generator
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
             'SUCIVE' => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
-            'page' => 1, 'per_page' => 100, 'include_total' => 'true',
-        ])->throw();
-        // Tokenizar números JSON sin tocar cadenas: evita pasar decimales por float.
-        // Las representaciones numéricas se conservan como texto exacto en la observación.
-        $json = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?/s',
-            fn ($token) => str_starts_with($token[0], '"') ? $token[0] : '"'.$token[0].'"', $respuesta->body());
-        try {
-            $datos = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new \UnexpectedValueException('La página institucional no contiene JSON válido.');
-        }
-        $meta = $datos['meta'] ?? [];
-        if (! $respuesta->successful() || ! is_array($datos['data'] ?? null)
-            || ! array_is_list($datos['data']) || count($datos['data']) > 100
-            || ($meta['current_page'] ?? null) !== '1' || ($meta['per_page'] ?? null) !== '100'
-            || ! is_string($meta['total'] ?? null) || ! ctype_digit($meta['total'])
-            || ! is_string($meta['last_page'] ?? null) || ! ctype_digit($meta['last_page'])
-            || ! is_bool($meta['has_more'] ?? null)) {
-            throw new \UnexpectedValueException('La página institucional tiene un formato inesperado.');
-        }
-
-        return $datos['data'];
+        yield from $this->paginasParaImportar($endpoint, [], 1000);
     }
 
     /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */

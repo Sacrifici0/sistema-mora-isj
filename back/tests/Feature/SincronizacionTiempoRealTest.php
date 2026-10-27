@@ -43,7 +43,7 @@ class SincronizacionTiempoRealTest extends TestCase
 
     private function pagina(): array
     {
-        return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 100, 'last_page' => 1, 'has_more' => false]];
+        return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 1000, 'last_page' => 1, 'has_more' => false]];
     }
 
     public function test_inicio_encola_atomicamente_sin_consultar_api_y_rechaza_duplicados(): void
@@ -177,6 +177,7 @@ class SincronizacionTiempoRealTest extends TestCase
         $pagina = $this->pagina();
         $pagina['data'] = [['CM' => 123, 'DOCUMENTO' => null, 'IMPORTE_DEUDA' => null,
             'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        $pagina['meta']['total'] = 1;
         Http::fake(['*' => Http::response($pagina)]);
         (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
         $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertOk()->assertJsonCount(2, 'data')
@@ -196,6 +197,7 @@ class SincronizacionTiempoRealTest extends TestCase
         $pagina = $this->pagina();
         $pagina['data'] = [['CM' => 123, 'DOCUMENTO' => '12345672', 'IMPORTE_DEUDA' => '10.25',
             'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        $pagina['meta']['total'] = 1;
         Http::fake(['*' => Http::response($pagina)]);
         app(ImportadorPendientes::class)->importarOrigen('GeoPagos', null, $id);
         $abierta = DB::table('importaciones_institucionales')->insertGetId([

@@ -21,7 +21,7 @@ export type Ejecucion = {
   fecha_inicio: string
   fecha_fin: string | null
   parcial: boolean
-  limite_por_origen: number
+  limite_por_origen: number | null
 }
 
 /** Un GET de recuperación puede llegar después de un evento más reciente. */
