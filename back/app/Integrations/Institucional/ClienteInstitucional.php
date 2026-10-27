@@ -19,6 +19,39 @@ use RuntimeException;
  */
 class ClienteInstitucional
 {
+    /** Una sola página para la importación parcial. La validación de filas deja incidencias individuales. */
+    public function pendientesParaImportar(string $origen): array
+    {
+        $endpoint = match ($origen) {
+            'GeoPagos' => 'facturas/pendientes',
+            'SUCIVE' => 'sucive/facturas/pendientes',
+            default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
+        };
+        $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
+            'page' => 1, 'per_page' => 100, 'include_total' => 'true',
+        ])->throw();
+        // Tokenizar números JSON sin tocar cadenas: evita pasar decimales por float.
+        // Las representaciones numéricas se conservan como texto exacto en la observación.
+        $json = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?/s',
+            fn ($token) => str_starts_with($token[0], '"') ? $token[0] : '"'.$token[0].'"', $respuesta->body());
+        try {
+            $datos = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new \UnexpectedValueException('La página institucional no contiene JSON válido.');
+        }
+        $meta = $datos['meta'] ?? [];
+        if (! $respuesta->successful() || ! is_array($datos['data'] ?? null)
+            || ! array_is_list($datos['data']) || count($datos['data']) > 100
+            || ($meta['current_page'] ?? null) !== '1' || ($meta['per_page'] ?? null) !== '100'
+            || ! is_string($meta['total'] ?? null) || ! ctype_digit($meta['total'])
+            || ! is_string($meta['last_page'] ?? null) || ! ctype_digit($meta['last_page'])
+            || ! is_bool($meta['has_more'] ?? null)) {
+            throw new \UnexpectedValueException('La página institucional tiene un formato inesperado.');
+        }
+
+        return $datos['data'];
+    }
+
     /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */
     public function paginaConsulta(string $origen, string $consulta, array $query): array
     {

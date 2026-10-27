@@ -19,6 +19,8 @@ class Deuda extends Model
         'importe_total' => 'decimal:2',
         'importe_vencido' => 'decimal:2',
         'fecha_primera_vencida' => 'date',
+        'fecha_ultimo_vencimiento' => 'date',
+        'actualizado_institucional_en' => 'datetime',
     ];
 
     public function padron(): BelongsTo

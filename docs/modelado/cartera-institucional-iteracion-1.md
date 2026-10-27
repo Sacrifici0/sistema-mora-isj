@@ -4,6 +4,10 @@ Fecha: 27/10/2026. Estado: relevamiento y diseño completados.
 Los cambios de esquema y aplicación descritos aquí son propuestas para las
 siguientes iteraciones; la importación todavía no está implementada.
 
+Actualización posterior: [la iteración 2](cartera-institucional-iteracion-2.md)
+implementó el esquema y el importador interno con pruebas simuladas. Este documento
+conserva el relevamiento original y las tareas de compatibilidad pendientes.
+
 ## 1. Alcance y evidencia
 
 - Hasta 100 filas de pendientes de GeoPagos y hasta 100 de SUCIVE por ejecución.

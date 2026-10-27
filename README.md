@@ -173,8 +173,10 @@ Recorrido para la reunión y evidencia de las pruebas reales:
 [Demostración de la API institucional](docs/reuniones/demo-api-institucional.md).
 
 Integración persistente del Sprint 2: [mapeo de pendientes e identidad — iteración 1](docs/modelado/cartera-institucional-iteracion-1.md).
-Define la futura importación parcial de hasta 100 pendientes por origen y los
-ajustes de compatibilidad con Cartera; la importación todavía no está implementada.
+Define la importación parcial de hasta 100 pendientes por origen y los ajustes
+de compatibilidad con Cartera. El [esquema y el importador interno — iteración 2](docs/modelado/cartera-institucional-iteracion-2.md)
+ya están implementados y probados con respuestas simuladas. La ejecución desde la
+interfaz y la adaptación de Cartera corresponden a las siguientes iteraciones.
 
 ## Arquitectura
 
