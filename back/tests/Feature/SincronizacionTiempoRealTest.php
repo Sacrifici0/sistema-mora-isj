@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\AvanceSincronizacion;
+use App\Integrations\Institucional\ImportadorPendientes;
+use App\Jobs\SincronizarPendientes;
+use App\Services\Sincronizacion\EjecucionesSincronizacion;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+class SincronizacionTiempoRealTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.institucional.base_url' => 'https://institucional.test',
+            'services.institucional.usuario' => 'usuario', 'services.institucional.password' => 'secreto']);
+        Http::preventStrayRequests();
+        Event::fake([AvanceSincronizacion::class]);
+    }
+
+    private function operador()
+    {
+        $user = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $user->forceFill(['estado' => 'activo'])->save();
+
+        return $user;
+    }
+
+    private function iniciar(): int
+    {
+        return $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones')
+            ->assertStatus(202)->assertJsonPath('ejecucion.estado', 'en_cola')->json('ejecucion.id');
+    }
+
+    private function pagina(): array
+    {
+        return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 100, 'last_page' => 1, 'has_more' => false]];
+    }
+
+    public function test_inicio_encola_atomicamente_sin_consultar_api_y_rechaza_duplicados(): void
+    {
+        $id = $this->iniciar();
+        $this->assertDatabaseHas('jobs', ['queue' => 'institucional']);
+        $this->assertDatabaseCount('jobs', 1);
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(409)->assertJsonPath('ejecucion.id', $id);
+        $this->assertDatabaseCount('ejecuciones_sincronizacion', 1);
+        $this->assertDatabaseCount('jobs', 1);
+        Http::assertNothingSent();
+        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['estado'] === 'en_cola');
+    }
+
+    public function test_trabajo_publica_fases_y_estado_recuperable_sin_reimportar_al_repetirse(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        Http::fake(['*' => Http::response($this->pagina())]);
+        $job = new SincronizarPendientes($id);
+        $job->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        $job->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertSentCount(2);
+        $this->getJson('/api/sincronizacion/importaciones')->assertOk()
+            ->assertJsonPath('historial.0.estado', 'ok')
+            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.recibidas', 0)
+            ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'ok');
+        $this->assertDatabaseCount('importaciones_institucionales', 2);
+        $this->assertDatabaseCount('sincronizaciones', 0);
+        foreach (['consultando', 'procesando', 'ok'] as $fase) {
+            Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['origenes']['GeoPagos']['estado'] === $fase);
+        }
+        Event::assertDispatched(AvanceSincronizacion::class, function ($evento) {
+            $this->assertSame('private-sincronizacion', $evento->broadcastOn()[0]->name);
+            $this->assertArrayNotHasKey('user_id', $evento->ejecucion);
+            $this->assertStringNotContainsString('secreto', json_encode($evento->broadcastWith()));
+
+            return $evento->ejecucion['estado'] === 'ok' && $evento->ejecucion['version'] > 1;
+        });
+    }
+
+    public function test_permiso_activo_exigido_en_inicio_lectura_y_canal_privado(): void
+    {
+        $this->getJson('/api/sincronizacion/importaciones')->assertUnauthorized();
+        $this->postJson('/api/sincronizacion/importaciones')->assertUnauthorized();
+        $this->postJson('/api/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => 'private-sincronizacion'])->assertUnauthorized();
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'clave-publica',
+            'broadcasting.connections.reverb.secret' => 'secreto', 'broadcasting.connections.reverb.app_id' => 'app']);
+        // El entorno de pruebas arrancó con broadcaster null; registrar el canal en Reverb.
+        require base_path('routes/channels.php');
+        $lector = $this->usuarioCon('ver_sincronizacion');
+        $lector->forceFill(['estado' => 'activo'])->save();
+        $this->actingAs($lector)->getJson('/api/sincronizacion/importaciones')->assertOk();
+        $this->postJson('/api/sincronizacion/importaciones')->assertForbidden();
+        $this->postJson('/api/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => 'private-sincronizacion'])->assertOk()->assertJsonStructure(['auth']);
+        $lector->update(['estado' => 'inactivo']);
+        $this->getJson('/api/sincronizacion/importaciones')->assertForbidden();
+        $this->postJson('/api/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => 'private-sincronizacion'])->assertForbidden();
+        $this->actingAs($this->usuarioCon('ver_cartera'))->postJson('/api/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => 'private-sincronizacion'])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_fallo_de_un_origen_se_informa_sin_ocultar_el_otro(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        Http::fakeSequence()->push('datos-privados', 500)->push($this->pagina());
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        $respuesta = $this->getJson('/api/sincronizacion/importaciones')->assertOk()
+            ->assertJsonPath('historial.0.estado', 'error')->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'ok');
+        $this->assertStringNotContainsString('datos-privados', $respuesta->getContent());
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
+    }
+
+    public function test_recuperacion_cierra_vencidas_y_trabajo_tardio_no_importa(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        DB::table('ejecuciones_sincronizacion')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
+        $this->artisan('sincronizacion:recuperar')->assertSuccessful();
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertNothingSent();
+        $this->getJson('/api/sincronizacion/importaciones')->assertJsonPath('historial.0.estado', 'error');
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
+    }
+
+    public function test_failed_del_worker_libera_ejecucion_y_no_publica_excepcion(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        (new SincronizarPendientes($id))->failed(new \RuntimeException('documento-privado'));
+        $respuesta = $this->getJson('/api/sincronizacion/importaciones')->assertJsonPath('historial.0.estado', 'error');
+        $this->assertStringNotContainsString('documento-privado', $respuesta->getContent());
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
+    }
+
+    public function test_cuenta_revocada_antes_de_trabajar_no_importa(): void
+    {
+        Queue::fake();
+        $id = $this->iniciar();
+        auth()->user()->update(['estado' => 'inactivo']);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        $this->assertSame('error', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
+        Http::assertNothingSent();
+    }
+
+    public function test_worker_consume_la_cola_de_base_de_datos_y_finaliza(): void
+    {
+        $id = $this->iniciar();
+        Http::fake(['*' => Http::response($this->pagina())]);
+        $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertSame('ok', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_reverb_caido_no_revierte_estado_persistido(): void
+    {
+        Queue::fake();
+        $user = $this->operador();
+        Event::partialMock()->shouldReceive('dispatch')->with(\Mockery::type(AvanceSincronizacion::class))->andThrow(new \RuntimeException('Reverb no disponible'));
+        $resultado = app(EjecucionesSincronizacion::class)->iniciar($user);
+        $this->assertTrue($resultado['nueva']);
+        $this->assertSame('en_cola', app(EjecucionesSincronizacion::class)->obtener($resultado['ejecucion']['id'])['estado']);
+    }
+}

@@ -65,6 +65,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado'])
         ->middleware('can:ver_sincronizacion');
+    Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
+        ->middleware('can:ver_sincronizacion');
+    Route::post('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'store'])
+        ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
     Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar'])
         ->middleware('can:sincronizar');
 

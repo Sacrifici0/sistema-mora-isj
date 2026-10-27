@@ -31,6 +31,17 @@ return [
 
     'connections' => [
 
+        // HTTP institucional: hasta dos intentos de 120 s por cada origen.
+        // El timeout del trabajo (600 s) debe ser menor que retry_after.
+        'institucional' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'institucional',
+            'retry_after' => 660,
+            'after_commit' => false,
+        ],
+
         'sync' => [
             'driver' => 'sync',
         ],

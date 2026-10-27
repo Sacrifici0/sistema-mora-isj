@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Sincronizacion;
+
+use App\Events\AvanceSincronizacion;
+use App\Jobs\SincronizarPendientes;
+use App\Models\User;
+use App\Services\Auditoria\Auditor;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class EjecucionesSincronizacion
+{
+    public const ACTIVOS = ['en_cola', 'en_curso'];
+
+    public static function puedeVer(User $user): bool
+    {
+        return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
+    }
+
+    public function iniciar(User $user): array
+    {
+        $resultado = DB::transaction(function () use ($user) {
+            DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
+            $activa = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->first();
+            if ($activa) {
+                return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
+            }
+            $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
+                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1,
+                'origenes' => json_encode(['GeoPagos' => ['estado' => 'pendiente'], 'SUCIVE' => ['estado' => 'pendiente']]),
+                'mensaje' => 'Esperando al trabajador de sincronización.',
+                'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
+            ]);
+            // Cola de base de datos: la tarea y la ejecución se confirman juntas.
+            SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
+            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
+                null, ['alcance' => 'parcial', 'limite_por_origen' => 100], Auditor::EXITOSA, 'iniciar', $user->id);
+
+            return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
+        });
+        if ($resultado['nueva']) {
+            $this->emitir($resultado['ejecucion']);
+        }
+
+        return $resultado;
+    }
+
+    public function obtener(int $id): array
+    {
+        return $this->serializar(DB::table('ejecuciones_sincronizacion')->find($id));
+    }
+
+    public function historial(): array
+    {
+        return DB::table('ejecuciones_sincronizacion')->orderByDesc('id')->limit(20)->get()
+            ->map(fn ($fila) => $this->serializar($fila))->all();
+    }
+
+    public function comenzar(int $id): bool
+    {
+        $cambio = DB::table('ejecuciones_sincronizacion')->where('id', $id)->where('estado', 'en_cola')
+            ->where('vence_en', '>', now())->update([
+                'estado' => 'en_curso', 'version' => DB::raw('version + 1'),
+                'mensaje' => 'Iniciando la consulta institucional.', 'vence_en' => now()->addMinutes(15),
+            ]);
+        if ($cambio) {
+            $this->emitir($this->obtener($id));
+        }
+
+        return (bool) $cambio;
+    }
+
+    public function avance(int $id, string $origen, array $datos): void
+    {
+        $this->modificar($id, function (array $fila) use ($origen, $datos) {
+            $fila['origenes'][$origen] = $datos;
+            $fila['mensaje'] = match ($datos['estado']) {
+                'consultando' => "Consultando pendientes de {$origen}.",
+                'procesando' => "Procesando la página de {$origen}.",
+                default => "Finalizó el procesamiento de {$origen}.",
+            };
+
+            return $fila;
+        });
+    }
+
+    public function finalizar(int $id, ?string $error = null, bool $soloVencida = false): void
+    {
+        $this->modificar($id, function (array $fila) use ($error) {
+            $estados = array_column($fila['origenes'], 'estado');
+            $fila['estado'] = $error !== null || in_array('error', $estados, true) ? 'error'
+                : (in_array('con_incidencias', $estados, true) ? 'con_incidencias' : 'ok');
+            $fila['mensaje'] = $error ?? match ($fila['estado']) {
+                'ok' => 'Importación parcial completada.',
+                'con_incidencias' => 'Importación parcial completada con registros que requieren revisión.',
+                default => 'La importación terminó con errores. Revisá el resultado de cada origen.',
+            };
+            $fila['fecha_fin'] = now()->toIso8601String();
+            if ($error !== null) {
+                foreach ($fila['origenes'] as $nombre => &$origen) {
+                    if (! in_array($origen['estado'], ['ok', 'con_incidencias', 'error'], true)) {
+                        $guardada = DB::table('importaciones_institucionales as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
+                            ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
+                        $origen = $guardada && $guardada->estado !== 'en_curso'
+                            ? ['estado' => $guardada->estado, 'resumen' => json_decode($guardada->resumen, true), 'error' => $guardada->error]
+                            : ['estado' => 'error', 'error' => $error];
+                    }
+                }
+                DB::table('importaciones_institucionales')->where('ejecucion_id', $fila['id'])->where('estado', 'en_curso')
+                    ->update(['estado' => 'error', 'error' => $error, 'fecha_fin' => now()]);
+            }
+
+            return $fila;
+        }, $soloVencida);
+    }
+
+    public function recuperarInterrumpidas(): int
+    {
+        $ids = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->where('vence_en', '<=', now())->pluck('id');
+        foreach ($ids as $id) {
+            $this->finalizar($id, 'La ejecución se interrumpió o superó el tiempo de espera. Podés iniciar una nueva importación.', true);
+        }
+
+        return $ids->count();
+    }
+
+    private function modificar(int $id, callable $cambio, bool $soloVencida = false): void
+    {
+        $resultado = DB::transaction(function () use ($id, $cambio, $soloVencida) {
+            $registro = DB::table('ejecuciones_sincronizacion')->where('id', $id)->lockForUpdate()->first();
+            if (! $registro || ! in_array($registro->estado, self::ACTIVOS, true)) {
+                return null;
+            }
+            if ($soloVencida && CarbonImmutable::parse($registro->vence_en)->isFuture()) {
+                return null;
+            }
+            $fila = $cambio($this->serializar($registro));
+            DB::table('ejecuciones_sincronizacion')->where('id', $id)->update([
+                'origenes' => json_encode($fila['origenes'], JSON_THROW_ON_ERROR), 'estado' => $fila['estado'],
+                'mensaje' => $fila['mensaje'], 'fecha_fin' => $fila['fecha_fin'], 'version' => $registro->version + 1,
+            ]);
+            if ($fila['fecha_fin'] !== null) {
+                app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
+                    null, ['estado' => $fila['estado']], $fila['estado'] === 'error' ? Auditor::FALLIDA : Auditor::EXITOSA,
+                    'finalizar', $registro->user_id);
+            }
+
+            return $this->obtener($id);
+        });
+        if ($resultado !== null) {
+            $this->emitir($resultado);
+        }
+    }
+
+    private function serializar(object $fila): array
+    {
+        return [
+            'id' => $fila->id, 'version' => $fila->version, 'estado' => $fila->estado,
+            'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
+            'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
+            'parcial' => true, 'limite_por_origen' => 100,
+        ];
+    }
+
+    private function emitir(array $ejecucion): void
+    {
+        try {
+            event(new AvanceSincronizacion($ejecucion));
+        } catch (\Throwable) {
+            // El estado persistido permite recuperarse si Reverb está temporalmente caído.
+            Log::warning('No se pudo publicar el avance de sincronización.', ['ejecucion_id' => $ejecucion['id']]);
+        }
+    }
+}

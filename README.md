@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Estado e historial de la conexión con la API institucional. | `ver_sincronizacion` |
+| Sincronización | Importación parcial en segundo plano, avance por WebSocket e historial de conexiones. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -119,6 +119,33 @@ Sin credenciales cargadas, la prueba falla con un mensaje explícito y queda reg
 igual en la tabla `sincronizaciones`. El detalle de la API está en
 [docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
 
+#### Sincronización de pendientes en tiempo real
+
+En **Sincronización**, «Sincronizar pendientes» encola una importación de hasta
+100 registros de GeoPagos y 100 de SUCIVE. Exige una cuenta activa con permisos
+`ver_sincronizacion` y `sincronizar`. Solo puede haber una ejecución activa.
+Las pruebas de conexión se presentan por separado y no importan cartera.
+
+El progreso llega por un canal privado de **Laravel Reverb**, sin polling HTTP.
+La pantalla recupera el estado al abrirse, suscribirse o reconectarse. También
+ofrece «Actualizar estado» para una lectura manual si el WebSocket no está disponible.
+El proceso continúa aunque se cierre la pestaña.
+
+Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional` y `scheduler`,
+además de frontend/proxy. `docker compose up -d` los levanta; si el entorno ya
+está preparado, aplicar las migraciones con `docker compose exec api php artisan migrate`.
+El trabajador dedicado utiliza la conexión/cola `institucional`, timeout 600 s y
+un intento por tarea; la reserva de cola vence a los 660 s. El reintento HTTP
+institucional ante 503 sigue siendo independiente.
+
+El scheduler cierra ejecuciones interrumpidas con `sincronizacion:recuperar`;
+también se puede ejecutar manualmente. La clave pública Reverb llega desde la API:
+no hay que duplicar secretos ni configurar un proveedor externo en el navegador.
+Las conexiones pasan por `/app` en el mismo origen y se autorizan con Sanctum
+en `POST /api/broadcasting/auth`.
+
+Detalle técnico y verificaciones: [iteración 3 — sincronización por WebSocket](docs/modelado/cartera-institucional-iteracion-3.md).
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
@@ -176,7 +203,8 @@ Integración persistente del Sprint 2: [mapeo de pendientes e identidad — iter
 Define la importación parcial de hasta 100 pendientes por origen y los ajustes
 de compatibilidad con Cartera. El [esquema y el importador interno — iteración 2](docs/modelado/cartera-institucional-iteracion-2.md)
 ya están implementados y probados con respuestas simuladas. La ejecución desde la
-interfaz y la adaptación de Cartera corresponden a las siguientes iteraciones.
+interfaz y su seguimiento en tiempo real están disponibles en la iteración 3;
+la adaptación de Cartera a los datos reales corresponde a la iteración 4.
 
 ## Arquitectura
 
@@ -185,8 +213,9 @@ de la Intendencia: SPA en **React** con **shadcn/ui** sobre **Tailwind CSS**, AP
 **Laravel**, base de datos **PostgreSQL** y despliegue local con **Docker Compose**.
 **Nginx** es el punto de entrada único: sirve la SPA, termina HTTPS/WSS y deriva
 las solicitudes a PHP-FPM y las conexiones WebSocket a **Laravel Reverb**.
-**Laravel Echo** integra en React los eventos de cartera, gestiones, sincronizaciones
-y avisos internos. API, worker, scheduler y Reverb se ejecutan en contenedores
+El cliente **pusher-js**, compatible con el protocolo de Reverb, recibe en React
+los eventos privados de sincronización usando exclusivamente WebSocket. API,
+workers, scheduler y Reverb se ejecutan en contenedores
 separados de la misma aplicación Laravel, con colas persistidas en PostgreSQL.
 El detalle está en [docs/modelado/arquitectura.md](docs/modelado/arquitectura.md).
 

@@ -28,7 +28,7 @@ final class ImportadorPendientes
         return $resultados;
     }
 
-    public function importarOrigen(string $origen): array
+    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null): array
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
@@ -40,12 +40,15 @@ final class ImportadorPendientes
         $id = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
             'parcial' => true, 'limite' => 100, 'fecha_inicio' => $inicio,
+            'ejecucion_id' => $ejecucionId,
         ]);
         $resumen = ['recibidas' => 0, 'procesadas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'con_incidencias' => 0];
         $error = null;
         try {
+            $progreso?->__invoke('consultando', 0);
             $filas = $this->cliente->pendientesParaImportar($origen);
             $resumen['recibidas'] = count($filas);
+            $progreso?->__invoke('procesando', count($filas));
             $resumen = DB::transaction(function () use ($filas, $fuente, $id, $inicio, $resumen) {
                 // Serializa las escrituras de ambos orígenes (también comparten CI).
                 // No se mantiene un bloqueo durante solicitudes HTTP.

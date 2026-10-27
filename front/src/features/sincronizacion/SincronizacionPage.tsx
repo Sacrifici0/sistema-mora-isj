@@ -8,6 +8,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
 import { etiquetaEstadoSincronizacion } from '@/shared/lib/etiquetas'
+import { ImportacionesPanel } from './ImportacionesPanel'
 
 type Sincronizacion = {
   id: number
@@ -91,6 +92,8 @@ export function SincronizacionPage() {
 
   return (
     <div className="space-y-4">
+      <ImportacionesPanel puedeSincronizar={puede('sincronizar')} />
+      <h2 className="pt-4 font-semibold">Pruebas de conexión</h2>
       {error && (
         <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           {error}
@@ -98,7 +101,7 @@ export function SincronizacionPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-6">
-        <Dato etiqueta="Última sincronización exitosa" valor={formatearFecha(ultima?.fecha_inicio ?? null)} />
+        <Dato etiqueta="Última conexión exitosa" valor={formatearFecha(ultima?.fecha_inicio ?? null)} />
         <Dato
           etiqueta="Registros"
           valor={ultima ? formatearEntero(ultima.cantidad_registros) : SIN_DATO}
@@ -153,7 +156,7 @@ export function SincronizacionPage() {
               {!cargando && !error && !estado?.historial.length && (
                 <tr>
                   <td colSpan={COLUMNAS.length} className="px-3 py-10 text-center text-muted-foreground">
-                    Todavía no se registraron sincronizaciones.
+                    Todavía no se registraron pruebas de conexión.
                   </td>
                 </tr>
               )}

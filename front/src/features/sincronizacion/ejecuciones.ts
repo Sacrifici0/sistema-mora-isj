@@ -1,0 +1,42 @@
+export type ResultadoOrigen = {
+  estado: string
+  recibidas?: number
+  error?: string | null
+  resumen?: {
+    recibidas: number
+    procesadas: number
+    creadas: number
+    actualizadas: number
+    sin_cambios: number
+    con_incidencias: number
+  }
+}
+
+export type Ejecucion = {
+  id: number
+  version: number
+  estado: string
+  origenes: Record<string, ResultadoOrigen>
+  mensaje: string
+  fecha_inicio: string
+  fecha_fin: string | null
+  parcial: boolean
+  limite_por_origen: number
+}
+
+/** Un GET de recuperación puede llegar después de un evento más reciente. */
+export function combinarEjecuciones(actuales: Ejecucion[], recibidas: Ejecucion[]): Ejecucion[] {
+  const porId = new Map(actuales.map((fila) => [fila.id, fila]))
+  for (const fila of recibidas) {
+    const anterior = porId.get(fila.id)
+    if (!anterior || fila.version > anterior.version) porId.set(fila.id, fila)
+  }
+  return [...porId.values()].sort((a, b) => b.id - a.id).slice(0, 20)
+}
+
+export const enCurso = (fila: Ejecucion) => fila.estado === 'en_cola' || fila.estado === 'en_curso'
+
+export const estadosImportacion: Record<string, string> = {
+  en_cola: 'En cola', en_curso: 'En curso', pendiente: 'Pendiente', consultando: 'Consultando',
+  procesando: 'Procesando', ok: 'Completada', con_incidencias: 'Con incidencias', error: 'Error',
+}
