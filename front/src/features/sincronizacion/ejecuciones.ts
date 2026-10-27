@@ -1,9 +1,11 @@
 export type ResultadoOrigen = {
   estado: string
   recibidas?: number
+  total?: number | null
   error?: string | null
   resumen?: {
     recibidas: number
+    revisadas?: number
     procesadas: number
     creadas: number
     actualizadas: number

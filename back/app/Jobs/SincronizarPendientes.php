@@ -41,9 +41,9 @@ class SincronizarPendientes implements ShouldQueue
                 break;
             }
             $resultado = $importador->importarOrigen($origen,
-                function (string $fase, int $recibidas, ?array $resumen = null) use ($ejecuciones, $origen) {
+                function (string $fase, int $recibidas, ?array $resumen = null, ?int $total = null) use ($ejecuciones, $origen) {
                     $ejecuciones->comprobarActiva($this->ejecucionId);
-                    $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen]);
+                    $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen, 'total' => $total]);
                 },
                 $this->ejecucionId);
             $ejecuciones->avance($this->ejecucionId, $origen, $resultado);

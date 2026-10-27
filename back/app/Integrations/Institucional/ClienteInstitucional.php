@@ -31,7 +31,7 @@ class ClienteInstitucional
     }
 
     /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
-    private function paginasParaImportar(string $endpoint, array $query, int $cantidad): \Generator
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null): \Generator
     {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
@@ -71,6 +71,7 @@ class ClienteInstitucional
                 throw new \UnexpectedValueException('La paginación institucional cambió o está incompleta.');
             }
             $totalEsperado = $total;
+            $alConocerTotal?->__invoke($total);
             yield $pagina => $datos['data'];
             if (! $meta['has_more']) {
                 return;
@@ -80,14 +81,14 @@ class ClienteInstitucional
     }
 
     /** Todas las páginas de pendientes, sin acumular la respuesta completa en memoria. */
-    public function pendientesParaImportar(string $origen): \Generator
+    public function pendientesParaImportar(string $origen, ?\Closure $alConocerTotal = null): \Generator
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
             'SUCIVE' => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [], 1000);
+        yield from $this->paginasParaImportar($endpoint, [], 1000, $alConocerTotal);
     }
 
     /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */

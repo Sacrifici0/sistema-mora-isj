@@ -1,145 +1,90 @@
 import { useRef, useState } from 'react'
-import { CircleNotch } from '@phosphor-icons/react'
+import { ArrowClockwise, ClockCounterClockwise, CircleNotch, PlugsConnected } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/shared/api/http'
-import { formatearFecha, formatearEntero } from '@/shared/lib/formato'
-import { enCurso, estadosImportacion, type Ejecucion } from './ejecuciones'
+import { formatearFechaHora } from '@/shared/lib/formato'
+import { enCurso, type Ejecucion } from './ejecuciones'
 import { useImportaciones } from './useImportaciones'
+import { EstadoImportacion, ResumenOrigen } from './components/ResumenOrigen'
+import { DetalleImportacion, HistorialImportaciones } from './components/HistorialImportaciones'
 
 export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boolean }) {
   const { historial, conectado, cargando, error, recibir, actualizar, reconectar } = useImportaciones()
   const [enviando, setEnviando] = useState(false)
   const [deteniendo, setDeteniendo] = useState(false)
-  const [errorInicio, setErrorInicio] = useState<string>()
+  const [errorAccion, setErrorAccion] = useState<string>()
+  const [verHistorial, setVerHistorial] = useState(false)
+  const [seleccionada, setSeleccionada] = useState<Ejecucion | null>(null)
   const envio = useRef(false)
   const activa = historial.find(enCurso)
   const actual = activa ?? historial[0]
 
-  async function detener() {
-    if (envio.current || !activa) return
+  async function ejecutar(detener = false) {
+    if (envio.current || (detener && !activa)) return
     envio.current = true
-    setDeteniendo(true)
-    setErrorInicio(undefined)
+    if (detener) setDeteniendo(true)
+    else setEnviando(true)
+    setErrorAccion(undefined)
     try {
-      const respuesta = await api.post<{ ejecucion: Ejecucion }>(`/sincronizacion/importaciones/${activa.id}/detener`)
+      const respuesta = await api.post<{ ejecucion: Ejecucion }>(detener ? `/sincronizacion/importaciones/${activa!.id}/detener` : '/sincronizacion/importaciones')
       recibir([respuesta.ejecucion])
     } catch (e) {
-      setErrorInicio(e instanceof Error ? e.message : 'No se pudo detener la importación.')
-      actualizar()
-    } finally {
-      envio.current = false
-      setDeteniendo(false)
-    }
-  }
-
-  async function iniciar() {
-    if (envio.current) return
-    envio.current = true
-    setEnviando(true)
-    setErrorInicio(undefined)
-    try {
-      const respuesta = await api.post<{ ejecucion: Ejecucion }>('/sincronizacion/importaciones')
-      recibir([respuesta.ejecucion])
-    } catch (e) {
-      setErrorInicio(e instanceof Error ? e.message : 'No se pudo iniciar la importación.')
+      setErrorAccion(e instanceof Error ? e.message : detener ? 'No se pudo detener la importación.' : 'No se pudo iniciar la importación.')
       actualizar()
     } finally {
       envio.current = false
       setEnviando(false)
+      setDeteniendo(false)
     }
   }
 
-  return (
-    <section className="space-y-4 rounded-sm border border-border bg-card p-5" aria-labelledby="titulo-importaciones">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="titulo-importaciones" className="font-semibold">Importación de pendientes</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Importá todos los pendientes disponibles de GeoPagos y SUCIVE.</p>
-          <p className="mt-1 text-xs text-muted-foreground">El proceso continúa en segundo plano. Podés seguir trabajando en otras secciones.</p>
+  return <>
+    {verHistorial ? <HistorialImportaciones historial={historial} onVolver={() => setVerHistorial(false)} onSeleccionar={setSeleccionada} />
+      : <section className="space-y-5" aria-labelledby="titulo-importaciones">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 id="titulo-importaciones" className="text-xl font-semibold">Pendientes de pago</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Actualizá la cartera con los datos de GeoPagos y SUCIVE.</p></div>
+          <Button variant="outline" onClick={() => setVerHistorial(true)}><ClockCounterClockwise aria-hidden />Ver historial</Button>
         </div>
-        {puedeSincronizar && <div className="flex flex-wrap gap-2"><Button disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void iniciar()}>
-          {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
-          {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
-        </Button>
-          {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void detener()}>
-            {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}
-          </Button>}
-        </div>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <span role="status">{conectado ? 'Actualizaciones en tiempo real conectadas.' : 'Sin conexión en tiempo real. El proceso continúa en el servidor.'}</span>
-        {!conectado && <Button size="sm" variant="outline" onClick={reconectar}>Reconectar</Button>}
-        <Button size="sm" variant="ghost" onClick={actualizar}>Actualizar estado</Button>
-      </div>
-      {(error || errorInicio) && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{errorInicio ?? error}</p>}
-      {cargando && <p role="status" className="text-sm">Cargando importaciones…</p>}
-      {actual && <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p role="status">{actual.mensaje}</p>
-          <span className="text-xs text-muted-foreground">Ejecución #{actual.id} · {formatearFecha(actual.fecha_inicio)}</span>
+        <div className="overflow-hidden rounded-md border border-marca/25 bg-card">
+          <header className="flex flex-wrap items-start justify-between gap-5 border-b border-marca/20 bg-marca/10 p-5 sm:p-6">
+            <div className="max-w-xl space-y-2">
+              <div className="flex items-center gap-2 text-marca-texto"><ArrowClockwise className="size-5" aria-hidden /><h3 className="font-semibold">{activa ? 'Actualizando la cartera' : 'Sincronización de pendientes'}</h3></div>
+              <p className="text-sm text-muted-foreground">{activa ? 'Podés seguir trabajando. Los avances se actualizan automáticamente.' : 'Se revisan los pendientes de ambos orígenes y se incorporan sus cambios, sin duplicar las deudas existentes.'}</p>
+            </div>
+            {puedeSincronizar && <div className="flex flex-wrap gap-2">
+              <Button disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void ejecutar()}>
+                {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
+                {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
+              </Button>
+              {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void ejecutar(true)}>
+                {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}
+              </Button>}
+            </div>}
+          </header>
+          {cargando ? <p role="status" className="p-6 text-sm">Cargando importaciones…</p> : <>
+            {actual && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+              <div className="space-y-1"><p role="status" className="text-sm font-medium">{actual.mensaje}</p>
+                <p className="text-xs text-muted-foreground">{activa ? 'Ejecución' : 'Última ejecución'} #{actual.id} · {formatearFechaHora(actual.fecha_inicio)}</p></div>
+              <EstadoImportacion estado={actual.estado} />
+            </div>}
+            <div className="grid divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+              {Object.entries(actual?.origenes ?? { GeoPagos: { estado: 'pendiente' }, SUCIVE: { estado: 'pendiente' } }).map(([nombre, origen]) =>
+                <ResumenOrigen key={nombre} nombre={nombre} origen={origen} detenida={actual ? !enCurso(actual) || actual.estado === 'deteniendo' : false} />)}
+            </div>
+            {!actual && <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground">Todavía no se importaron pendientes. Iniciá una sincronización para actualizar la cartera.</p>}
+            {actual && !activa && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-secondary/30 px-5 py-3 sm:px-6">
+              <p className="text-xs text-muted-foreground">Consultá el resumen completo y los registros que requieren revisión.</p>
+              <Button variant="outline" size="sm" onClick={() => setSeleccionada(actual)}>Ver detalle de la ejecución</Button>
+            </div>}
+          </>}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {Object.entries(actual.origenes).map(([nombre, origen]) => <section key={nombre} aria-label={nombre} className="rounded-sm border border-border p-4">
-            <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{nombre}</h3><span className="text-xs">{estadosImportacion[origen.estado] ?? 'Estado no disponible'}</span></div>
-            {origen.resumen ? <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              {([
-                ['Recibidos', origen.resumen.recibidas], ['Procesados', origen.resumen.procesadas],
-                ['Creados', origen.resumen.creadas], ['Actualizados', origen.resumen.actualizadas],
-                ['Sin cambios', origen.resumen.sin_cambios], ['Con incidencias', origen.resumen.con_incidencias],
-              ] as const).map(([etiqueta, cantidad]) => <div key={etiqueta}><dt className="text-xs text-muted-foreground">{etiqueta}</dt><dd className="tabular-nums">{formatearEntero(cantidad)}</dd></div>)}
-            </dl> : <p className="mt-3 text-sm text-muted-foreground">{origen.estado === 'procesando' ? `${origen.recibidas ?? 0} registros recibidos. Confirmando los cambios…` : 'Los contadores se confirman al terminar este origen.'}</p>}
-            {origen.error && <p className="mt-3 text-sm text-destructive">{origen.error}</p>}
-          </section>)}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span role="status" className="flex items-center gap-2"><PlugsConnected className="size-4" aria-hidden />{conectado ? 'Conectado en tiempo real' : 'Actualización periódica de respaldo. La importación continúa en el servidor.'}</span>
+          <div className="flex gap-2">{!conectado && <Button size="sm" variant="outline" onClick={reconectar}>Reconectar</Button>}<Button size="sm" variant="ghost" onClick={actualizar}>Actualizar estado</Button></div>
         </div>
-        <p className="text-xs text-muted-foreground">Los contadores representan registros de deuda. Una incidencia puede permitir guardar el padrón sin vincularlo a una persona.</p>
-      </div>}
-      {!cargando && !actual && <p className="py-4 text-sm text-muted-foreground">Todavía no se ejecutaron importaciones de pendientes.</p>}
-      {historial.length > 0 && <div className="overflow-x-auto border-t border-border">
-        <table className="w-full text-left text-sm">
-          <caption className="py-3 text-left font-medium">Historial de importaciones</caption>
-          <thead><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Resultado'].map((texto) => <th key={texto} className="px-3 py-2 font-medium">{texto}</th>)}</tr></thead>
-          <tbody>{historial.map((fila) => <tr key={fila.id} className="border-t border-border">
-            <td className="px-3 py-2">#{fila.id}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_inicio)}</td><td className="whitespace-nowrap px-3 py-2">{formatearFecha(fila.fecha_fin)}</td>
-            <td className="px-3 py-2">{estadosImportacion[fila.estado]}</td><td className="px-3 py-2">{fila.mensaje}{!enCurso(fila) && <IncidenciasEjecucion id={fila.id} />}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-    </section>
-  )
-}
-
-type Incidencia = { id: number; cm: string | null; origen: string; resultado: string; incidencias: string[] }
-
-function IncidenciasEjecucion({ id }: { id: number }) {
-  const [filas, setFilas] = useState<Incidencia[]>()
-  const [error, setError] = useState<string>()
-  const [cargando, setCargando] = useState(false)
-  const solicitud = useRef(false)
-  async function cargar() {
-    if (solicitud.current || filas) return
-    solicitud.current = true
-    setCargando(true)
-    setError(undefined)
-    try {
-      const respuesta = await api.get<{ data: Incidencia[] }>(`/sincronizacion/importaciones/${id}/incidencias`)
-      setFilas(respuesta.data)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar las incidencias.')
-    } finally {
-      solicitud.current = false
-      setCargando(false)
-    }
-  }
-  return <details className="mt-2" onToggle={e => { if (e.currentTarget.open) void cargar() }}>
-    <summary className="cursor-pointer text-sm underline underline-offset-2">Ver incidencias de la ejecución #{id}</summary>
-    {cargando && <p role="status">Cargando incidencias…</p>}
-    {error && <div role="alert">{error} <Button size="sm" variant="ghost" onClick={() => void cargar()}>Reintentar</Button></div>}
-    {filas?.length === 0 && <p className="mt-2 text-muted-foreground">Sin incidencias.</p>}
-    {filas && filas.length > 0 && <ul className="mt-2 max-h-72 space-y-3 overflow-y-auto">
-      {filas.map(fila => <li key={fila.id}>
-        <p className="font-medium">{fila.origen} · CM {fila.cm ?? 'no informado'} · {fila.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Guardado'}</p>
-        <ul className="list-disc pl-5">{fila.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul>
-      </li>)}
-    </ul>}
-  </details>
+        {(error || errorAccion) && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{errorAccion ?? error}</p>}
+      </section>}
+    <DetalleImportacion ejecucion={seleccionada ? historial.find(f => f.id === seleccionada.id) ?? seleccionada : null} onCerrar={() => setSeleccionada(null)} />
+  </>
 }

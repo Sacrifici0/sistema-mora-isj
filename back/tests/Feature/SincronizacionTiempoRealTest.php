@@ -90,7 +90,17 @@ class SincronizacionTiempoRealTest extends TestCase
             ->assertJsonPath('historial.0.estado', 'cancelada')->assertJsonPath('historial.0.parcial', true)
             ->assertJsonPath('historial.0.limite_por_origen', null)
             ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.procesadas', 1)
+            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.revisadas', 1000)
+            ->assertJsonPath('historial.0.origenes.GeoPagos.total', 1001)
             ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'cancelada');
+        $primera = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertOk()
+            ->assertJsonCount(50, 'data')->assertJsonPath('meta.total', 999)->assertJsonPath('meta.last_page', 20)
+            ->assertJsonMissingPath('data.0.datos')->json('data');
+        $ultima = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?page=20")->assertOk()
+            ->assertJsonCount(49, 'data')->assertJsonPath('meta.from', 951)->json('data');
+        $this->assertEmpty(array_intersect(array_column($primera, 'id'), array_column($ultima, 'id')));
+        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => ($e->ejecucion['origenes']['GeoPagos']['total'] ?? null) === 1001
+            && ($e->ejecucion['origenes']['GeoPagos']['resumen']['revisadas'] ?? null) === 1000);
         (new SincronizarPendientes($id))->failed(new \RuntimeException('Fallo tardío'));
         $this->assertSame('cancelada', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
         $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
@@ -137,6 +147,7 @@ class SincronizacionTiempoRealTest extends TestCase
             ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'ok');
         $this->assertDatabaseCount('importaciones_institucionales', 2);
         $this->assertDatabaseCount('sincronizaciones', 0);
+        $this->assertSame(0, app(EjecucionesSincronizacion::class)->obtener($id)['origenes']['GeoPagos']['total']);
         foreach (['consultando', 'procesando', 'ok'] as $fase) {
             Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['origenes']['GeoPagos']['estado'] === $fase);
         }
@@ -248,6 +259,13 @@ class SincronizacionTiempoRealTest extends TestCase
             ->assertJsonPath('data.0.incidencias.0', 'Documento ausente; padrón pendiente de vinculación.')
             ->assertJsonMissingPath('data.0.datos');
         $this->getJson('/api/sincronizacion/importaciones/999999/incidencias')->assertNotFound();
+        $primera = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?per_page=1&page=1")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 2)->assertJsonPath('meta.last_page', 2)->json('data.0.id');
+        $segunda = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?per_page=1&page=2")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('meta.current_page', 2)->json('data.0.id');
+        $this->assertNotSame($primera, $segunda);
+        $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?per_page=101")->assertUnprocessable();
+        $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?page=0")->assertUnprocessable();
         $this->actingAs($this->usuarioCon('ver_cartera'))
             ->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertForbidden();
     }

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Tabs } from 'radix-ui'
+import { ClipboardText, Coins, Pulse } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearEntero } from '@/shared/lib/formato'
@@ -22,6 +24,22 @@ function Aviso({ mensaje }: { mensaje: string }) {
 
 export function SincronizacionPage() {
   const { puede } = useAuth()
+  const transicionContenido = 'data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-2 duration-200 motion-reduce:animate-none'
+  return <Tabs.Root defaultValue="pendientes" className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
+      <p className="pb-3 text-sm text-muted-foreground">Actualizá los datos institucionales y revisá el resultado de cada importación.</p>
+      <Tabs.List aria-label="Secciones de sincronización" className="grid w-full grid-cols-3 gap-1 sm:w-auto">
+        {([['pendientes', 'Pendientes', ClipboardText], ['cobros', 'Cobros', Coins], ['diagnostico', 'Diagnóstico', Pulse]] as const).map(([valor, etiqueta, Icono]) =>
+          <Tabs.Trigger key={valor} value={valor} className="flex items-center justify-center gap-1.5 border-b-2 border-transparent px-1.5 py-3 text-xs font-medium text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-marca data-[state=active]:text-marca-texto motion-reduce:transition-none sm:px-4 sm:text-sm"><Icono className="size-4 shrink-0" aria-hidden />{etiqueta}</Tabs.Trigger>)}
+      </Tabs.List>
+    </div>
+    <Tabs.Content value="pendientes" className={transicionContenido}><ImportacionesPanel puedeSincronizar={puede('sincronizar')} /></Tabs.Content>
+    <Tabs.Content value="cobros" className={transicionContenido}><CobrosPanel puedeSincronizar={puede('sincronizar')} /></Tabs.Content>
+    <Tabs.Content value="diagnostico" className={transicionContenido}><DiagnosticoSincronizacion /></Tabs.Content>
+  </Tabs.Root>
+}
+
+function DiagnosticoSincronizacion() {
   const { estado, cargando, error } = useEstadoSincronizacion()
   const [filtros, setFiltros] = useState<FiltrosSincronizacion>({ per_page: 25 })
   const [seleccionada, setSeleccionada] = useState<number | null>(null)
@@ -38,9 +56,6 @@ export function SincronizacionPage() {
 
   return (
     <div className="space-y-6">
-      <ImportacionesPanel puedeSincronizar={puede('sincronizar')} />
-      <CobrosPanel puedeSincronizar={puede('sincronizar')} />
-
       <div>
         <h2 className="text-base font-semibold">Historial del ejecutor genérico</h2>
         <p className="text-sm text-muted-foreground">

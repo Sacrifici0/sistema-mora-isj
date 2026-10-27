@@ -22,18 +22,26 @@ class ImportacionPendientesController extends Controller
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()), 403);
         abort_unless(DB::table('ejecuciones_sincronizacion')->where('id', $ejecucion)->exists(), 404);
+        $filtros = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
         $filas = DB::table('observaciones_institucionales as o')
             ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
             ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
             ->where('i.ejecucion_id', $ejecucion)->whereRaw('json_array_length(o.incidencias::json) > 0')
-            ->orderBy('o.id')->get(['o.id', 'o.cm', 'o.resultado', 'o.incidencias', 'f.nombre as origen'])
-            ->map(function ($fila) {
+            ->orderBy('o.id')->paginate($filtros['per_page'] ?? 50, ['o.id', 'o.cm', 'o.resultado', 'o.incidencias', 'f.nombre as origen'])
+            ->through(function ($fila) {
                 $fila->incidencias = json_decode($fila->incidencias, true);
 
                 return $fila;
             });
 
-        return response()->json(['data' => $filas])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $filas->items(), 'meta' => [
+            'current_page' => $filas->currentPage(), 'last_page' => $filas->lastPage(),
+            'per_page' => $filas->perPage(), 'total' => $filas->total(),
+            'from' => $filas->firstItem(), 'to' => $filas->lastItem(),
+        ]])->header('Cache-Control', 'no-store');
     }
 
     public function index(Request $request, EjecucionesSincronizacion $ejecuciones): JsonResponse

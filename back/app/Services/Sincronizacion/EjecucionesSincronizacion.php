@@ -135,7 +135,7 @@ class EjecucionesSincronizacion
                     $guardada = DB::table('importaciones_institucionales as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
                         ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
                     if ($guardada) {
-                        $origen = ['estado' => $guardada->estado === 'en_curso' ? 'cancelada' : $guardada->estado,
+                        $origen = [...$origen, 'estado' => $guardada->estado === 'en_curso' ? 'cancelada' : $guardada->estado,
                             'resumen' => $guardada->resumen ? json_decode($guardada->resumen, true) : null, 'error' => $guardada->error];
                     } else {
                         $origen['estado'] = 'cancelada';

@@ -43,14 +43,17 @@ final class ImportadorPendientes
             'ejecucion_id' => $ejecucionId,
             'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
-        $resumen = ['recibidas' => 0, 'procesadas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'con_incidencias' => 0];
+        $resumen = ['recibidas' => 0, 'revisadas' => 0, 'procesadas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'con_incidencias' => 0];
+        $total = null;
         $error = null;
         try {
             $progreso?->__invoke('consultando', 0);
-            foreach ($this->cliente->pendientesParaImportar($origen) as $filas) {
+            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total) {
+                $total = $cantidad;
+            }) as $filas) {
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
-                $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen);
+                $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen, $total);
                 $resumen = DB::transaction(function () use ($filas, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId) {
                     if ($ejecucionId !== null) {
                         $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
@@ -92,12 +95,13 @@ final class ImportadorPendientes
                         ]);
                     }
 
+                    $resumen['revisadas'] += count($filas);
                     DB::table('importaciones_institucionales')->where('id', $id)
                         ->update(['resumen' => json_encode($resumen, JSON_THROW_ON_ERROR)]);
 
                     return $resumen;
                 });
-                $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen);
+                $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen, $total);
             }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
         } catch (ImportacionCancelada) {
@@ -118,7 +122,7 @@ final class ImportadorPendientes
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $estado === 'cancelada', 'limite' => null, 'resumen' => $resumen, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $estado === 'cancelada', 'limite' => null, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array
