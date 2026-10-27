@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Events\AvanceCobros;
 use App\Integrations\Institucional\ImportadorCobros;
 use App\Jobs\SincronizarDiaCobros;
+use App\Models\Deuda;
 use App\Models\Fuente;
+use App\Models\Padron;
 use App\Services\Sincronizacion\EjecucionesCobros;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -73,6 +75,43 @@ class SincronizacionCobrosTest extends TestCase
         $this->assertSame(2, DB::table('auditorias')->where('entidad', 'ejecucion_cobros')->where('entidad_id', $id)->count());
         $this->ejecutar($id, 0);
         Http::assertSentCount(2);
+    }
+
+    public function test_aceptacion_importacion_encolada_detalles_y_reimportacion_conservan_deudas(): void
+    {
+        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '123']);
+        $deuda = Deuda::factory()->vencida()->create(['padron_id' => $padron->id]);
+        $original = $deuda->fresh()->getRawOriginal();
+        Http::fake(['*' => Http::response($this->pagina([
+            ['CM' => '000123', 'NUMERO_COBRO' => '9223372036854775807',
+                'FECHA_COBRO' => '2026-10-25', 'IMPORTE_TOTAL' => '9007199254740993.12'],
+        ]))]);
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar', 'ver_cartera');
+        $usuario->forceFill(['estado' => 'activo'])->save();
+        $this->actingAs($usuario);
+        $identificador = null;
+        for ($intento = 0; $intento < 2; $intento++) {
+            $this->postJson('/api/sincronizacion/cobros', [
+                'modo' => 'manual', 'origen' => 'GeoPagos', 'desde' => '2026-10-25', 'hasta' => '2026-10-26',
+            ])->assertStatus(202);
+            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
+            $this->getJson('/api/sincronizacion/cobros')->assertOk()
+                ->assertJsonPath('historial.0.estado', 'ok')
+                ->assertJsonPath('historial.0.tareas.0.resumen.'.($intento === 0 ? 'creadas' : 'sin_cambios'), 1);
+            $respuesta = $this->getJson("/api/padrones/{$padron->id}/cobros")->assertOk()
+                ->assertJsonCount(1, 'data')->assertJsonPath('data.0.importe_informado', '9007199254740993.12')
+                ->assertJsonPath('data.0.vinculacion_pendiente', false);
+            $identificador ??= $respuesta->json('data.0.id');
+            $this->assertSame($identificador, $respuesta->json('data.0.id'));
+            $this->getJson("/api/cartera/{$deuda->id}")->assertOk();
+            $this->getJson("/api/contribuyentes/{$padron->contribuyente_id}")->assertOk()
+                ->assertJsonPath('data.padrones.0.id', $padron->id);
+            $this->assertSame($original, $deuda->fresh()->getRawOriginal());
+            $this->assertDatabaseCount('cobros_informados', 1);
+        }
+        $this->assertDatabaseCount('observaciones_cobros', 2);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_permisos_fechas_y_cuenta_revocada(): void

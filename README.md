@@ -230,6 +230,12 @@ en el detalle de deuda y en cada padrón del contribuyente, con importes exactos
 paginación, procedencia e incidencias. La fecha de consulta de pendientes se
 presenta separadamente; los cobros informados no modifican el saldo.
 
+La [iteración 5](docs/modelado/cobros-informados-iteracion-5.md) registra la
+aceptación integrada y la carga real de treinta días: 14.885 asociaciones,
+cuatro coincidencias con padrones locales y reimportación sin duplicados ni
+cambios en las deudas. GeoPagos conserva 28 días pendientes de cobertura por
+filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
+
 #### Exploración de los seis endpoints
 
 Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
