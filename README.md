@@ -115,8 +115,7 @@ Para verificar la conexión sin pasar por la interfaz:
 docker compose exec api php artisan institucional:probar
 ```
 
-Sin credenciales cargadas, la prueba falla con un mensaje explícito y queda registrada
-igual en la tabla `sincronizaciones`. El detalle de la API está en
+Sin credenciales cargadas, el comando falla con un mensaje explícito. El detalle de la API está en
 [docs/modelado/api-institucional.md](docs/modelado/api-institucional.md).
 
 #### Sincronización de pendientes en tiempo real
@@ -124,7 +123,6 @@ igual en la tabla `sincronizaciones`. El detalle de la API está en
 En **Sincronización**, «Sincronizar pendientes» encola una importación de hasta
 100 registros de GeoPagos y 100 de SUCIVE. Exige una cuenta activa con permisos
 `ver_sincronizacion` y `sincronizar`. Solo puede haber una ejecución activa.
-Las pruebas de conexión se presentan por separado y no importan cartera.
 
 El progreso llega por un canal privado de **Laravel Reverb**, sin polling HTTP.
 La pantalla recupera el estado al abrirse, suscribirse o reconectarse. También

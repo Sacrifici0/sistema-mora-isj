@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CarteraController;
-use App\Http\Controllers\Api\SincronizacionController;
 use App\Http\Controllers\Api\PruebasApiInstitucionalController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -64,8 +63,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/tipos-accion/{tipoAccion}/segmentos', [TipoAccionController::class, 'segmentos']);
     });
 
-    Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado'])
-        ->middleware('can:ver_sincronizacion');
     Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
         ->middleware('can:ver_sincronizacion');
     Route::get('/sincronizacion/importaciones/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'incidencias'])
@@ -78,8 +75,6 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
     Route::get('/sincronizacion/cobros/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'incidencias'])
         ->whereNumber('ejecucion')->middleware('can:ver_sincronizacion');
-    Route::post('/sincronizacion/probar', [SincronizacionController::class, 'probar'])
-        ->middleware('can:sincronizar');
 
     Route::middleware('can:sincronizar')->group(function () {
         Route::get('/pruebas-api/configuracion', [PruebasApiInstitucionalController::class, 'configuracion']);

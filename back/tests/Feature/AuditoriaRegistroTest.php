@@ -4,13 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Auditoria;
 use App\Models\Canal;
-use App\Models\Fuente;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
 use App\Services\Auditoria\Auditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuditoriaRegistroTest extends TestCase
@@ -189,37 +186,4 @@ class AuditoriaRegistroTest extends TestCase
         $this->assertSame(10, Auditoria::query()->count());
     }
 
-    public function test_probar_la_sincronizacion_queda_auditada(): void
-    {
-        $this->configurarInstitucional();
-        Http::fake(['*' => Http::response(['data' => [], 'meta' => ['total' => 0]], 200)]);
-        Fuente::create(['nombre' => 'GeoPagos', 'tipo' => 'externa']);
-
-        $this->actingAs($this->usuarioCon('sincronizar'))->postJson('/api/sincronizacion/probar')->assertOk();
-
-        $registro = Auditoria::query()->where('tipo_operacion', Auditor::SINCRONIZAR)->sole();
-        $this->assertSame(Auditor::EXITOSA, $registro->resultado);
-        $this->assertSame('probar', $registro->accion);
-    }
-
-    public function test_una_sincronizacion_sin_conexion_queda_auditada_como_fallida(): void
-    {
-        $this->configurarInstitucional();
-        Http::fake(fn () => throw new ConnectionException('timeout'));
-
-        $this->actingAs($this->usuarioCon('sincronizar'))->postJson('/api/sincronizacion/probar')->assertStatus(504);
-
-        $registro = Auditoria::query()->where('tipo_operacion', Auditor::SINCRONIZAR)->sole();
-        $this->assertSame(Auditor::FALLIDA, $registro->resultado);
-        $this->assertDatabaseHas('sincronizaciones', ['estado' => 'error']);
-    }
-
-    private function configurarInstitucional(): void
-    {
-        config([
-            'services.institucional.base_url' => 'https://institucional.test',
-            'services.institucional.usuario' => 'usuario',
-            'services.institucional.password' => 'secreta',
-        ]);
-    }
 }
