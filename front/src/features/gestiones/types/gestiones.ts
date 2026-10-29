@@ -8,6 +8,8 @@ export type Gestion = {
   estado: string
   resultado: string | null
   hubo_respuesta: boolean
+  respuesta: string | null
+  descripcion: string | null
   cantidad_revisiones?: number
   tipo_accion: Referencia | null
   canal: Referencia | null

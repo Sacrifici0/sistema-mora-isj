@@ -15,6 +15,7 @@ class GestionResource extends JsonResource
             'id' => $this->id,
             'fecha_hora' => $this->fecha_hora,
             'estado' => $this->estado,
+            'respuesta' => $this->respuesta,
             'resultado' => $this->resultado,
             'hubo_respuesta' => $this->hubo_respuesta,
             'cantidad_revisiones' => $this->whenCounted('revisiones'),

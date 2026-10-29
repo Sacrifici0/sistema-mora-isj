@@ -12,6 +12,7 @@ import { TablaCartera } from './components/TablaCartera'
 import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
 import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCartera'
 import type { FiltrosCartera } from './types/cartera'
+import { NuevaGestionPanel } from './components/NuevaGestionPanel'
 
 export function CarteraPage() {
   const [filtros, setFiltros] = useState<FiltrosCartera>({
@@ -21,6 +22,7 @@ export function CarteraPage() {
   })
   const [busqueda, setBusqueda] = useState('')
   const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
+  const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const { filas, meta, resumen, cargando, error } = useCartera(filtros)
   const primeraPaginaVisible = meta ? Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4)) : 1
@@ -102,7 +104,7 @@ export function CarteraPage() {
         </p>
       )}
 
-      <TablaCartera filas={filas} cargando={cargando} onVerDetalle={setDeudaSeleccionada} />
+      <TablaCartera filas={filas} cargando={cargando} onVerDetalle={setDeudaSeleccionada} onGestionar={setDeudaAGestionar} />
 
       {meta && meta.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -155,6 +157,14 @@ export function CarteraPage() {
       )}
 
       <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} />
+        <NuevaGestionPanel
+  deudaId={deudaAGestionar}
+  onCerrar={() => setDeudaAGestionar(null)}
+  onRegistrada={() => {
+    setDeudaAGestionar(null)
+    // Luego actualizaremos la cartera para reflejar la última gestión.
+  }}
+/>
     </div>
   )
 }
