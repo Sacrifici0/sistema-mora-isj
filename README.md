@@ -180,6 +180,11 @@ Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fall
 
 ### Mora calculada al consultar
 
+La [iteración 1 de clasificaciones configurables](docs/modelado/clasificaciones-mora-iteracion-1.md)
+incorpora el esquema y la carga inicial de reglas y límites por clase. Estos perfiles
+todavía no sustituyen el cálculo descrito a continuación; su integración corresponde
+a la siguiente etapa del motor.
+
 Para cargar únicamente el catálogo inicial de rangos (sin datos de demostración):
 
 ```sh
