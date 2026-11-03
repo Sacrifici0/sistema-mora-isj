@@ -23,9 +23,14 @@ class GestionResource extends JsonResource
             'canal' => $this->canal ? ['id' => $this->canal->id, 'nombre' => $this->canal->nombre] : null,
             'usuario' => $this->usuario ? ['id' => $this->usuario->id, 'nombre' => $this->usuario->name] : null,
             'deuda' => [
-                'id' => $this->deuda_id,
-                'cm' => $this->deuda?->padron?->cm,
-                'contribuyente' => $contribuyente ? ['id' => $contribuyente->id, 'nombre' => $contribuyente->nombre, 'documento' => $contribuyente->documento] : null,
+                    'id' => $this->deuda_id,
+                    'numero_padron' => $this->deuda?->padron?->numero_padron,
+                    'cm' => $this->deuda?->padron?->cm,
+                    'contribuyente' => $contribuyente ? [
+                            'id' => $contribuyente->id,
+                            'nombre' => $contribuyente->nombre,
+                            'documento' => $contribuyente->documento,
+                    ] : null,
             ],
         ];
     }

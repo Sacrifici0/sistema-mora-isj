@@ -133,20 +133,31 @@ function obtener<T>(ruta: string, opciones: { signal?: AbortSignal } = {}): Prom
   })
 }
 
+
 /** Una mutación (incluido login/logout) no debe reutilizar lecturas anteriores. */
-async function mutar<T>(metodo: 'POST' | 'PUT' | 'DELETE', ruta: string, cuerpo?: unknown): Promise<T> {
+async function mutar<T>(
+  metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  ruta: string,
+  cuerpo?: unknown
+): Promise<T> {
   lecturas.clear()
+
   try {
-    return await pedir<T>(ruta, { method: metodo, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+    return await pedir<T>(ruta, {
+      method: metodo,
+      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+    })
   } finally {
     lecturas.clear()
   }
 }
 
+
 export const api = {
   get: obtener,
   post: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('POST', ruta, cuerpo),
   put: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PUT', ruta, cuerpo),
+  patch: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PATCH', ruta, cuerpo),
   delete: <T>(ruta: string) => mutar<T>('DELETE', ruta),
 }
 
