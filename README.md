@@ -185,6 +185,10 @@ incorpora el esquema y la carga inicial de reglas y límites por clase. Estos pe
 todavía no sustituyen el cálculo descrito a continuación; su integración corresponde
 a la siguiente etapa del motor.
 
+La [iteración 2](docs/modelado/clasificaciones-mora-iteracion-2.md) agrega la API
+de administración en `/api/configuracion`, con permiso específico, auditoría y
+control de versiones para evitar sobrescribir ediciones concurrentes.
+
 Para cargar únicamente el catálogo inicial de rangos (sin datos de demostración):
 
 ```sh
