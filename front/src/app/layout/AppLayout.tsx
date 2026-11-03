@@ -154,6 +154,7 @@ function Rail() {
   // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
   const elementos = navegacion.filter((item) => item.ruta
     && (!item.permiso || puede(item.permiso))
+    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede))
     && (!item.soloAdministrador || esAdministrador))
 
   function alternar() {

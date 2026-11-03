@@ -23,6 +23,7 @@ export type ItemNav = {
   prefijos?: string[]
   /** Permiso del backend necesario para ver la sección. */
   permiso?: string
+  algunoDeLosPermisos?: string[]
   soloAdministrador?: boolean
 }
 
@@ -41,6 +42,6 @@ export const navegacion: ItemNav[] = [
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
-  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion/tipos-accion', permiso: 'administrar_tipos_accion' },
+  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion', algunoDeLosPermisos: ['administrar_clasificaciones_mora', 'administrar_tipos_accion'] },
   { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
 ]

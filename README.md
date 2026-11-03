@@ -190,6 +190,11 @@ control de versiones para evitar sobrescribir ediciones concurrentes.
 La [iteración 3](docs/modelado/clasificaciones-mora-iteracion-3.md) conecta esas
 reglas y perfiles con Cartera, detalle de deuda/padrón y acciones disponibles.
 
+La [iteración 4](docs/modelado/clasificaciones-mora-iteracion-4.md) incorpora las
+pestañas de **Configuración**: clasificaciones de mora y tipos de acción. Permite
+agregar y editar reglas, definir límites propios o generales y activar/desactivar
+clasificaciones. Cada pestaña exige su permiso específico.
+
 Para cargar los catálogos iniciales sin datos de demostración:
 
 ```sh

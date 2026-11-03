@@ -8,7 +8,7 @@ import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
-import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
+import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 
@@ -70,10 +70,8 @@ function Rutas() {
             : <Navigate to="/cartera" replace />}
         />
         <Route
-          path="/configuracion/tipos-accion"
-          element={usuario.permisos.includes('administrar_tipos_accion')
-            ? <TiposAccionPage />
-            : <Navigate to="/cartera" replace />}
+          path="/configuracion/*"
+          element={<ConfiguracionPage />}
         />
         <Route
           path="/pruebas-api"
