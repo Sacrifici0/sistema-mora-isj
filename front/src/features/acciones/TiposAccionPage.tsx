@@ -256,6 +256,7 @@ export function TiposAccionPage() {
         />
       )}
 
+      <p className="text-sm text-muted-foreground">Las columnas corresponden a las referencias generales vigentes de cada segmento. Las configuraciones anteriores y los canales inactivos se conservan al guardar.</p>
       <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>

@@ -7,7 +7,7 @@ import type {
 } from '../types/cartera'
 import { listarCartera, obtenerResumen } from './cartera'
 
-export function useCartera(filtros: FiltrosCartera) {
+export function useCartera(filtros: FiltrosCartera, revision = 0) {
   const [filas, setFilas] = useState<FilaCartera[]>([])
   const [meta, setMeta] = useState<MetaPaginacion | null>(null)
   const [resumen, setResumen] = useState<ResumenCartera | null>(null)
@@ -40,7 +40,7 @@ export function useCartera(filtros: FiltrosCartera) {
       vigente = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave])
+  }, [clave, revision])
 
   return { filas, meta, resumen, cargando, error }
 }

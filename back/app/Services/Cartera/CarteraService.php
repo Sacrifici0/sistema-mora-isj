@@ -117,10 +117,6 @@ class CarteraService
             'acciones.tipoAccion',
             'acciones.canal',
             'acciones.usuario',
-            'historialMora' => fn ($query) => $query
-                ->with('rangoMora')
-                ->orderByDesc('fecha_desde')
-                ->orderByDesc('id'),
         ]);
         foreach ($this->mora->presentar($deuda, $deuda->padron->pad_tipo) as $campo => $valor) {
             $deuda->setAttribute($campo, $valor);

@@ -7,6 +7,7 @@ use App\Models\ConfiguracionAccionMora;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
 use App\Services\Auditoria\Auditor;
+use App\Services\Cartera\MoraActual;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class TipoAccionService
 
     public function catalogos(): array
     {
-        $segmentos = RangoMora::where('activo', true)
+        $segmentos = RangoMora::whereIn('id', $this->rangosEditables())
             ->orderBy('nivel')
             ->select(['id', 'nombre', 'nivel', 'dia_desde', 'dia_hasta'])
             ->get()
@@ -94,13 +95,16 @@ class TipoAccionService
         DB::transaction(function () use ($tipo, $configuraciones) {
             $existentes = $tipo->configuraciones()->with(['rangoMora', 'canal'])->get();
             $antes = $this->describirSegmentos($existentes);
+            $editables = $this->rangosEditables();
             $paresEntrantes = collect($configuraciones)->map(
                 fn ($config) => $config['rango_mora_id'].'|'.($config['canal_id'] ?? '')
             );
 
             foreach ($existentes as $existente) {
                 $par = $existente->rango_mora_id.'|'.($existente->canal_id ?? '');
-                if (! $paresEntrantes->contains($par)) {
+                if (in_array($existente->rango_mora_id, $editables)
+                    && ($existente->canal_id === null || $existente->canal?->activo)
+                    && ! $paresEntrantes->contains($par)) {
                     $existente->delete();
                 }
             }
@@ -143,5 +147,14 @@ class TipoAccionService
     private function cargar(TipoAccion $tipo): TipoAccion
     {
         return $tipo->load(['configuraciones.rangoMora', 'configuraciones.canal'])->loadCount('acciones');
+    }
+
+    public function rangosEditables(): array
+    {
+        $mora = app(MoraActual::class);
+
+        return RangoMora::query()->whereRaw('id IN ('.implode(', ', array_map(
+            fn ($nivel) => $mora->idRangoSql((string) $nivel), [1, 2, 3]
+        )).')')->pluck('id')->all();
     }
 }

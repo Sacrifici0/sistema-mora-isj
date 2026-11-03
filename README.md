@@ -195,6 +195,11 @@ pestañas de **Configuración**: clasificaciones de mora y tipos de acción. Per
 agregar y editar reglas, definir límites propios o generales y activar/desactivar
 clasificaciones. Cada pestaña exige su permiso específico.
 
+La [iteración 5](docs/modelado/clasificaciones-mora-iteracion-5.md) cierra la
+integración de acciones con las referencias vigentes de mora, conserva canales
+al editar, retira el historial del detalle y refresca Cartera tras una gestión.
+Incluye un recorrido reproducible en navegador con respuestas simuladas.
+
 Para cargar los catálogos iniciales sin datos de demostración:
 
 ```sh

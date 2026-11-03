@@ -306,7 +306,7 @@ export function NuevaGestionPanel({
                         onValueChange={cambiarAccion}
                         disabled={guardando}
                       >
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full" aria-label="Acción a registrar">
                           <SelectValue placeholder="Seleccionar acción" />
                         </SelectTrigger>
 
@@ -357,7 +357,7 @@ export function NuevaGestionPanel({
                             onValueChange={setCanalId}
                             disabled={guardando}
                           >
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="w-full" aria-label="Canal de la gestión">
                               <SelectValue placeholder="Seleccionar canal" />
                             </SelectTrigger>
 
@@ -414,7 +414,7 @@ export function NuevaGestionPanel({
                         onValueChange={setRespuesta}
                         disabled={guardando}
                       >
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full" aria-label="Respuesta del contribuyente">
                           <SelectValue placeholder="Seleccionar respuesta" />
                         </SelectTrigger>
 

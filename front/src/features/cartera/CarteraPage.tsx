@@ -24,7 +24,8 @@ export function CarteraPage() {
   const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
-  const { filas, meta, resumen, cargando, error } = useCartera(filtros)
+  const [revision, setRevision] = useState(0)
+  const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
   const primeraPaginaVisible = meta ? Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4)) : 1
   const paginas = meta ? Array.from({ length: Math.min(5, meta.last_page) }, (_, i) => primeraPaginaVisible + i) : []
 
@@ -162,7 +163,7 @@ export function CarteraPage() {
   onCerrar={() => setDeudaAGestionar(null)}
   onRegistrada={() => {
     setDeudaAGestionar(null)
-    // Luego actualizaremos la cartera para reflejar la última gestión.
+    setRevision(valor => valor + 1)
   }}
 />
     </div>
@@ -203,7 +204,7 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
         {Boolean(resumen?.institucionales) && <p className="mt-2 max-w-lg text-xs text-muted-foreground">Incluye una muestra institucional parcial. La suma no representa un total consolidado: puede incluir deuda compartida por convenios. Moneda no informada.</p>}
       </div>
 
-      <dl className="grid min-w-[18rem] flex-1 grid-cols-[6rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 gap-y-2 text-sm">
+      <dl className="grid min-w-0 w-full flex-auto grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 text-sm sm:min-w-[18rem] sm:flex-1 sm:grid-cols-[6rem_minmax(0,1fr)_auto_3rem] sm:gap-x-3">
         {segmentos.map((segmento) => {
           // Solo la barra usa una proporción aproximada; los importes conservan su decimal.
           const porcentaje = Number(total) > 0 ? Math.max(0, Math.min(100, (Number(segmento.deuda_vencida) / Number(total)) * 100)) : 0

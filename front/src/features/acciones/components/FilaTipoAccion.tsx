@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/lib/utils'
 import { formatearEntero } from '@/shared/lib/formato'
 import { actualizarTipoAccion, darDeBajaTipoAccion, guardarSegmentos } from '../api/tiposAccion'
-import type { CanalResumen, ConfiguracionSegmento, Segmento, TipoAccion } from '../types/tipoAccion'
+import type { CanalResumen, Segmento, TipoAccion } from '../types/tipoAccion'
+import { cambiarConfiguracion } from '../configuraciones'
 
 const NO_APLICA = 'no-aplica'
 const SIN_CANAL = 'sin-canal'
@@ -24,6 +25,7 @@ const mensajeDeError = (e: unknown) =>
 
 /** Valor del selector de una celda: no aplica, cualquier canal o el id del canal. */
 const valorDeCelda = (tipo: TipoAccion, rangoMoraId: number): string => {
+  if (tipo.segmentos.filter(s => s.rango_mora_id === rangoMoraId).length > 1) return 'multiples'
   const config = tipo.segmentos.find((s) => s.rango_mora_id === rangoMoraId)
   if (!config) return NO_APLICA
   return config.canal ? String(config.canal.id) : SIN_CANAL
@@ -78,11 +80,7 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
   async function cambiarCelda(rangoMoraId: number, valor: string) {
     if (ocupado || inactivo) return
 
-    const configuraciones: ConfiguracionSegmento[] = segmentos.flatMap((s) => {
-      const celda = s.id === rangoMoraId ? valor : valorDeCelda(tipo, s.id)
-      if (celda === NO_APLICA) return []
-      return [{ rango_mora_id: s.id, canal_id: celda === SIN_CANAL ? null : Number(celda) }]
-    })
+    const configuraciones = cambiarConfiguracion(tipo, segmentos, canales, rangoMoraId, valor)
 
     setOcupado(true)
     try {
@@ -144,6 +142,7 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {valor === 'multiples' && <SelectItem value="multiples" disabled>Varios canales</SelectItem>}
                 <SelectItem value={NO_APLICA}><OpcionCanal icono={Minus} etiqueta="No aplica" /></SelectItem>
                 <SelectItem value={SIN_CANAL}><OpcionCanal icono={Broadcast} etiqueta="Cualquier canal" /></SelectItem>
                 {canales.map((canal) => (
@@ -153,6 +152,7 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
                 ))}
               </SelectContent>
             </Select>
+            {valor === 'multiples' && <p className="mt-1 text-xs text-muted-foreground">{tipo.segmentos.filter(s => s.rango_mora_id === segmento.id).map(s => s.canal?.nombre ?? 'Cualquier canal').join(' · ')}. Elegir una opción reemplaza estos canales.</p>}
           </td>
         )
       })}

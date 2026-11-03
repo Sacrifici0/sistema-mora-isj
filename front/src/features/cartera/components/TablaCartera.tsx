@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
@@ -34,6 +35,7 @@ type Props = {
 }
 
 export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Props) {
+  const { puede } = useAuth()
   return (
     <div className="max-h-[calc(100svh-17rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
@@ -159,14 +161,14 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                       Ver detalle
                     </Button>
 
-                    <Button
+                    {puede('registrar_acciones') && <Button
                       variant="outline"
                       size="sm"
                       className="h-7 rounded-sm text-xs"
                       onClick={() => onGestionar(fila.id)}
                     >
                       Gestionar
-                    </Button>
+                    </Button>}
                   </div>
                 </td>
               </tr>

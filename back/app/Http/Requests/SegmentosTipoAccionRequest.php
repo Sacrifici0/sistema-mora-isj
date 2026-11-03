@@ -19,7 +19,7 @@ class SegmentosTipoAccionRequest extends FormRequest
             'configuraciones' => 'present|array|max:50',
             'configuraciones.*.rango_mora_id' => [
                 'required', 'integer',
-                Rule::exists('rangos_mora', 'id')->where('activo', true),
+                Rule::in(app(\App\Services\Acciones\TipoAccionService::class)->rangosEditables()),
             ],
             'configuraciones.*.canal_id' => [
                 'nullable', 'integer',
