@@ -269,58 +269,14 @@ Mientras no haya ninguno, la sincronización responde «No hay importadores conf
 Esta programación corresponde al ejecutor genérico: no programa las importaciones
 de pendientes ni de cobros. Mantenerla desactivada hasta configurar sus importadores.
 
-#### Exploración de los seis endpoints
+#### Integración institucional vigente
 
-Con un administrador que tenga el permiso `sincronizar`, abrir **Pruebas de API**
-en el menú o <http://localhost:8080/pruebas-api>. Elegir origen y consulta.
-El explorador permite consultar los **contribuyentes
-GeoPagos y SUCIVE**: elegir origen, seleccionar 10, 25, 50 o 100 registros por página, consultar, navegar
-con Anterior/Siguiente y abrir «Ver todos los campos». Muestra los datos del
-servicio, los valores nulos y vacíos y la fecha de consulta. No importa registros
-a la cartera. La consulta exige administrador activo y permiso `sincronizar`.
+La herramienta temporal **Pruebas de API** fue retirada el 03/11/2026, junto con
+su interfaz, endpoints y configuración exclusiva. La importación y consulta de
+datos institucionales se realizan desde **Sincronización** y **Cartera**.
 
-Se puede filtrar por CM, número de padrón, nombre, localidad y tipo de padrón;
-SUCIVE también admite matrícula. Nombre y localidad permiten coincidencias
-parciales. Al cambiar origen, filtros o cantidad se cancela la solicitud anterior
-y se limpia el resultado; «Consultar registros» comienza en la página 1.
-El detalle de SUCIVE incluye matrícula y procedencia de los datos personales.
-
-El selector **Consulta** permite pasar de contribuyentes a **Deudas pendientes**
-conservando origen y filtros comunes (incluido CM). Pendientes incorpora filtros
-por documento y convenio activo, y muestra importe, vencimientos, tributos y años.
-Los importes de texto se presentan sin redondear ni convertir a punto flotante;
-el detalle conserva los valores originales. Los nulos no se interpretan como cero.
-El importe es agregado por padrón, no por factura o tributo; no se calcula un total
-consolidado porque puede existir deuda de convenios compartida entre padrones.
-
-**Cobros / facturas canceladas** permite consultar GeoPagos y SUCIVE con un
-intervalo obligatorio: fecha inicial incluida y fecha final excluida. Admite
-documento y número de cobro, además de los filtros comunes; convenio es exclusivo
-de pendientes. El listado muestra el último cobro por padrón dentro del período,
-no todos los pagos ni un saldo actualizado. Se conservan el número de cobro como
-lo devuelve la API, la precisión de importes textuales y la procedencia personal.
-Las fechas con hora se muestran sin convertirlas a otra zona horaria.
-
-Los seis endpoints se consultan de forma paginada. El explorador utiliza
-`meta.total` para informar la cantidad. Límite local: **30 consultas
-por minuto por usuario**, compartidas entre los seis listados.
-Se configura con `INSTITUCIONAL_CONSULTAS_POR_MINUTO` en `back/.env`; los cambios
-de página consumen consultas. Un 429 informa cuántos segundos esperar.
-Este límite es una decisión local configurable, no un límite acordado con la Intendencia.
-
-El resultado muestra los registros, la paginación y la fecha de consulta.
-Un arreglo vacío es válido. Una respuesta con formato inesperado se informa
-como error. La sección «Probar endpoint» y su lógica de diagnóstico fueron retiradas.
-`GET /api/pruebas-api/configuracion` devuelve únicamente el límite de consultas.
-
-Las credenciales permanecen en Laravel. El listado devuelve una página de registros
-y sus metadatos. No se exponen cuerpos
-de error institucionales, y no se actualizan la cartera ni
-el historial de sincronizaciones. Esta herramienta temporal no está limitada
-por entorno: eliminar su página, rutas y acceso del menú antes de producción.
-
-Recorrido para la reunión y evidencia de las pruebas reales:
-[Demostración de la API institucional](docs/reuniones/demo-api-institucional.md).
+La [demostración de la API institucional](docs/reuniones/demo-api-institucional.md)
+se conserva como evidencia histórica del explorador retirado.
 
 Integración persistente del Sprint 2: [mapeo de pendientes e identidad — iteración 1](docs/modelado/cartera-institucional-iteracion-1.md).
 Define la importación parcial de hasta 100 pendientes por origen y los ajustes

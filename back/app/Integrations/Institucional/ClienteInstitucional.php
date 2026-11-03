@@ -91,67 +91,6 @@ class ClienteInstitucional
         yield from $this->paginasParaImportar($endpoint, [], 1000, $alConocerTotal);
     }
 
-    /** Consulta interactiva: conserva una página y sus metadatos, sin persistirla. */
-    public function paginaConsulta(string $origen, string $consulta, array $query): array
-    {
-        $endpoint = match ([$origen, $consulta]) {
-            ['GeoPagos', 'contribuyentes'] => 'contribuyentes-geopagos',
-            ['SUCIVE', 'contribuyentes'] => 'sucive/contribuyentes',
-            ['GeoPagos', 'pendientes'] => 'facturas/pendientes',
-            ['SUCIVE', 'pendientes'] => 'sucive/facturas/pendientes',
-            ['GeoPagos', 'canceladas'] => 'facturas/canceladas',
-            ['SUCIVE', 'canceladas'] => 'sucive/facturas/canceladas',
-            default => throw new \InvalidArgumentException('Consulta institucional no admitida.'),
-        };
-        $pagina = (int) ($query['page'] ?? 1);
-        $cantidad = (int) ($query['per_page'] ?? 25);
-        $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
-            ...$query, 'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
-        ])->throw();
-        $datos = $respuesta->json('data');
-        $meta = $respuesta->json('meta');
-        $valido = $respuesta->successful() && is_array($datos) && array_is_list($datos)
-            && count($datos) <= $cantidad && is_array($meta)
-            && is_int($meta['total'] ?? null) && $meta['total'] >= 0
-            && ($meta['current_page'] ?? null) === $pagina
-            && ($meta['per_page'] ?? null) === $cantidad
-            && is_int($meta['last_page'] ?? null) && $meta['last_page'] >= 0
-            && is_bool($meta['has_more'] ?? null);
-        if ($valido) {
-            foreach ($datos as $fila) {
-                if (! is_array($fila) || ! isset($fila['CM'])
-                    || (! is_int($fila['CM']) && ! (is_string($fila['CM']) && ctype_digit($fila['CM'])))
-                    || collect($fila)->contains(fn ($valor) => ! is_scalar($valor) && $valor !== null)) {
-                    $valido = false;
-                    break;
-                }
-                if ($consulta !== 'contribuyentes') {
-                    $campoImporte = $consulta === 'pendientes' ? 'IMPORTE_DEUDA' : 'IMPORTE_TOTAL';
-                    $importe = $fila[$campoImporte] ?? null;
-                    if (! array_key_exists($campoImporte, $fila)
-                        || ($importe !== null && (! is_string($importe) && ! is_int($importe) && ! is_float($importe)))
-                        || ($importe !== null && ! preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', (string) $importe))) {
-                        $valido = false;
-                        break;
-                    }
-                }
-                if ($consulta === 'canceladas'
-                    && (! isset($fila['NUMERO_COBRO'], $fila['FECHA_COBRO'])
-                        || (! is_int($fila['NUMERO_COBRO']) && ! (is_string($fila['NUMERO_COBRO']) && ctype_digit($fila['NUMERO_COBRO'])))
-                        || ! is_string($fila['FECHA_COBRO'])
-                        || ! preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $fila['FECHA_COBRO']))) {
-                    $valido = false;
-                    break;
-                }
-            }
-        }
-        if (! $valido) {
-            throw new \UnexpectedValueException('El servicio institucional respondió con una página de formato inesperado.');
-        }
-
-        return ['data' => $datos, 'meta' => $meta];
-    }
-
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */
     private const MAXIMO_PAGINAS = 10_000;
 

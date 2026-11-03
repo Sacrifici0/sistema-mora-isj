@@ -45,12 +45,13 @@ export function CarteraPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="cartera-contenido">
       <ResumenCartera resumen={resumen} cargando={cargando} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <form className="flex items-center gap-2" onSubmit={buscar} role="search">
-          <div className="relative">
+        <form className="flex min-w-0 max-w-full items-center gap-2" onSubmit={buscar} role="search">
+          <div className="relative min-w-0">
             <MagnifyingGlass
               className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -60,7 +61,7 @@ export function CarteraPage() {
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="CM, documento, padrón o nombre"
               aria-label="Buscar en la cartera"
-              className="h-8 w-64 rounded-sm pl-8"
+               className="h-8 w-64 max-w-full rounded-sm pl-8"
             />
           </div>
           <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
@@ -106,15 +107,16 @@ export function CarteraPage() {
       )}
 
       <TablaCartera filas={filas} cargando={cargando} onVerDetalle={setDeudaSeleccionada} onGestionar={setDeudaAGestionar} />
+      </div>
 
       {meta && meta.total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border bg-background pt-3 text-sm text-muted-foreground">
           <span className="tabular-nums">
             {formatearEntero(meta.from ?? 0)} a {formatearEntero(meta.to ?? 0)} de {formatearEntero(meta.total)} deudas
           </span>
 
           <nav aria-label="Paginación" aria-busy={cargando} className="flex flex-wrap items-center gap-1">
-            <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={cargando || meta.current_page <= 1} onClick={() => aplicar({ page: 1 })}>
+            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page <= 1} onClick={() => aplicar({ page: 1 })}>
               Primera
             </Button>
             <Button
@@ -126,13 +128,13 @@ export function CarteraPage() {
             >
               Anterior
             </Button>
-            <span className="sr-only" role="status">Página {meta.current_page} de {meta.last_page}</span>
+            <span className="px-2 text-xs tabular-nums sm:sr-only sm:px-0" role="status">Página {meta.current_page} de {meta.last_page}</span>
             {paginas.map((pagina) => (
               <Button
                 key={pagina}
                 size="sm"
                 variant={pagina === meta.current_page ? 'secondary' : 'ghost'}
-                className="h-8 min-w-8 rounded-sm tabular-nums"
+                className="hidden h-8 min-w-8 rounded-sm tabular-nums sm:inline-flex"
                 aria-label={`Ir a la página ${pagina}`}
                 aria-current={pagina === meta.current_page ? 'page' : undefined}
                 disabled={cargando}
@@ -150,7 +152,7 @@ export function CarteraPage() {
             >
               Siguiente
             </Button>
-            <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={cargando || meta.current_page >= meta.last_page} onClick={() => aplicar({ page: meta.last_page })}>
+            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page >= meta.last_page} onClick={() => aplicar({ page: meta.last_page })}>
               Última
             </Button>
           </nav>
@@ -184,7 +186,7 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
           <Skeleton className="mt-1 h-5 w-64" />
           <Skeleton className="mt-1 h-4 w-72 max-w-full" />
         </div>
-        <div aria-hidden="true" className="grid min-w-[18rem] flex-1 grid-cols-[6rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 gap-y-2">
+        <div aria-hidden="true" className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 sm:min-w-[18rem] sm:grid-cols-[6rem_minmax(0,1fr)_auto_3rem]">
           {[0, 1, 2].map((fila) => <div key={fila} className="contents">
             <Skeleton className="h-5 w-20" />
             <Skeleton className="h-1.5 w-full" />

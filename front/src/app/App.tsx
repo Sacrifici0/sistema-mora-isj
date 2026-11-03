@@ -6,7 +6,6 @@ import { AppLayout } from '@/app/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
-import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
 import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
@@ -75,12 +74,6 @@ function Rutas() {
         <Route
           path="/configuracion/*"
           element={<ConfiguracionPage />}
-        />
-        <Route
-          path="/pruebas-api"
-          element={usuario.roles.includes('ADMINISTRADOR') && usuario.permisos.includes('sincronizar')
-            ? <PruebasApiPage />
-            : <Navigate to="/cartera" replace />}
         />
         {NotificacionesPruebaPage && (
           <Route
