@@ -180,26 +180,6 @@ Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fall
 
 ### Mora calculada al consultar
 
-La [iteración 1 de clasificaciones configurables](docs/modelado/clasificaciones-mora-iteracion-1.md)
-incorpora el esquema y la carga inicial de reglas y límites por clase.
-
-La [iteración 2](docs/modelado/clasificaciones-mora-iteracion-2.md) agrega la API
-de administración en `/api/configuracion`, con permiso específico, auditoría y
-control de versiones para evitar sobrescribir ediciones concurrentes.
-
-La [iteración 3](docs/modelado/clasificaciones-mora-iteracion-3.md) conecta esas
-reglas y perfiles con Cartera, detalle de deuda/padrón y acciones disponibles.
-
-La [iteración 4](docs/modelado/clasificaciones-mora-iteracion-4.md) incorpora las
-pestañas de **Configuración**: clasificaciones de mora y tipos de acción. Permite
-agregar y editar reglas, definir límites propios o generales y activar/desactivar
-clasificaciones. Cada pestaña exige su permiso específico.
-
-La [iteración 5](docs/modelado/clasificaciones-mora-iteracion-5.md) cierra la
-integración de acciones con las referencias vigentes de mora, conserva canales
-al editar, retira el historial del detalle y refresca Cartera tras una gestión.
-Incluye un recorrido reproducible en navegador con respuestas simuladas.
-
 Para cargar los catálogos iniciales sin datos de demostración:
 
 ```sh
