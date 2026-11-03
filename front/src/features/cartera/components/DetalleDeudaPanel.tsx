@@ -9,23 +9,22 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 import { CobrosInformados } from './CobrosInformados'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 
 type Props = {
   deudaId: number | null
   onCerrar: () => void
 }
 
-export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
+export function DetalleDeudaPanel(props: Props) {
+  return <PresenciaPanel>{props.deudaId !== null && <ContenidoDetalleDeuda {...props} />}</PresenciaPanel>
+}
+
+function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
   const [resultado, setResultado] = useState<{ id: number; detalle?: DetalleDeuda; error?: string } | null>(null)
   const cargando = deudaId !== null && resultado?.id !== deudaId
   const botonCerrarRef = useRef<HTMLButtonElement>(null)
-  const focoOriginalRef = useRef<HTMLElement | null>(null)
-  // El padre pasa una función nueva en cada render: con la ref, el foco solo se mueve al abrir o cambiar de deuda.
-  const cerrarRef = useRef(onCerrar)
-
-  useEffect(() => {
-    cerrarRef.current = onCerrar
-  })
 
   useEffect(() => {
     if (deudaId === null) return
@@ -50,24 +49,6 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
     }
   }, [deudaId])
 
-  useEffect(() => {
-    if (deudaId === null) return
-
-    focoOriginalRef.current = document.activeElement as HTMLElement | null
-    botonCerrarRef.current?.focus()
-
-    const manejadorTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cerrarRef.current()
-    }
-
-    document.addEventListener('keydown', manejadorTecla)
-
-    return () => {
-      document.removeEventListener('keydown', manejadorTecla)
-      focoOriginalRef.current?.focus()
-    }
-  }, [deudaId])
-
   const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
   const error = resultado?.id === deudaId ? resultado.error : undefined
   const persona = detalle?.padron.contribuyente
@@ -76,19 +57,13 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
   if (deudaId === null) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div aria-hidden className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]" onClick={onCerrar} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-detalle-deuda"
-        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
-      >
+    <Sheet open onOpenChange={abierto => { if (!abierto) onCerrar() }}>
+      <SheetContent className="max-w-lg" aria-describedby={undefined} onOpenAutoFocus={evento => { evento.preventDefault(); botonCerrarRef.current?.focus() }}>
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
-            <h2 id="titulo-detalle-deuda" className="text-base font-semibold">
+            <SheetTitle className="text-base font-semibold">
               Detalle de deuda
-            </h2>
+            </SheetTitle>
             {detalle && (
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {persona?.nombre ?? 'Persona pendiente de identificación'} · CM <span className="font-mono">{detalle.padron.cm}</span> · {detalle.fuente?.nombre ?? SIN_DATO}
@@ -265,8 +240,8 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
             </div>
           ) : null}
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 

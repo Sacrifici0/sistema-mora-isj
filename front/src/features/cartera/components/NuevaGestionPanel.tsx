@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
@@ -52,7 +54,11 @@ type Props = {
   onRegistrada: () => void
 }
 
-export function NuevaGestionPanel({
+export function NuevaGestionPanel(props: Props) {
+  return <PresenciaPanel>{props.deudaId !== null && <ContenidoNuevaGestion {...props} />}</PresenciaPanel>
+}
+
+function ContenidoNuevaGestion({
   deudaId,
   onCerrar,
   onRegistrada,
@@ -72,12 +78,7 @@ export function NuevaGestionPanel({
   const [respuesta, setRespuesta] = useState('')
 
   const botonCerrarRef = useRef<HTMLButtonElement>(null)
-  const cerrarRef = useRef(onCerrar)
   const guardandoRef = useRef(false)
-
-  useEffect(() => {
-    cerrarRef.current = onCerrar
-  }, [onCerrar])
 
   useEffect(() => {
     if (deudaId === null) return
@@ -120,27 +121,6 @@ export function NuevaGestionPanel({
 
     return () => {
       vigente = false
-    }
-  }, [deudaId])
-
-  useEffect(() => {
-    if (deudaId === null) return
-
-    const focoAnterior = document.activeElement as HTMLElement | null
-
-    botonCerrarRef.current?.focus()
-
-    const cerrarConEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape' && !guardandoRef.current) {
-        cerrarRef.current()
-      }
-    }
-
-    document.addEventListener('keydown', cerrarConEscape)
-
-    return () => {
-      document.removeEventListener('keydown', cerrarConEscape)
-      focoAnterior?.focus()
     }
   }, [deudaId])
 
@@ -223,29 +203,18 @@ export function NuevaGestionPanel({
   if (deudaId === null) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]"
-        onClick={() => {
-          if (!guardandoRef.current) onCerrar()
-        }}
-      />
-
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-nueva-gestion"
-        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
-      >
+    <Sheet open onOpenChange={abierto => { if (!abierto && !guardandoRef.current) onCerrar() }}>
+      <SheetContent className="max-w-lg" aria-describedby={undefined}
+        onEscapeKeyDown={evento => { if (guardandoRef.current) evento.preventDefault() }}
+        onInteractOutside={evento => { if (guardandoRef.current) evento.preventDefault() }}
+        onOpenAutoFocus={evento => { evento.preventDefault(); botonCerrarRef.current?.focus() }}>
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
-            <h2
-              id="titulo-nueva-gestion"
+            <SheetTitle
               className="text-base font-semibold"
             >
               Registrar gestión
-            </h2>
+            </SheetTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">
               Deuda #{deudaId}
@@ -475,7 +444,7 @@ export function NuevaGestionPanel({
             </Button>
           </footer>
         </form>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }

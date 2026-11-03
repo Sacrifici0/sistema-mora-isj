@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError } from '@/shared/api/http'
 import { cambiarEstado, listar, obtenerGeneral, type Clasificacion, type General, type Listado } from './api'
 import { EditorClasificacion, type SeleccionEditor } from './EditorClasificacion'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { etiquetasRangos } from './formulario'
 
 export function ClasificacionesMoraPage() {
@@ -88,10 +89,10 @@ export function ClasificacionesMoraPage() {
       <p aria-live="polite">{listado.meta.total} clasificaciones · Página {pagina} de {listado.meta.last_page}</p>
       <div className="flex gap-2"><Button variant="outline" onClick={() => setPagina(p => p - 1)} disabled={pagina <= 1 || ocupada !== null}>Anterior</Button><Button variant="outline" onClick={() => setPagina(p => p + 1)} disabled={pagina >= listado.meta.last_page || ocupada !== null}>Siguiente</Button></div>
     </div>}
-    {editor !== null && <EditorClasificacion key={editor} seleccion={editor} onCerrar={() => setEditor(null)} onGuardado={() => {
+    <PresenciaPanel>{editor !== null && <EditorClasificacion key={editor} seleccion={editor} onCerrar={() => setEditor(null)} onGuardado={() => {
       if (editor === 'nuevo') setPagina(1)
       setEditor(null)
       recargar()
-    }} />}
+    }} />}</PresenciaPanel>
   </section>
 }
