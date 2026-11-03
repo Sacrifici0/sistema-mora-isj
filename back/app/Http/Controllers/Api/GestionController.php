@@ -12,6 +12,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Requests\RegistrarGestionRequest;
 use App\Services\Gestiones\RegistrarGestionService;
+use App\Http\Requests\ActualizarGestionRequest;
+use App\Services\Gestiones\ActualizarGestionService;
+use App\Http\Requests\ObservarGestionRequest;
+use App\Services\Gestiones\RevisarGestionService;
+use Illuminate\Http\Request;
 
 /** GM-35: historial de gestiones. Solo lectura; ejecutar una gestión es la GM-29. */
 class GestionController extends Controller
@@ -46,4 +51,54 @@ class GestionController extends Controller
             $this->historial->detalle($gestion)
         );
     }
+
+        public function update(
+        ActualizarGestionRequest $request,
+        Accion $accion,
+        ActualizarGestionService $actualizador
+    ): GestionDetalleResource {
+        $gestion = $actualizador->actualizar(
+            $accion,
+            $request->validated()
+        );
+
+        return new GestionDetalleResource(
+            $this->historial->detalle($gestion)
+        );
+    }
+
+        
+    public function validar(
+        Request $request,
+        Accion $accion,
+        RevisarGestionService $revisor
+    ): GestionDetalleResource {
+        $gestion = $revisor->validar(
+            $accion,
+            $request->user()->id
+        );
+
+        return new GestionDetalleResource(
+            $this->historial->detalle($gestion)
+        );
+    }
+
+    public function observar(
+        ObservarGestionRequest $request,
+        Accion $accion,
+        RevisarGestionService $revisor
+    ): GestionDetalleResource {
+        $datos = $request->validated();
+
+        $gestion = $revisor->observar(
+            $accion,
+            $request->user()->id,
+            $datos['observacion']
+        );
+
+        return new GestionDetalleResource(
+            $this->historial->detalle($gestion)
+        );
+    }
+
 }
