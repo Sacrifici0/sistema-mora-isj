@@ -233,7 +233,17 @@ export function TiposAccionPage() {
       )}</PresenciaPanel>
 
       <p className="text-sm text-muted-foreground">Las columnas corresponden a las referencias generales vigentes de cada segmento. Las configuraciones anteriores y los canales inactivos se conservan al guardar.</p>
-      <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
+      {cargando ? <div role="status" aria-label="Cargando tipos de acción" className="w-full min-w-0 overflow-hidden border-y border-border bg-card">
+        <span className="sr-only">Cargando tipos de acción…</span>
+        <div aria-hidden="true">
+          <div className="border-b border-border px-3 py-3">
+            <Skeleton className="h-4 w-32 max-w-full motion-reduce:animate-none" />
+          </div>
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="border-b border-border px-3 py-2.5 last:border-b-0">
+            <Skeleton className="h-3.5 w-full motion-reduce:animate-none" />
+          </div>)}
+        </div>
+      </div> : <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="sticky top-0 z-10 border-b border-border bg-card">
@@ -257,16 +267,7 @@ export function TiposAccionPage() {
             </tr>
           </thead>
           <tbody>
-            {cargando &&
-              Array.from({ length: 4 }).map((_, i) => (
-                <tr key={i} className="border-b border-border last:border-b-0">
-                  <td colSpan={segmentos.length + 3} className="px-3 py-2.5">
-                    <Skeleton className="h-3.5 w-full" />
-                  </td>
-                </tr>
-              ))}
-
-            {!cargando && !error && !tipos.length && (
+            {!error && !tipos.length && (
               <tr>
                 <td colSpan={segmentos.length + 3} className="px-3 py-10 text-center text-muted-foreground">
                   Todavía no hay tipos de acción cargados.
@@ -274,8 +275,7 @@ export function TiposAccionPage() {
               </tr>
             )}
 
-            {!cargando &&
-              tiposOrdenados.map((tipo) => (
+            {tiposOrdenados.map((tipo) => (
                 <FilaTipoAccion
                   key={tipo.id}
                   tipo={tipo}
@@ -287,7 +287,7 @@ export function TiposAccionPage() {
               ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { CircleNotch } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -51,10 +53,37 @@ export function EditorClasificacion({ seleccion, onCerrar, onGuardado }: Props) 
       </header>
       {datos ? <Formulario key={intento} datos={datos} esGeneral={seleccion === 'general'}
         onCerrar={cerrar} onGuardado={onGuardado} onRecargar={recargar} onOcupado={valor => { ocupado.current = valor }} />
-        : <div className="space-y-4 p-6">
-          {error ? <p role="alert">{error}</p> : <p role="status">Cargando configuración…</p>}
-          {error && <Button variant="outline" onClick={recargar}>Reintentar</Button>}
-          <Button variant="ghost" onClick={cerrar}>Cerrar</Button>
+        : <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            {error ? <p role="alert">{error}</p> : <>
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CircleNotch className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+                Cargando configuración…
+              </p>
+              <div aria-hidden="true" className="space-y-6">
+                {seleccion !== 'general' && <>
+                  {[0, 1, 2].map(campo => <div key={campo} className="space-y-2">
+                    <Skeleton className="h-4 w-28 motion-reduce:animate-none" />
+                    <Skeleton className={`${campo === 1 ? 'h-20' : 'h-9'} w-full motion-reduce:animate-none`} />
+                  </div>)}
+                </>}
+                <div className="space-y-3">
+                  <Skeleton className="h-4 w-40 motion-reduce:animate-none" />
+                  <div className="grid grid-cols-2 gap-4">
+                    {[0, 1].map(limite => <div key={limite} className="space-y-2">
+                      <Skeleton className="h-3 w-24 motion-reduce:animate-none" />
+                      <Skeleton className="h-9 w-full motion-reduce:animate-none" />
+                    </div>)}
+                  </div>
+                  <Skeleton className="h-16 w-full motion-reduce:animate-none" />
+                </div>
+              </div>
+            </>}
+          </div>
+          <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
+            {error && <Button variant="outline" onClick={recargar}>Reintentar</Button>}
+            <Button variant="ghost" onClick={cerrar}>Cerrar</Button>
+          </footer>
         </div>}
     </SheetContent>
   </Sheet>
