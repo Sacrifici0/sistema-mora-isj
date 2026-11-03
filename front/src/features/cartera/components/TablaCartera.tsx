@@ -30,9 +30,10 @@ type Props = {
   filas: FilaCartera[]
   cargando: boolean
   onVerDetalle: (id: number) => void
+  onGestionar: (id: number) => void
 }
 
-export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
+export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Props) {
   return (
     <div className="max-h-[calc(100svh-17rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
@@ -145,10 +146,25 @@ export function TablaCartera({ filas, cargando, onVerDetalle }: Props) {
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
-                  {/* Gestionar se agrega acá cuando exista el registro de gestiones. */}
-                  <Button variant="ghost" size="sm" className="h-7 rounded-sm text-xs" onClick={() => onVerDetalle(fila.id)}>
-                    Ver detalle
-                  </Button>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 rounded-sm text-xs"
+                      onClick={() => onVerDetalle(fila.id)}
+                    >
+                      Ver detalle
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 rounded-sm text-xs"
+                      onClick={() => onGestionar(fila.id)}
+                    >
+                      Gestionar
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}

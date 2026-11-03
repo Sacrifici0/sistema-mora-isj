@@ -47,6 +47,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/gestiones/{accion}', [GestionController::class, 'show']);
     });
 
+
+    Route::get('/canales', function () {
+    return \App\Models\Canal::query()
+        ->where('activo', true)
+        ->orderBy('nombre')
+        ->get(['id', 'nombre']);
+    })->middleware('can:registrar_acciones');
+    Route::post('/gestiones', [GestionController::class, 'store'])
+    ->middleware('can:registrar_acciones');
     // Solo lectura: la auditoría no se modifica ni se elimina (SEG-AUD-02).
     Route::middleware('can:ver_auditoria')->group(function () {
         Route::get('/auditoria/filtros', [AuditoriaController::class, 'filtros']);
