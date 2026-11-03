@@ -58,6 +58,22 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/gestiones/{accion}', [GestionController::class, 'show']);
     });
 
+    Route::patch(
+    '/gestiones/{accion}',
+    [GestionController::class, 'update']
+)->middleware('can:registrar_acciones');
+
+
+Route::post(
+    '/gestiones/{accion}/validar',
+    [GestionController::class, 'validar']
+)->middleware('can:validar_acciones');
+
+Route::post(
+    '/gestiones/{accion}/observar',
+    [GestionController::class, 'observar']
+)->middleware('can:validar_acciones');
+
 
     Route::get('/canales', function () {
     return \App\Models\Canal::query()

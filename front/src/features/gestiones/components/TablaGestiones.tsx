@@ -111,19 +111,26 @@ export function TablaGestiones({
                   </div>
                 </td>
 
-                {/* CONTRIBUYENTE */}
-                <td className="px-2.5 py-2.5 align-top">
-                  <div>
-                    {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
-                  </div>
+                {/* CONTRIBUYENTE, PADRÓN Y CM */}
+                  <td className="px-2.5 py-2.5 align-top">
+                    <div className="font-medium">
+                      {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
+                    </div>
 
-                  <div className="text-xs text-muted-foreground">
-                    Padrón{' '}
-                    <span className="font-mono">
-                      {fila.deuda.cm ?? SIN_DATO}
-                    </span>
-                  </div>
-                </td>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Padrón:{' '}
+                      <span className="font-mono">
+                        {fila.deuda.numero_padron ?? SIN_DATO}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-muted-foreground">
+                      CM:{' '}
+                      <span className="font-mono">
+                        {fila.deuda.cm ?? SIN_DATO}
+                      </span>
+                    </div>
+                  </td>
 
                 {/* ACCIÓN Y CANAL */}
                 <td className="px-2.5 py-2.5 align-top">

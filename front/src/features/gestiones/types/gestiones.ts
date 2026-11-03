@@ -16,8 +16,13 @@ export type Gestion = {
   usuario: Referencia | null
   deuda: {
     id: number
+    numero_padron: string | null
     cm: string | null
-    contribuyente: { id: number; nombre: string; documento: string | null } | null
+    contribuyente: {
+      id: number
+      nombre: string
+      documento: string | null
+    } | null
   }
 }
 
