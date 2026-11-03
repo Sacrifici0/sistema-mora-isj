@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
@@ -56,24 +57,6 @@ export function EditarGestionPanel({
     setError(null)
   }, [gestion])
 
-  useEffect(() => {
-    const focoAnterior = document.activeElement as HTMLElement | null
-    botonCerrarRef.current?.focus()
-
-    const cerrarConEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape' && !guardandoRef.current) {
-        onCerrar()
-      }
-    }
-
-    document.addEventListener('keydown', cerrarConEscape)
-
-    return () => {
-      document.removeEventListener('keydown', cerrarConEscape)
-      focoAnterior?.focus()
-    }
-  }, [onCerrar])
-
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
 
@@ -110,29 +93,18 @@ export function EditarGestionPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end">
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]"
-        onClick={() => {
-          if (!guardandoRef.current) onCerrar()
-        }}
-      />
-
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-editar-gestion"
-        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
-      >
+    <Sheet open onOpenChange={abierto => { if (!abierto && !guardandoRef.current) onCerrar() }}>
+      <SheetContent superpuesto className="max-w-lg" aria-describedby={undefined}
+        onEscapeKeyDown={evento => { if (guardandoRef.current) evento.preventDefault() }}
+        onInteractOutside={evento => { if (guardandoRef.current) evento.preventDefault() }}
+        onOpenAutoFocus={evento => { evento.preventDefault(); botonCerrarRef.current?.focus() }}>
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
-            <h2
-              id="titulo-editar-gestion"
+            <SheetTitle
               className="text-base font-semibold"
             >
               Editar gestión
-            </h2>
+            </SheetTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">
               Gestión #{gestion.id} · Padrón {gestion.deuda.cm ?? 'Sin dato'}
@@ -282,7 +254,7 @@ export function EditarGestionPanel({
             </Button>
           </footer>
         </form>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }

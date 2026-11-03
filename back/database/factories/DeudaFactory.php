@@ -35,7 +35,7 @@ class DeudaFactory extends Factory
             'dias_mora' => $diasMora,
             'importe_vencido' => $importe,
             'importe_total' => $importe,
-            'fecha_primera_vencida' => Carbon::now()->subDays($diasMora)->toDateString(),
+            'fecha_primera_vencida' => Carbon::now('America/Montevideo')->subDays($diasMora)->toDateString(),
         ]);
     }
 

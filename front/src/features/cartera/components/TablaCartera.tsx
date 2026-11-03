@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
@@ -34,6 +35,7 @@ type Props = {
 }
 
 export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Props) {
+  const { puede } = useAuth()
   return (
     <div className="max-h-[calc(100svh-17rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
@@ -98,23 +100,26 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
 
                 <td className="px-2.5 py-2.5">
                   {fila.clasificaciones_deudor.length > 0
-                    ? <ul className="space-y-1">{fila.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre}</li>)}</ul>
-                    : <span className="block text-muted-foreground">Sin clasificación</span>}
+                    ? <ul className="space-y-1">{fila.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre} · {clase.segmento?.nombre ?? 'Sin segmento'}</li>)}</ul>
+                    : <span className="block text-muted-foreground">{fila.clasificacion_explicacion.motivo ?? 'Sin clasificación'}</span>}
                   <span className="block whitespace-nowrap">{fila.tributo?.nombre ?? (fila.tributos_informados ? `Códigos: ${fila.tributos_informados}` : SIN_DATO)}</span>
                   <span className="block text-xs text-muted-foreground">{fila.fuente?.nombre ?? SIN_DATO}</span>
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5">
-                  {fila.segmento ? (
+                  {fila.segmentos_mora.length > 0 ? (
                     <>
+                      {fila.segmentos_mora.map(segmento => (
                       <span
+                        key={segmento.nivel}
                         className={cn(
                           'inline-block rounded-sm border px-1.5 text-xs leading-5',
-                          colorSegmento[fila.segmento.nivel] ?? 'border-border text-muted-foreground',
+                           colorSegmento[segmento.nivel] ?? 'border-border text-muted-foreground',
                         )}
                       >
-                        {fila.segmento.nombre}
+                         {segmento.nombre}
                       </span>
+                      ))}
                       <span className="block text-xs text-muted-foreground tabular-nums">
                         {fila.dias_mora === null ? 'Sin calcular' : `${formatearEntero(fila.dias_mora)} días`}
                       </span>
@@ -156,14 +161,14 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                       Ver detalle
                     </Button>
 
-                    <Button
+                    {puede('registrar_acciones') && <Button
                       variant="outline"
                       size="sm"
                       className="h-7 rounded-sm text-xs"
                       onClick={() => onGestionar(fila.id)}
                     >
                       Gestionar
-                    </Button>
+                    </Button>}
                   </div>
                 </td>
               </tr>

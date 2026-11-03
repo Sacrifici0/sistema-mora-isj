@@ -28,6 +28,17 @@ Route::get('/health', function () {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
+        $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;
+        Route::get('/mora-general', [$controller, 'general']);
+        Route::put('/mora-general', [$controller, 'actualizarGeneral']);
+        Route::get('/clasificaciones-mora', [$controller, 'index']);
+        Route::post('/clasificaciones-mora', [$controller, 'store']);
+        Route::get('/clasificaciones-mora/{clasificacion}', [$controller, 'show'])->whereNumber('clasificacion');
+        Route::put('/clasificaciones-mora/{clasificacion}', [$controller, 'update'])->whereNumber('clasificacion');
+        Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
+    });
+
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 

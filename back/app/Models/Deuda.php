@@ -15,7 +15,10 @@ class Deuda extends Model
 
     protected $guarded = [];
 
+    protected $hidden = ['evaluaciones_mora'];
+
     protected $casts = [
+        'evaluaciones_mora' => 'array',
         'importe_total' => 'decimal:2',
         'importe_vencido' => 'decimal:2',
         'fecha_primera_vencida' => 'date:Y-m-d',

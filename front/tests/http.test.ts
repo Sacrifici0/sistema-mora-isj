@@ -100,3 +100,15 @@ test('los POST no se deduplican y no reutilizan lecturas de otra sesión', async
   assert.equal(escrituras, 2)
   assert.equal(lecturas, 2)
 })
+
+test('PATCH envía versión y CSRF, y conserva el conflicto para resolverlo sin reintentos automáticos', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', (_url: string, init: RequestInit) => {
+    assert.equal(init.method, 'PATCH')
+    assert.equal(new Headers(init.headers).get('X-XSRF-TOKEN'), 'prueba')
+    assert.deepEqual(JSON.parse(String(init.body)), { estado: 'inactivo', version: 3 })
+    return Promise.resolve(Response.json({ message: 'La configuración cambió.' }, { status: 409 }))
+  })
+  await assert.rejects(api.patch('/configuracion/clasificaciones-mora/1/estado', { estado: 'inactivo', version: 3 }),
+    (error: unknown) => error instanceof ApiError && error.status === 409 && error.message === 'La configuración cambió.')
+  assert.equal(fetch.mock.callCount(), 1)
+})

@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,57 +19,23 @@ type PanelLateralProps = {
 
 /** Panel de detalle a la derecha: Escape cierra, el foco va al botón de cerrar y vuelve al cerrar. */
 export function PanelLateral({ abierto, idTitulo, titulo, subtitulo, etiquetaCerrar, onCerrar, children }: PanelLateralProps) {
-  const botonCerrarRef = useRef<HTMLButtonElement>(null)
-  const focoOriginalRef = useRef<HTMLElement | null>(null)
-  // El padre pasa una función nueva en cada render: con la ref, el foco solo se mueve al abrir.
-  const cerrarRef = useRef(onCerrar)
-
-  useEffect(() => {
-    cerrarRef.current = onCerrar
-  })
-
-  useEffect(() => {
-    if (!abierto) return
-
-    focoOriginalRef.current = document.activeElement as HTMLElement | null
-    botonCerrarRef.current?.focus()
-
-    const manejadorTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cerrarRef.current()
-    }
-    document.addEventListener('keydown', manejadorTecla)
-
-    return () => {
-      document.removeEventListener('keydown', manejadorTecla)
-      focoOriginalRef.current?.focus()
-    }
-  }, [abierto])
-
-  if (!abierto) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div aria-hidden className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]" onClick={onCerrar} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={idTitulo}
-        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
-      >
+    <PresenciaPanel>{abierto && <Sheet open onOpenChange={valor => { if (!valor) onCerrar() }}>
+      <SheetContent className="max-w-lg">
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
-            <h2 id={idTitulo} className="text-base font-semibold">
+            <SheetTitle className="text-base font-semibold"><span id={idTitulo}>
               {titulo}
-            </h2>
-            {subtitulo && <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p>}
+            </span></SheetTitle>
+            <SheetDescription className={cn('mt-0.5 text-sm text-muted-foreground', !subtitulo && 'sr-only')}>{subtitulo ?? titulo}</SheetDescription>
           </div>
-          <Button ref={botonCerrarRef} variant="ghost" size="icon" onClick={onCerrar} aria-label={etiquetaCerrar}>
+          <Button variant="ghost" size="icon" onClick={onCerrar} aria-label={etiquetaCerrar}>
             <X className="size-4" aria-hidden />
           </Button>
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>}</PresenciaPanel>
   )
 }
 

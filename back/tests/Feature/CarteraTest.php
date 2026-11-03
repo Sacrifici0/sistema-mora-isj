@@ -19,6 +19,7 @@ class CarteraTest extends TestCase
 
     private function cargarCartera(): void
     {
+        $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
         $tributo = Tributo::factory()->create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
 
         $this->deudaDe('Molino del Sur', '48-000001', $tributo, RangoMora::factory()->temprana()->create(), 20, 10000);
@@ -143,7 +144,7 @@ class CarteraTest extends TestCase
     }
 
     
-public function test_el_detalle_de_deuda_incluye_historial_de_mora(): void
+public function test_el_detalle_omite_historial_de_mora_sin_borrar_registros(): void
 {
     $deuda = Deuda::factory()->create();
 
@@ -176,11 +177,8 @@ public function test_el_detalle_de_deuda_incluye_historial_de_mora(): void
     $this->getJson("/api/cartera/{$deuda->id}")
         ->assertOk()
         ->assertJsonPath('id', $deuda->id)
-        ->assertJsonPath('historial_mora.0.dias_mora', 95)
-        ->assertJsonPath('historial_mora.0.rango_mora.nombre', 'Inicial')
-        ->assertJsonPath('historial_mora.1.dias_mora', 80)
-        ->assertJsonPath('historial_mora.1.rango_mora.nombre', 'Temprana')
-        ->assertJsonCount(2, 'historial_mora');
+        ->assertJsonMissingPath('historial_mora');
+    $this->assertDatabaseCount('historial_mora', 2);
 }
 
 public function test_el_detalle_de_deuda_exige_autenticacion(): void

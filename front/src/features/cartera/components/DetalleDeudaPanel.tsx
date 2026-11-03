@@ -9,23 +9,22 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 import { CobrosInformados } from './CobrosInformados'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 
 type Props = {
   deudaId: number | null
   onCerrar: () => void
 }
 
-export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
+export function DetalleDeudaPanel(props: Props) {
+  return <PresenciaPanel>{props.deudaId !== null && <ContenidoDetalleDeuda {...props} />}</PresenciaPanel>
+}
+
+function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
   const [resultado, setResultado] = useState<{ id: number; detalle?: DetalleDeuda; error?: string } | null>(null)
   const cargando = deudaId !== null && resultado?.id !== deudaId
   const botonCerrarRef = useRef<HTMLButtonElement>(null)
-  const focoOriginalRef = useRef<HTMLElement | null>(null)
-  // El padre pasa una función nueva en cada render: con la ref, el foco solo se mueve al abrir o cambiar de deuda.
-  const cerrarRef = useRef(onCerrar)
-
-  useEffect(() => {
-    cerrarRef.current = onCerrar
-  })
 
   useEffect(() => {
     if (deudaId === null) return
@@ -50,24 +49,6 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
     }
   }, [deudaId])
 
-  useEffect(() => {
-    if (deudaId === null) return
-
-    focoOriginalRef.current = document.activeElement as HTMLElement | null
-    botonCerrarRef.current?.focus()
-
-    const manejadorTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cerrarRef.current()
-    }
-
-    document.addEventListener('keydown', manejadorTecla)
-
-    return () => {
-      document.removeEventListener('keydown', manejadorTecla)
-      focoOriginalRef.current?.focus()
-    }
-  }, [deudaId])
-
   const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
   const error = resultado?.id === deudaId ? resultado.error : undefined
   const persona = detalle?.padron.contribuyente
@@ -76,19 +57,13 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
   if (deudaId === null) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div aria-hidden className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]" onClick={onCerrar} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-detalle-deuda"
-        className="relative flex h-full w-full max-w-lg flex-col border-l border-border bg-card text-card-foreground shadow-xl"
-      >
+    <Sheet open onOpenChange={abierto => { if (!abierto) onCerrar() }}>
+      <SheetContent className="max-w-lg" aria-describedby={undefined} onOpenAutoFocus={evento => { evento.preventDefault(); botonCerrarRef.current?.focus() }}>
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
-            <h2 id="titulo-detalle-deuda" className="text-base font-semibold">
+            <SheetTitle className="text-base font-semibold">
               Detalle de deuda
-            </h2>
+            </SheetTitle>
             {detalle && (
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {persona?.nombre ?? 'Persona pendiente de identificación'} · CM <span className="font-mono">{detalle.padron.cm}</span> · {detalle.fuente?.nombre ?? SIN_DATO}
@@ -125,7 +100,7 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Códigos informados" valor={detalle.tributos_informados} />
                   <Dato etiqueta="Años informados" valor={detalle.anios_informados} />
                   <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
-                  <Dato etiqueta="Segmento" valor={detalle.rango_mora?.nombre} />
+                  <Dato etiqueta="Segmentos actuales" valor={detalle.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || 'Sin segmento'} />
                   <Dato etiqueta="Días de mora" valor={detalle.dias_mora === null ? 'Sin calcular' : `${detalle.dias_mora} días`} />
                   <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
                   <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />
@@ -137,41 +112,25 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada de una muestra parcial. La fuente no informa moneda, facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
 
-              <CobrosInformados key={detalle.padron.id} padronId={detalle.padron.id} />
-
-              <Seccion titulo={`Historial de mora (${detalle.historial_mora.length})`}>
-                <Lista
-                  items={detalle.historial_mora}
-                  vacio="Sin cambios de rango registrados."
-                  render={(item) => (
-                    <>
-                      <div>
-                        <div className="font-medium">
-                          {item.rango_mora?.nombre ?? SIN_DATO}
-                        </div>
-
-                        <div className="text-xs text-muted-foreground">
-                          Desde {formatearFecha(item.fecha_desde)}
-                          {' · '}
-                          {item.fecha_hasta
-                            ? `Hasta ${formatearFecha(item.fecha_hasta)}`
-                            : 'Rango actual'}
-                        </div>
-
-                        {item.motivo && (
-                          <div className="mt-1 text-xs text-muted-foreground">
-                            {item.motivo}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="shrink-0 text-right text-sm tabular-nums">
-                        {item.dias_mora} días
-                      </div>
-                    </>
-                  )}
-                />
+              <Seccion titulo="Clasificación y mora actual">
+                <p className="text-xs text-muted-foreground">El importe es conjunto; no hay desglose del saldo por clasificación. La mora se calcula al consultar desde el primer vencimiento informado.</p>
+                {detalle.clasificacion_explicacion.motivo && <p className="mt-2 text-sm">{detalle.clasificacion_explicacion.motivo}</p>}
+                {detalle.mora_explicacion.motivo && <p className="mt-2 text-sm">{detalle.mora_explicacion.motivo}</p>}
+                {detalle.mora_explicacion.usa_general_sin_clase && <p className="mt-2 text-xs text-muted-foreground">Se utiliza la configuración general de mora cuando está disponible.</p>}
+                <ul className="mt-3 space-y-3">
+                  {detalle.clasificaciones_deudor.map(clase => (
+                    <li key={clase.codigo} className="text-sm">
+                      <p className="font-medium">{clase.nombre} · {clase.segmento?.nombre ?? 'Sin segmento'}</p>
+                      <p>PADTIPO {clase.pad_tipo} · Códigos coincidentes: {clase.codigos_coincidentes.join(', ')}.</p>
+                      {clase.modo_codigos === 'excluye' && <p className="text-xs text-muted-foreground">Estos códigos no están en la lista de exclusiones de la regla.</p>}
+                      {clase.segmento && <p className="text-xs text-muted-foreground">{clase.segmento.dia_hasta === null ? `Desde ${clase.segmento.dia_desde} días` : `${clase.segmento.dia_desde}–${clase.segmento.dia_hasta} días`} · Configuración {clase.origen_configuracion === 'general' ? 'general' : 'específica'}.</p>}
+                      {clase.motivo_sin_segmento && <p>{clase.motivo_sin_segmento}</p>}
+                    </li>
+                  ))}
+                </ul>
               </Seccion>
+
+              <CobrosInformados key={detalle.padron.id} padronId={detalle.padron.id} />
 
               <Seccion titulo="Contribuyente">
                 <Datos>
@@ -281,8 +240,8 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
             </div>
           ) : null}
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 

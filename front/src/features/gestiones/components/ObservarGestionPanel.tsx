@@ -1,5 +1,6 @@
 
 import { useState, type FormEvent } from 'react'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { observarGestion } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
@@ -47,19 +48,15 @@ export function ObservarGestionPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-observar-gestion"
-        className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-xl"
-      >
-        <h2
-          id="titulo-observar-gestion"
+    <Sheet open onOpenChange={abierto => { if (!abierto && !guardando) onCerrar() }}>
+      <SheetContent centrado superpuesto className="p-6" aria-describedby={undefined}
+        onEscapeKeyDown={evento => { if (guardando) evento.preventDefault() }}
+        onInteractOutside={evento => evento.preventDefault()}>
+        <SheetTitle
           className="text-lg font-semibold"
         >
           Observar gestión
-        </h2>
+        </SheetTitle>
 
         <p className="mt-2 text-sm text-muted-foreground">
           Indicá por qué esta gestión necesita una corrección.
@@ -112,7 +109,7 @@ export function ObservarGestionPanel({
             </Button>
           </div>
         </form>
-      </section>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }

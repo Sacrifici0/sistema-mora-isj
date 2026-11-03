@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Button } from '@/components/ui/button'
 import {
   PanelLateral,
@@ -335,22 +336,22 @@ export function DetalleGestionPanel({
       </PanelLateral>
 
       {/* PANEL DE EDICIÓN */}
-      {editando && detalle && (
+      <PresenciaPanel>{editando && detalle && (
         <EditarGestionPanel
           gestion={detalle}
           onCerrar={() => setEditando(false)}
           onActualizada={guardarActualizacion}
         />
-      )}
+      )}</PresenciaPanel>
 
       {/* FORMULARIO PARA OBSERVAR */}
-      {observando && detalle && (
+      <PresenciaPanel>{observando && detalle && (
         <ObservarGestionPanel
           gestionId={detalle.id}
           onCerrar={() => setObservando(false)}
           onObservada={confirmarObservacion}
         />
-      )}
+      )}</PresenciaPanel>
     </>
   )
 }

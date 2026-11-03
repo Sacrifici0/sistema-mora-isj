@@ -5,15 +5,19 @@ namespace App\Services\Acciones;
 use App\Models\ConfiguracionAccionMora;
 use App\Models\Deuda;
 use App\Services\Cartera\MoraActual;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AccionesDisponiblesService
 {
     public function para(Deuda $deuda): array
     {
-        $deuda = app(MoraActual::class)->proyectar(Deuda::query())->with('rangoMora')->findOrFail($deuda->id);
-        if (is_null($deuda->rango_mora_id)) {
+        $mora = app(MoraActual::class);
+        $deuda = $mora->proyectar(Deuda::query())->with(['rangoMora', 'padron'])->findOrFail($deuda->id);
+        $presentacion = $mora->presentar($deuda, $deuda->padron->pad_tipo);
+        $niveles = array_column($presentacion['segmentos_mora'], 'nivel');
+        if ($niveles === []) {
             return [
+                ...$presentacion,
                 'deuda_id' => $deuda->id,
                 'segmento' => null,
                 'acciones' => [],
@@ -22,11 +26,12 @@ class AccionesDisponiblesService
         }
 
         $rango = $deuda->rangoMora;
-        $hoy = Carbon::today();
+        $hoy = now('America/Montevideo')->toDateString();
 
         $configuraciones = ConfiguracionAccionMora::query()
-            ->with(['tipoAccion', 'canal'])
-            ->where('rango_mora_id', $rango->id)
+            ->with(['tipoAccion', 'canal', 'rangoMora'])
+            ->whereIn('rango_mora_id', DB::query()->fromRaw('generate_series(1, 3) AS niveles(nivel)')
+                ->selectRaw($mora->idRangoSql('niveles.nivel'))->whereIn('niveles.nivel', $niveles))
             ->where('habilitado', true)
             ->where(fn ($q) => $q->whereNull('fecha_desde')->orWhereDate('fecha_desde', '<=', $hoy))
             ->where(fn ($q) => $q->whereNull('fecha_hasta')->orWhereDate('fecha_hasta', '>=', $hoy))
@@ -40,18 +45,24 @@ class AccionesDisponiblesService
                 'nombre' => $c->tipoAccion->nombre,
                 'descripcion' => $c->tipoAccion->descripcion,
                 'canal' => $c->canal ? ['id' => $c->canal->id, 'nombre' => $c->canal->nombre] : null,
+                'segmento' => ['nivel' => $c->rangoMora->nivel, 'nombre' => MoraActual::nombreSegmento($c->rangoMora->nivel)],
+                'clasificaciones' => array_values(array_map(
+                    fn ($clase) => ['id' => $clase['id'], 'nombre' => $clase['nombre']],
+                    array_filter($presentacion['clasificaciones_deudor'], fn ($clase) => ($clase['segmento']['nivel'] ?? null) === $c->rangoMora->nivel)
+                )),
             ])
             ->sortBy('nombre')
             ->values()
             ->all();
 
         return [
+            ...$presentacion,
             'deuda_id' => $deuda->id,
-            'segmento' => [
+            'segmento' => $rango ? [
                 'id' => $rango->id,
                 'nombre' => $rango->nombre,
                 'nivel' => $rango->nivel,
-            ],
+            ] : null,
             'acciones' => $acciones,
             'message' => null,
         ];

@@ -13,7 +13,7 @@ type Opcion = 'todos' | 'si' | 'no'
 const aOpcion = (valor: boolean | undefined): Opcion => valor === undefined ? 'todos' : valor ? 'si' : 'no'
 const aFiltro = (valor: string): boolean | undefined => valor === 'todos' ? undefined : valor === 'si'
 
-export type SegmentoFiltro = { rango_mora_id: number; nombre: string; padrones: number }
+export type SegmentoFiltro = { nivel: number; nombre: string; padrones: number }
 
 type FiltrosCarteraProps = {
   filtros: FiltrosCartera
@@ -48,7 +48,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
 
   const activos = [
     filtros.clasificacion_deudor !== undefined,
-    filtros.rango_mora_id !== undefined,
+    filtros.segmento_nivel !== undefined,
     filtros.con_contacto !== undefined,
     filtros.con_convenio !== undefined,
     filtros.sin_vincular !== undefined,
@@ -70,6 +70,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
     onAplicar({
       clasificacion_deudor: undefined,
       rango_mora_id: undefined,
+      segmento_nivel: undefined,
       con_contacto: undefined,
       con_convenio: undefined,
       sin_vincular: undefined,
@@ -121,20 +122,20 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
           <div role="group" aria-labelledby="filtro-segmento" className="grid grid-cols-4 rounded-sm border border-border-strong p-0.5">
             <OpcionSegmento
               etiqueta="Todos"
-               activo={filtros.rango_mora_id === undefined && !filtros.sin_clasificar}
-               onClick={() => onAplicar({ rango_mora_id: undefined, sin_clasificar: undefined })}
+               activo={filtros.segmento_nivel === undefined && !filtros.sin_clasificar}
+               onClick={() => onAplicar({ segmento_nivel: undefined, rango_mora_id: undefined, sin_clasificar: undefined })}
             />
             {segmentos.map(segmento => (
               <OpcionSegmento
-                key={segmento.rango_mora_id}
+                key={segmento.nivel}
                 etiqueta={segmento.nombre}
                 cantidad={segmento.padrones}
-                activo={filtros.rango_mora_id === segmento.rango_mora_id}
-                 onClick={() => onAplicar({ rango_mora_id: segmento.rango_mora_id, sin_clasificar: undefined })}
+                activo={filtros.segmento_nivel === segmento.nivel}
+                 onClick={() => onAplicar({ segmento_nivel: segmento.nivel, rango_mora_id: undefined, sin_clasificar: undefined })}
               />
             ))}
           </div>
-          <OpcionSegmento etiqueta="Sin clasificar" activo={Boolean(filtros.sin_clasificar)} onClick={() => onAplicar({ rango_mora_id: undefined, sin_clasificar: true })} />
+          <OpcionSegmento etiqueta="Sin segmento" activo={Boolean(filtros.sin_clasificar)} onClick={() => onAplicar({ segmento_nivel: undefined, rango_mora_id: undefined, sin_clasificar: true })} />
         </div>
 
         <div className="grid gap-1.5">

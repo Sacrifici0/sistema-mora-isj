@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Check, CircleNotch, Plus, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -29,27 +31,7 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
   const [descripcion, setDescripcion] = useState(tipo?.descripcion ?? '')
   const [guardando, setGuardando] = useState(false)
   const [errores, setErrores] = useState<Record<string, string[]>>({})
-  // El padre pasa una función nueva en cada render: con la ref, el efecto solo corre al abrir.
-  const cancelarRef = useRef(onCancelar)
   const nombreRef = useRef<HTMLInputElement>(null)
-  // Se toma en el render, antes de que el efecto mueva el foco al nombre.
-  const [focoOriginal] = useState(() => document.activeElement as HTMLElement | null)
-
-  useEffect(() => {
-    cancelarRef.current = onCancelar
-  })
-
-  useEffect(() => {
-    nombreRef.current?.focus()
-    const manejadorTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cancelarRef.current()
-    }
-    document.addEventListener('keydown', manejadorTecla)
-    return () => {
-      document.removeEventListener('keydown', manejadorTecla)
-      focoOriginal?.focus()
-    }
-  }, [focoOriginal])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -78,24 +60,17 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[oklch(0.215_0.014_258/0.35)] dark:bg-[oklch(0.10_0.014_258/0.6)]"
-        onClick={onCancelar}
-      />
+    <Sheet open onOpenChange={abierto => { if (!abierto) onCancelar() }}>
+      <SheetContent asChild className="max-w-md" aria-describedby={undefined}
+        onOpenAutoFocus={evento => { evento.preventDefault(); nombreRef.current?.focus() }}>
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-formulario-tipo"
         onSubmit={handleSubmit}
-        className="relative flex h-full w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl"
       >
         <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
           <div className="min-w-0">
-            <h2 id="titulo-formulario-tipo" className="text-base font-semibold">
+            <SheetTitle className="text-base font-semibold">
               {tipo ? 'Editar tipo de acción' : 'Nuevo tipo de acción'}
-            </h2>
+            </SheetTitle>
             {tipo && <p className="mt-0.5 truncate text-sm text-muted-foreground">{tipo.nombre}</p>}
           </div>
           <Button type="button" variant="ghost" size="icon" onClick={onCancelar} aria-label="Cerrar">
@@ -165,7 +140,8 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
           </Button>
         </footer>
       </form>
-    </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -244,7 +220,7 @@ export function TiposAccionPage() {
         </div>
       )}
 
-      {formulario !== null && (
+      <PresenciaPanel>{formulario !== null && (
         <FormularioTipo
           key={formulario === 'nuevo' ? 'nuevo' : formulario.id}
           tipo={formulario === 'nuevo' ? null : formulario}
@@ -254,9 +230,20 @@ export function TiposAccionPage() {
           }}
           onCancelar={() => setFormulario(null)}
         />
-      )}
+      )}</PresenciaPanel>
 
-      <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
+      <p className="text-sm text-muted-foreground">Las columnas corresponden a las referencias generales vigentes de cada segmento. Las configuraciones anteriores y los canales inactivos se conservan al guardar.</p>
+      {cargando ? <div role="status" aria-label="Cargando tipos de acción" className="w-full min-w-0 overflow-hidden border-y border-border bg-card">
+        <span className="sr-only">Cargando tipos de acción…</span>
+        <div aria-hidden="true">
+          <div className="border-b border-border px-3 py-3">
+            <Skeleton className="h-4 w-32 max-w-full motion-reduce:animate-none" />
+          </div>
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="border-b border-border px-3 py-2.5 last:border-b-0">
+            <Skeleton className="h-3.5 w-full motion-reduce:animate-none" />
+          </div>)}
+        </div>
+      </div> : <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="sticky top-0 z-10 border-b border-border bg-card">
@@ -267,9 +254,7 @@ export function TiposAccionPage() {
                 <th key={segmento.id} scope="col" className="px-3 py-2.5 text-center text-xs font-medium text-muted-foreground">
                   <div>{segmento.nombre}</div>
                   <div className="text-xs text-muted-foreground">
-                    {segmento.dia_hasta !== null
-                      ? `${segmento.dia_desde} a ${segmento.dia_hasta} días`
-                      : `${segmento.dia_desde} días o más`}
+                    Días según la clasificación
                   </div>
                 </th>
               ))}
@@ -282,16 +267,7 @@ export function TiposAccionPage() {
             </tr>
           </thead>
           <tbody>
-            {cargando &&
-              Array.from({ length: 4 }).map((_, i) => (
-                <tr key={i} className="border-b border-border last:border-b-0">
-                  <td colSpan={segmentos.length + 3} className="px-3 py-2.5">
-                    <Skeleton className="h-3.5 w-full" />
-                  </td>
-                </tr>
-              ))}
-
-            {!cargando && !error && !tipos.length && (
+            {!error && !tipos.length && (
               <tr>
                 <td colSpan={segmentos.length + 3} className="px-3 py-10 text-center text-muted-foreground">
                   Todavía no hay tipos de acción cargados.
@@ -299,8 +275,7 @@ export function TiposAccionPage() {
               </tr>
             )}
 
-            {!cargando &&
-              tiposOrdenados.map((tipo) => (
+            {tiposOrdenados.map((tipo) => (
                 <FilaTipoAccion
                   key={tipo.id}
                   tipo={tipo}
@@ -312,7 +287,7 @@ export function TiposAccionPage() {
               ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   )
 }

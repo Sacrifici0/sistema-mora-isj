@@ -11,6 +11,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Movimiento compartido de paneles y diálogos; Radix espera la salida antes de desmontar. */
+@keyframes panel-entrada { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes panel-salida { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes panel-fondo-entrada { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-fondo-salida { from { opacity: 1; } to { opacity: 0; } }
+@keyframes panel-centro-entrada { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes panel-centro-salida { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+
+.panel-superficie[data-state="open"] { animation: panel-entrada 250ms ease-out both; }
+.panel-superficie[data-state="closed"] { animation: panel-salida 200ms ease-in both; }
+.panel-centrado[data-state="open"] { animation-name: panel-centro-entrada; }
+.panel-centrado[data-state="closed"] { animation-name: panel-centro-salida; }
+.panel-fondo[data-state="open"] { animation: panel-fondo-entrada 250ms ease-out both; }
+.panel-fondo[data-state="closed"] { animation: panel-fondo-salida 200ms ease-in both; }
+.panel-superficie[data-state="closed"] { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .panel-superficie[data-state], .panel-fondo[data-state] {
+        animation-duration: 1ms;
+    }
+    .panel-superficie[data-state="open"] { animation-name: panel-fondo-entrada; }
+    .panel-superficie[data-state="closed"] { animation-name: panel-fondo-salida; }
+}
+
 @theme inline {
     --font-heading: 'IBM Plex Sans', system-ui, sans-serif;
     --font-sans: 'IBM Plex Sans', system-ui, sans-serif;

@@ -24,6 +24,7 @@ class AuthSeeder extends Seeder
             ['nombre' => 'validar_acciones', 'descripcion' => 'Validar acciones'],
             ['nombre' => 'configurar_rangos', 'descripcion' => 'Configurar rangos de mora'],
             ['nombre' => 'administrar_tipos_accion', 'descripcion' => 'Administrar tipos de acción'],
+            ['nombre' => 'administrar_clasificaciones_mora', 'descripcion' => 'Administrar clasificaciones y rangos de mora'],
             ['nombre' => 'ver_auditoria', 'descripcion' => 'Ver auditoría'],
             ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
             ['nombre' => 'ver_sincronizacion', 'descripcion' => 'Ver estado de la sincronización'],

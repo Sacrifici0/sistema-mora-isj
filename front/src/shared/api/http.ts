@@ -138,7 +138,7 @@ function obtener<T>(ruta: string, opciones: { signal?: AbortSignal } = {}): Prom
 async function mutar<T>(
   metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
-  cuerpo?: unknown
+  cuerpo?: unknown,
 ): Promise<T> {
   lecturas.clear()
 

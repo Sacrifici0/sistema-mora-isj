@@ -66,6 +66,7 @@ class DatabaseSeeder extends Seeder
 
         // RangosMora: los tres segmentos que desarrolla la politica (MOR-01).
         $this->call(RangosMoraSeeder::class);
+        $this->call(ClasificacionesMoraSeeder::class);
 
         // Tipos de accion: las lineas de accion de la politica, con el segmento en
         // el que aplican y el canal cuando la politica lo nombra. La politica usa

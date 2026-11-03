@@ -16,6 +16,26 @@ class TiposAccionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_catalogo_vigente_y_edicion_preservan_referencias_anteriores(): void
+    {
+        $this->actingAs($this->usuarioCon('administrar_tipos_accion'));
+        $anterior = RangoMora::factory()->temprana()->create(['version' => 1]);
+        $vigente = RangoMora::factory()->temprana()->create(['version' => 2]);
+        RangoMora::factory()->temprana()->create(['version' => 3, 'fecha_desde' => now()->addDays(10)]);
+        $tipo = TipoAccion::factory()->create();
+        $config = ConfiguracionAccionMora::factory()->create(['tipo_accion_id' => $tipo->id, 'rango_mora_id' => $anterior->id]);
+
+        $this->getJson('/api/tipos-accion/catalogos')->assertOk()
+            ->assertJsonCount(1, 'segmentos')->assertJsonPath('segmentos.0.id', $vigente->id);
+        $this->putJson("/api/tipos-accion/{$tipo->id}/segmentos", ['configuraciones' => [
+            ['rango_mora_id' => $anterior->id, 'canal_id' => null],
+        ]])->assertUnprocessable();
+        $this->putJson("/api/tipos-accion/{$tipo->id}/segmentos", ['configuraciones' => [
+            ['rango_mora_id' => $vigente->id, 'canal_id' => null],
+        ]])->assertOk();
+        $this->assertModelExists($config);
+    }
+
     public function test_los_endpoints_exigen_autenticacion(): void
     {
         $this->getJson('/api/tipos-accion')->assertUnauthorized();
@@ -215,6 +235,7 @@ class TiposAccionTest extends TestCase
 
     public function test_acciones_disponibles_segun_el_segmento(): void
     {
+        $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
         $this->actingAs($this->usuarioCon('ver_cartera'));
 
         $temprana = RangoMora::factory()->temprana()->create();
@@ -273,7 +294,7 @@ class TiposAccionTest extends TestCase
             'tipo_accion_id' => $tipo5->id,
             'canal_id' => null,
             'habilitado' => true,
-            'fecha_hasta' => now()->subDay()
+            'fecha_hasta' => now('America/Montevideo')->subDay()->toDateString()
         ]);
 
         ConfiguracionAccionMora::factory()->create([
@@ -281,7 +302,7 @@ class TiposAccionTest extends TestCase
             'tipo_accion_id' => $tipo6->id,
             'canal_id' => null,
             'habilitado' => true,
-            'fecha_desde' => now()->addDay()
+            'fecha_desde' => now('America/Montevideo')->addDay()->toDateString()
         ]);
 
         ConfiguracionAccionMora::factory()->create([

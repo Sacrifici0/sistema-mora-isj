@@ -180,10 +180,11 @@ Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fall
 
 ### Mora calculada al consultar
 
-Para cargar únicamente el catálogo inicial de rangos (sin datos de demostración):
+Para cargar los catálogos iniciales sin datos de demostración:
 
 ```sh
 docker compose exec -T api php artisan db:seed --class=RangosMoraSeeder --force
+docker compose exec -T api php artisan db:seed --class=ClasificacionesMoraSeeder --force
 ```
 
 La carga puede repetirse: conserva los rangos generales existentes y agrega los
@@ -195,13 +196,14 @@ ordenamiento, filtros, resumen, detalles de deuda/padrón y acciones disponibles
 usan la misma regla. Los valores históricos de `dias_mora` y `rango_mora_id` en la
 tabla no determinan las respuestas de esas consultas.
 
-Se elige un rango activo y vigente con límites de días inclusivos; un límite
-superior nulo no tiene tope. Se prioriza el rango del tributo local sobre el general
-y, ante versiones superpuestas, la versión mayor y luego el ID mayor. Las deudas
-institucionales sin tributo local usan rangos generales. Una fecha ausente o futura
-no permite calcular mora; si hay días calculables pero ningún rango aplicable, se
-informan los días sin segmento. El cambio de segmento se refleja en la siguiente
-consulta, sin necesitar una importación ni un proceso diario.
+Cada clase activa coincidente con PADTIPO y códigos aplica sus límites específicos,
+o los generales si no tiene perfil propio. Sin coincidencias se explica el motivo
+y se evalúa únicamente el perfil general, sin inventar una clase. Los límites
+iniciales son 0–90, 91–364 y desde 365 días. Una deuda puede tener varios segmentos
+según sus clases; el importe conjunto no se reparte. Los subtotales por segmento
+no son sumables y el total cuenta cada deuda una vez. Una fecha ausente o futura
+no permite calcular mora. El cambio de segmento se refleja en la siguiente
+consulta, sin importar nuevamente ni generar un historial de transiciones.
 
 ### Cobros informados: base para la importación de canceladas
 

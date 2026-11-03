@@ -8,9 +8,10 @@ import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { PruebasApiPage } from '@/features/api-institucional/PruebasApiPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
-import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
+import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
+import { PaginaNoEncontrada } from '@/app/PaginaNoEncontrada'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -48,6 +49,8 @@ function Rutas() {
 
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/cartera" replace />} />
+      <Route path="/ingresar" element={<Navigate to="/cartera" replace />} />
       <Route element={<AppLayout />}>
         <Route path="/cartera" element={<CarteraPage />} />
         <Route path="/contribuyentes/:id" element={<ContribuyentePage />} />
@@ -70,10 +73,8 @@ function Rutas() {
             : <Navigate to="/cartera" replace />}
         />
         <Route
-          path="/configuracion/tipos-accion"
-          element={usuario.permisos.includes('administrar_tipos_accion')
-            ? <TiposAccionPage />
-            : <Navigate to="/cartera" replace />}
+          path="/configuracion/*"
+          element={<ConfiguracionPage />}
         />
         <Route
           path="/pruebas-api"
@@ -91,8 +92,8 @@ function Rutas() {
             }
           />
         )}
+        <Route path="*" element={<PaginaNoEncontrada />} />
       </Route>
-      <Route path="*" element={<Navigate to="/cartera" replace />} />
     </Routes>
   )
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Deuda;
 use App\Models\Padron;
 use App\Services\Cartera\ClasificacionDeudor;
+use Database\Seeders\ClasificacionesMoraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,6 +15,7 @@ class ClasificacionDeudorTest extends TestCase
 
     public function test_reglas_y_filtros_coinciden_sin_duplicar_deudas_ni_importes(): void
     {
+        $this->seed(ClasificacionesMoraSeeder::class);
         $casos = [
             ['FAC', '8000', ['concesiones']],
             ['FAC', '8000,10206,7502,7503,8000', ['concesiones', 'piscina_fraternidad', 'hogar_estudiantil']],
