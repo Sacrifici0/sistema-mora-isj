@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Cartera\ClasificacionDeudor;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CarteraIndexRequest extends FormRequest
 {
@@ -15,10 +17,11 @@ class CarteraIndexRequest extends FormRequest
     {
         return [
             'q' => 'nullable|string|max:120',
-            'clasificacion_deudor' => ['nullable', \Illuminate\Validation\Rule::in(array_column(\App\Services\Cartera\ClasificacionDeudor::catalogo(), 'codigo'))],
+            'clasificacion_deudor' => ['nullable', Rule::in(array_column(ClasificacionDeudor::catalogo(), 'codigo'))],
             'tributo_id' => 'nullable|integer|exists:tributos,id',
             'fuente_id' => 'nullable|integer|exists:fuentes,id',
             'rango_mora_id' => 'nullable|integer|exists:rangos_mora,id',
+            'segmento_nivel' => 'nullable|integer|in:1,2,3',
             'estado' => 'nullable|string|max:40',
             'importe_min' => 'nullable|numeric|min:0',
             'con_contacto' => 'nullable|boolean',

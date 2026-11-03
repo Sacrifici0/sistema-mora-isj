@@ -98,23 +98,26 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
 
                 <td className="px-2.5 py-2.5">
                   {fila.clasificaciones_deudor.length > 0
-                    ? <ul className="space-y-1">{fila.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre}</li>)}</ul>
-                    : <span className="block text-muted-foreground">Sin clasificación</span>}
+                    ? <ul className="space-y-1">{fila.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre} · {clase.segmento?.nombre ?? 'Sin segmento'}</li>)}</ul>
+                    : <span className="block text-muted-foreground">{fila.clasificacion_explicacion.motivo ?? 'Sin clasificación'}</span>}
                   <span className="block whitespace-nowrap">{fila.tributo?.nombre ?? (fila.tributos_informados ? `Códigos: ${fila.tributos_informados}` : SIN_DATO)}</span>
                   <span className="block text-xs text-muted-foreground">{fila.fuente?.nombre ?? SIN_DATO}</span>
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5">
-                  {fila.segmento ? (
+                  {fila.segmentos_mora.length > 0 ? (
                     <>
+                      {fila.segmentos_mora.map(segmento => (
                       <span
+                        key={segmento.nivel}
                         className={cn(
                           'inline-block rounded-sm border px-1.5 text-xs leading-5',
-                          colorSegmento[fila.segmento.nivel] ?? 'border-border text-muted-foreground',
+                           colorSegmento[segmento.nivel] ?? 'border-border text-muted-foreground',
                         )}
                       >
-                        {fila.segmento.nombre}
+                         {segmento.nombre}
                       </span>
+                      ))}
                       <span className="block text-xs text-muted-foreground tabular-nums">
                         {fila.dias_mora === null ? 'Sin calcular' : `${formatearEntero(fila.dias_mora)} días`}
                       </span>

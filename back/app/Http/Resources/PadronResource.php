@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Services\Cartera\ClasificacionDeudor;
+use App\Services\Cartera\MoraActual;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,12 +32,12 @@ class PadronResource extends JsonResource
             'deudas' => $this->whenLoaded(
                 'deudas',
                 fn () => $this->deudas->map(fn ($deuda) => [
+                    ...app(MoraActual::class)->presentar($deuda, $this->pad_tipo),
                     'id' => $deuda->id,
                     'estado' => $deuda->estado,
                     'importe_total' => $deuda->importe_total,
                     'importe_vencido' => $deuda->importe_vencido,
                     'tributos_informados' => $deuda->tributos_informados,
-                    'clasificaciones_deudor' => ClasificacionDeudor::clasificar($this->pad_tipo, $deuda->tributos_informados),
                     'institucional' => $deuda->actualizado_institucional_en !== null,
                     'actualizado_institucional_en' => $deuda->actualizado_institucional_en?->toIso8601String(),
                     'dias_mora' => $deuda->dias_mora,

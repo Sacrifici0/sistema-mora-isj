@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Cartera\MoraActual;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class CarteraResource extends JsonResource
@@ -9,6 +10,7 @@ class CarteraResource extends JsonResource
     public function toArray($request)
     {
         return [
+            ...app(MoraActual::class)->presentar($this->resource, $this->padron->pad_tipo ?? null),
             'id' => $this->id,
             'cm' => $this->padron->cm ?? null,
             'contribuyente' => [
@@ -18,7 +20,6 @@ class CarteraResource extends JsonResource
                 'documento' => $this->padron->contribuyente->documento ?? null,
             ],
             'pad_tipo' => $this->padron->pad_tipo ?? null,
-            'clasificaciones_deudor' => \App\Services\Cartera\ClasificacionDeudor::clasificar($this->padron->pad_tipo ?? null, $this->tributos_informados),
             'numero_padron' => $this->padron->numero_padron ?? null,
             'matricula' => $this->padron->matricula ?? null,
             'institucional' => $this->actualizado_institucional_en !== null,

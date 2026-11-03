@@ -125,7 +125,7 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Códigos informados" valor={detalle.tributos_informados} />
                   <Dato etiqueta="Años informados" valor={detalle.anios_informados} />
                   <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
-                  <Dato etiqueta="Segmento" valor={detalle.rango_mora?.nombre} />
+                  <Dato etiqueta="Segmentos actuales" valor={detalle.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || 'Sin segmento'} />
                   <Dato etiqueta="Días de mora" valor={detalle.dias_mora === null ? 'Sin calcular' : `${detalle.dias_mora} días`} />
                   <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
                   <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />
@@ -135,6 +135,24 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Última consulta de pendientes" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
                 </Datos>
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada de una muestra parcial. La fuente no informa moneda, facturas ni condiciones del convenio en este registro.</p>}
+              </Seccion>
+
+              <Seccion titulo="Clasificación y mora actual">
+                <p className="text-xs text-muted-foreground">El importe es conjunto; no hay desglose del saldo por clasificación. La mora se calcula al consultar desde el primer vencimiento informado.</p>
+                {detalle.clasificacion_explicacion.motivo && <p className="mt-2 text-sm">{detalle.clasificacion_explicacion.motivo}</p>}
+                {detalle.mora_explicacion.motivo && <p className="mt-2 text-sm">{detalle.mora_explicacion.motivo}</p>}
+                {detalle.mora_explicacion.usa_general_sin_clase && <p className="mt-2 text-xs text-muted-foreground">Se utiliza la configuración general de mora cuando está disponible.</p>}
+                <ul className="mt-3 space-y-3">
+                  {detalle.clasificaciones_deudor.map(clase => (
+                    <li key={clase.codigo} className="text-sm">
+                      <p className="font-medium">{clase.nombre} · {clase.segmento?.nombre ?? 'Sin segmento'}</p>
+                      <p>PADTIPO {clase.pad_tipo} · Códigos coincidentes: {clase.codigos_coincidentes.join(', ')}.</p>
+                      {clase.modo_codigos === 'excluye' && <p className="text-xs text-muted-foreground">Estos códigos no están en la lista de exclusiones de la regla.</p>}
+                      {clase.segmento && <p className="text-xs text-muted-foreground">{clase.segmento.dia_hasta === null ? `Desde ${clase.segmento.dia_desde} días` : `${clase.segmento.dia_desde}–${clase.segmento.dia_hasta} días`} · Configuración {clase.origen_configuracion === 'general' ? 'general' : 'específica'}.</p>}
+                      {clase.motivo_sin_segmento && <p>{clase.motivo_sin_segmento}</p>}
+                    </li>
+                  ))}
+                </ul>
               </Seccion>
 
               <CobrosInformados key={detalle.padron.id} padronId={detalle.padron.id} />
@@ -155,7 +173,7 @@ export function DetalleDeudaPanel({ deudaId, onCerrar }: Props) {
                           {' · '}
                           {item.fecha_hasta
                             ? `Hasta ${formatearFecha(item.fecha_hasta)}`
-                            : 'Rango actual'}
+                            : 'Registro sin fecha de cierre'}
                         </div>
 
                         {item.motivo && (

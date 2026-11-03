@@ -215,6 +215,7 @@ class TiposAccionTest extends TestCase
 
     public function test_acciones_disponibles_segun_el_segmento(): void
     {
+        $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
         $this->actingAs($this->usuarioCon('ver_cartera'));
 
         $temprana = RangoMora::factory()->temprana()->create();
@@ -273,7 +274,7 @@ class TiposAccionTest extends TestCase
             'tipo_accion_id' => $tipo5->id,
             'canal_id' => null,
             'habilitado' => true,
-            'fecha_hasta' => now()->subDay()
+            'fecha_hasta' => now('America/Montevideo')->subDay()->toDateString()
         ]);
 
         ConfiguracionAccionMora::factory()->create([
@@ -281,7 +282,7 @@ class TiposAccionTest extends TestCase
             'tipo_accion_id' => $tipo6->id,
             'canal_id' => null,
             'habilitado' => true,
-            'fecha_desde' => now()->addDay()
+            'fecha_desde' => now('America/Montevideo')->addDay()->toDateString()
         ]);
 
         ConfiguracionAccionMora::factory()->create([

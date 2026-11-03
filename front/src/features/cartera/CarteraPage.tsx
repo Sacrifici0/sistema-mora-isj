@@ -30,7 +30,7 @@ export function CarteraPage() {
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
-  if (resumen && filtros.rango_mora_id === undefined && resumen.segmentos !== segmentos) {
+  if (resumen && filtros.segmento_nivel === undefined && filtros.rango_mora_id === undefined && resumen.segmentos !== segmentos) {
     setSegmentos(resumen.segmentos)
   }
 
@@ -199,6 +199,7 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
           {formatearEntero(resumen?.padrones ?? 0)} padrones y {formatearEntero(resumen?.facturas ?? 0)} facturas locales
         </p>
         <p className="mt-1 text-xs text-muted-foreground">{resumen?.sin_clasificar ?? 0} deudas sin segmento de mora · {resumen?.sin_importe ?? 0} sin importe informado.</p>
+        {resumen?.segmentos_no_sumables && <p className="mt-1 text-xs text-muted-foreground">Una deuda puede estar en varios segmentos según su clase. Los subtotales por segmento no se suman; el total cuenta cada deuda una sola vez.</p>}
         {Boolean(resumen?.institucionales) && <p className="mt-2 max-w-lg text-xs text-muted-foreground">Incluye una muestra institucional parcial. La suma no representa un total consolidado: puede incluir deuda compartida por convenios. Moneda no informada.</p>}
       </div>
 
@@ -207,7 +208,7 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
           // Solo la barra usa una proporción aproximada; los importes conservan su decimal.
           const porcentaje = Number(total) > 0 ? Math.max(0, Math.min(100, (Number(segmento.deuda_vencida) / Number(total)) * 100)) : 0
           return (
-            <div key={segmento.rango_mora_id} className="contents">
+            <div key={segmento.nivel} className="contents">
               <dt className="text-muted-foreground">{segmento.nombre}</dt>
               <dd>
                 <span

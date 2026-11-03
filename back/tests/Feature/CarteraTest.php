@@ -19,6 +19,7 @@ class CarteraTest extends TestCase
 
     private function cargarCartera(): void
     {
+        $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
         $tributo = Tributo::factory()->create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
 
         $this->deudaDe('Molino del Sur', '48-000001', $tributo, RangoMora::factory()->temprana()->create(), 20, 10000);

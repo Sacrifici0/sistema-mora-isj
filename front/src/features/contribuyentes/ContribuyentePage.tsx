@@ -171,7 +171,9 @@ export function ContribuyentePage() {
                                 : <span className="text-muted-foreground">Sin clasificación</span>}
                             </td>
                             <td className="px-4 py-2.5">
-                              <span className="block">{deuda.rango_mora ?? SIN_DATO}</span>
+                              <span className="block">{deuda.clasificaciones_deudor.length > 0
+                                ? deuda.clasificaciones_deudor.map(clase => `${clase.nombre}: ${clase.segmento?.nombre ?? 'Sin segmento'}`).join(' · ')
+                                : deuda.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || SIN_DATO}</span>
                               <span className="block text-xs text-muted-foreground tabular-nums">
                                 {deuda.dias_mora === null ? SIN_DATO : `${formatearEntero(deuda.dias_mora)} días`}
                               </span>

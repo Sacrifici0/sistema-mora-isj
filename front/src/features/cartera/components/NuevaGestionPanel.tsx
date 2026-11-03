@@ -15,9 +15,12 @@ type AccionDisponible = {
   nombre: string
   descripcion: string | null
   canal: { id: number; nombre: string } | null
+  segmento: { nivel: number; nombre: string }
+  clasificaciones: { id: number; nombre: string }[]
 }
 
 type Disponibilidad = {
+  segmentos_mora: { nivel: number; nombre: string }[]
   deuda_id: number
   segmento: {
     id: number
@@ -281,8 +284,7 @@ export function NuevaGestionPanel({
                   </p>
 
                   <p className="font-medium">
-                    {disponibilidad.segmento?.nombre ??
-                      'Sin segmento'}
+                    {disponibilidad.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || 'Sin segmento'}
                   </p>
                 </div>
 
@@ -315,6 +317,7 @@ export function NuevaGestionPanel({
                               value={item.clave}
                             >
                               {item.nombre}
+                              {` · ${item.segmento.nombre}`}
                               {item.canal
                                 ? ` — ${item.canal.nombre}`
                                 : ''}
@@ -328,6 +331,7 @@ export function NuevaGestionPanel({
                           {accion.descripcion}
                         </p>
                       )}
+                      {accion && <p className="text-xs text-muted-foreground">Disponible por {accion.clasificaciones.map(clase => clase.nombre).join(', ') || 'la configuración general'} · {accion.segmento.nombre}.</p>}
                     </div>
 
                     {/* CANAL */}

@@ -6,6 +6,7 @@ use App\Integrations\Institucional\CedulaUruguaya;
 use App\Models\Contribuyente;
 use App\Models\Deuda;
 use App\Models\Fuente;
+use App\Models\RangoMora;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -62,27 +63,31 @@ class CarteraService
         $base = $this->filtrar(Deuda::query(), $filtros);
 
         $totales = (clone $base)
-            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE '.$this->mora->rangoSql().' IS NULL) AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
+            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE '.$this->mora->sinSegmentoSql().') AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
             ->first();
 
         $facturas = (clone $base)
             ->join('facturas', 'facturas.deuda_id', '=', 'deudas.id')
             ->count('facturas.id');
 
-        $segmentos = (clone $base)
-            ->join('rangos_mora', DB::raw($this->mora->rangoSql()), '=', 'rangos_mora.id')
-            ->selectRaw('rangos_mora.id AS rango_mora_id, rangos_mora.nombre, rangos_mora.nivel, COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida')
-            ->groupBy('rangos_mora.id', 'rangos_mora.nombre', 'rangos_mora.nivel')
-            ->orderBy('rangos_mora.nivel')
-            ->get()
-            ->map(fn ($fila) => [
-                'rango_mora_id' => (int) $fila->rango_mora_id,
-                'nombre' => $fila->nombre,
-                'nivel' => (int) $fila->nivel,
+        $segmentos = [];
+        // Tres consultas acotadas, no una consulta por deuda o clasificación.
+        // EXISTS cuenta una deuda una sola vez dentro de cada segmento.
+        foreach ([1, 2, 3] as $nivel) {
+            $porSegmento = clone $base;
+            $this->mora->filtrarSegmento($porSegmento, $nivel, $filtros['clasificacion_deudor'] ?? null);
+            $fila = $porSegmento->selectRaw('COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida, '.$this->mora->idRangoSql((string) $nivel).' AS rango_mora_id')->first();
+            if ((int) $fila->padrones === 0) {
+                continue;
+            }
+            $segmentos[] = [
+                'rango_mora_id' => $fila->rango_mora_id === null ? null : (int) $fila->rango_mora_id,
+                'nombre' => MoraActual::nombreSegmento($nivel),
+                'nivel' => $nivel,
                 'padrones' => (int) $fila->padrones,
                 'deuda_vencida' => $fila->deuda_vencida === null ? null : (string) $fila->deuda_vencida,
-            ])
-            ->all();
+            ];
+        }
 
         return [
             'padrones' => (int) $totales->padrones,
@@ -94,10 +99,10 @@ class CarteraService
             'clasificaciones_deudor' => ClasificacionDeudor::catalogo(),
             'facturas' => $facturas,
             'segmentos' => $segmentos,
+            'segmentos_no_sumables' => true,
         ];
     }
 
-   
     public function ficha(Deuda $deuda): Deuda
     {
         $deuda = $this->mora->proyectar(Deuda::query())->findOrFail($deuda->id);
@@ -117,7 +122,9 @@ class CarteraService
                 ->orderByDesc('fecha_desde')
                 ->orderByDesc('id'),
         ]);
-        $deuda->setAttribute('clasificaciones_deudor', ClasificacionDeudor::clasificar($deuda->padron->pad_tipo, $deuda->tributos_informados));
+        foreach ($this->mora->presentar($deuda, $deuda->padron->pad_tipo) as $campo => $valor) {
+            $deuda->setAttribute($campo, $valor);
+        }
         // Última observación del CM, incluso si quedó pendiente por un conflicto.
         $observacion = DB::table('observaciones_institucionales as o')
             ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
@@ -133,13 +140,12 @@ class CarteraService
         return $deuda;
     }
 
-
     private function filtrar(Builder $query, array $filtros): Builder
     {
-        if (!empty($filtros['clasificacion_deudor'])) {
+        if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }
-        if (!empty($filtros['q'])) {
+        if (! empty($filtros['q'])) {
             $patron = '%'.$filtros['q'].'%';
             $documento = CedulaUruguaya::normalizar($filtros['q'], false);
             $query->where(function (Builder $q) use ($patron, $documento) {
@@ -152,29 +158,33 @@ class CarteraService
             });
         }
 
-        if (!empty($filtros['tributo_id'])) {
+        if (! empty($filtros['tributo_id'])) {
             $query->where('tributo_id', $filtros['tributo_id']);
         }
 
-        if (!empty($filtros['fuente_id'])) {
+        if (! empty($filtros['fuente_id'])) {
             $query->where('fuente_id', $filtros['fuente_id']);
         }
 
-        if (!empty($filtros['rango_mora_id'])) {
-            $query->whereRaw($this->mora->rangoSql().' = ?', [$filtros['rango_mora_id']]);
+        if (! empty($filtros['rango_mora_id'])) {
+            $nivel = RangoMora::whereKey($filtros['rango_mora_id'])->value('nivel');
+            $this->mora->filtrarSegmento($query, (int) $nivel, $filtros['clasificacion_deudor'] ?? null);
+        }
+        if (! empty($filtros['segmento_nivel'])) {
+            $this->mora->filtrarSegmento($query, (int) $filtros['segmento_nivel'], $filtros['clasificacion_deudor'] ?? null);
         }
 
-        if (!empty($filtros['estado'])) {
+        if (! empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }
         if (isset($filtros['sin_vincular'])) {
             $query->whereHas('padron', fn ($p) => $filtros['sin_vincular']
                 ? $p->whereNull('contribuyente_id') : $p->whereNotNull('contribuyente_id'));
         }
-        if (!empty($filtros['sin_clasificar'])) {
-            $query->whereRaw($this->mora->rangoSql().' IS NULL');
+        if (! empty($filtros['sin_clasificar'])) {
+            $query->whereRaw($this->mora->sinSegmentoSql());
         }
-        if (!empty($filtros['convenio_informado'])) {
+        if (! empty($filtros['convenio_informado'])) {
             $query->where('convenio_informado', $filtros['convenio_informado']);
         }
 

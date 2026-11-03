@@ -3,13 +3,32 @@ export type Referencia = {
   nombre: string;
 };
 
-export type ClasificacionDeudor = { codigo: string; nombre: string };
+export type ClasificacionCatalogo = { codigo: string; nombre: string };
+export type SegmentoCalculado = { nivel: number; nombre: string };
+export type ClasificacionDeudor = ClasificacionCatalogo & {
+  id: number;
+  pad_tipo: string;
+  modo_codigos: 'incluye' | 'excluye';
+  codigos_coincidentes: string[];
+  segmento: (SegmentoCalculado & { dia_desde: number; dia_hasta: number | null }) | null;
+  origen_configuracion: 'general' | 'especifica';
+  motivo_sin_segmento: string | null;
+};
+export type ExplicacionClasificacion = { datos_faltantes: string[]; motivo: string | null };
+export type ExplicacionMora = {
+  fecha_base: string | null;
+  fecha_calculo: string;
+  usa_general_sin_clase: boolean;
+  motivo: string | null;
+};
 
 export type Segmento = Referencia & {
   nivel: number;
 };
 
 export type FilaCartera = {
+  segmentos_mora: SegmentoCalculado[];
+  clasificacion_explicacion: ExplicacionClasificacion;
   clasificaciones_deudor: ClasificacionDeudor[];
   id: number;
   cm: string;
@@ -53,7 +72,7 @@ export type RespuestaCartera = {
 };
 
 export type SegmentoResumen = {
-  rango_mora_id: number;
+  rango_mora_id: number | null;
   nombre: string;
   nivel: number;
   padrones: number;
@@ -61,7 +80,8 @@ export type SegmentoResumen = {
 };
 
 export type ResumenCartera = {
-  clasificaciones_deudor: ClasificacionDeudor[];
+  clasificaciones_deudor: ClasificacionCatalogo[];
+  segmentos_no_sumables: boolean;
   padrones: number;
   deuda_vencida: string | null;
   sin_importe: number;
@@ -80,6 +100,7 @@ export type FiltrosCartera = {
   convenio_informado?: 'SI' | 'NO';
   q?: string;
   rango_mora_id?: number;
+  segmento_nivel?: number;
   con_contacto?: boolean;
   con_convenio?: boolean;
   importe_min?: number;
@@ -141,6 +162,9 @@ export type HistorialMoraDeuda = {
 
 
 export type DetalleDeuda = {
+  segmentos_mora: SegmentoCalculado[]
+  clasificacion_explicacion: ExplicacionClasificacion
+  mora_explicacion: ExplicacionMora
   clasificaciones_deudor: ClasificacionDeudor[]
   id: number
   padron_id: number

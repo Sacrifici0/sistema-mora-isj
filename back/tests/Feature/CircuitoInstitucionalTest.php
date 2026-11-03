@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\AvanceSincronizacion;
 use App\Models\Deuda;
+use Database\Seeders\ClasificacionesMoraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -44,6 +45,7 @@ class CircuitoInstitucionalTest extends TestCase
 
     public function test_circuito_http_cola_cartera_reimportacion_y_fallo_parcial(): void
     {
+        $this->seed(ClasificacionesMoraSeeder::class);
         config(['services.institucional.base_url' => 'https://institucional.test',
             'services.institucional.usuario' => 'prueba', 'services.institucional.password' => 'secreto',
             'services.institucional.documentos_ficticios' => true]);

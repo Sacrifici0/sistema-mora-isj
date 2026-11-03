@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Deuda;
 use App\Models\RangoMora;
+use Database\Seeders\ClasificacionesMoraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -14,6 +15,7 @@ class MoraActualTest extends TestCase
 
     public function test_cambia_de_segmento_al_consultar_sin_escribir_y_todas_las_vistas_coinciden(): void
     {
+        $this->seed(ClasificacionesMoraSeeder::class);
         $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
         $temprana = RangoMora::factory()->temprana()->create();
         $inicial = RangoMora::factory()->inicial()->create();
@@ -48,7 +50,7 @@ class MoraActualTest extends TestCase
         $this->assertSame($original, $deuda->fresh()->getRawOriginal());
     }
 
-    public function test_fechas_ausentes_futuras_y_rangos_no_vigentes_no_usan_el_segmento_guardado(): void
+    public function test_fechas_ausentes_futuras_y_perfil_ausente_no_usan_el_segmento_guardado(): void
     {
         $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
         $rango = RangoMora::factory()->create(['activo' => false]);
@@ -65,20 +67,21 @@ class MoraActualTest extends TestCase
             ->assertJsonCount(0, 'segmentos');
     }
 
-    public function test_limites_y_preferencia_del_rango_especifico_sin_duplicar_totales(): void
+    public function test_limites_generales_no_usan_rangos_heredados_por_tributo(): void
     {
+        $this->seed(ClasificacionesMoraSeeder::class);
         $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
         RangoMora::factory()->temprana()->create();
         $inicial = RangoMora::factory()->inicial()->create();
         $tardia = RangoMora::factory()->tardia()->create();
-        $deuda = Deuda::factory()->vencida(365, 10)->create();
-        $especifico = RangoMora::factory()->inicial()->create(['tributo_id' => $deuda->tributo_id]);
-        Deuda::factory()->vencida(366, 20)->create(['tributo_id' => null]);
-        Deuda::factory()->vencida(365, 30)->create(['tributo_id' => null]);
+        $deuda = Deuda::factory()->vencida(364, 10)->create();
+        RangoMora::factory()->inicial()->create(['tributo_id' => $deuda->tributo_id]);
+        Deuda::factory()->vencida(365, 20)->create(['tributo_id' => null]);
+        Deuda::factory()->vencida(364, 30)->create(['tributo_id' => null]);
         $this->actingAs($this->usuarioCon('ver_cartera'));
         $this->getJson('/api/cartera')->assertOk()->assertJsonPath('data.0.segmento.id', $tardia->id)
-            ->assertJsonPath('data.1.segmento.id', $especifico->id)->assertJsonPath('data.2.segmento.id', $inicial->id);
+            ->assertJsonPath('data.1.segmento.id', $inicial->id)->assertJsonPath('data.2.segmento.id', $inicial->id);
         $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('padrones', 3)
-            ->assertJsonPath('deuda_vencida', '60.00')->assertJsonCount(3, 'segmentos');
+            ->assertJsonPath('deuda_vencida', '60.00')->assertJsonCount(2, 'segmentos');
     }
 }

@@ -181,18 +181,20 @@ Incluye pruebas reproducibles de HTTP → cola → importador → Cartera y fall
 ### Mora calculada al consultar
 
 La [iteración 1 de clasificaciones configurables](docs/modelado/clasificaciones-mora-iteracion-1.md)
-incorpora el esquema y la carga inicial de reglas y límites por clase. Estos perfiles
-todavía no sustituyen el cálculo descrito a continuación; su integración corresponde
-a la siguiente etapa del motor.
+incorpora el esquema y la carga inicial de reglas y límites por clase.
 
 La [iteración 2](docs/modelado/clasificaciones-mora-iteracion-2.md) agrega la API
 de administración en `/api/configuracion`, con permiso específico, auditoría y
 control de versiones para evitar sobrescribir ediciones concurrentes.
 
-Para cargar únicamente el catálogo inicial de rangos (sin datos de demostración):
+La [iteración 3](docs/modelado/clasificaciones-mora-iteracion-3.md) conecta esas
+reglas y perfiles con Cartera, detalle de deuda/padrón y acciones disponibles.
+
+Para cargar los catálogos iniciales sin datos de demostración:
 
 ```sh
 docker compose exec -T api php artisan db:seed --class=RangosMoraSeeder --force
+docker compose exec -T api php artisan db:seed --class=ClasificacionesMoraSeeder --force
 ```
 
 La carga puede repetirse: conserva los rangos generales existentes y agrega los
@@ -204,13 +206,14 @@ ordenamiento, filtros, resumen, detalles de deuda/padrón y acciones disponibles
 usan la misma regla. Los valores históricos de `dias_mora` y `rango_mora_id` en la
 tabla no determinan las respuestas de esas consultas.
 
-Se elige un rango activo y vigente con límites de días inclusivos; un límite
-superior nulo no tiene tope. Se prioriza el rango del tributo local sobre el general
-y, ante versiones superpuestas, la versión mayor y luego el ID mayor. Las deudas
-institucionales sin tributo local usan rangos generales. Una fecha ausente o futura
-no permite calcular mora; si hay días calculables pero ningún rango aplicable, se
-informan los días sin segmento. El cambio de segmento se refleja en la siguiente
-consulta, sin necesitar una importación ni un proceso diario.
+Cada clase activa coincidente con PADTIPO y códigos aplica sus límites específicos,
+o los generales si no tiene perfil propio. Sin coincidencias se explica el motivo
+y se evalúa únicamente el perfil general, sin inventar una clase. Los límites
+iniciales son 0–90, 91–364 y desde 365 días. Una deuda puede tener varios segmentos
+según sus clases; el importe conjunto no se reparte. Los subtotales por segmento
+no son sumables y el total cuenta cada deuda una vez. Una fecha ausente o futura
+no permite calcular mora. El cambio de segmento se refleja en la siguiente
+consulta, sin importar nuevamente ni generar un historial de transiciones.
 
 ### Cobros informados: base para la importación de canceladas
 
