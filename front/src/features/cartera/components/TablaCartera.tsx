@@ -37,7 +37,7 @@ type Props = {
 export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Props) {
   const { puede } = useAuth()
   return (
-    <div className="max-h-[calc(100svh-17rem)] overflow-auto border-y border-border bg-card">
+    <div className="cartera-tabla overflow-auto border-t border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
         <thead>
           <tr className="sticky top-0 z-10 border-b border-border bg-card">

@@ -11,6 +11,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* La paginación queda fuera del área desplazable, incluso con zoom o poca altura. */
+.cartera-contenido {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 1rem;
+}
+.cartera-contenido > * + * { margin-top: 1rem; }
+@media (min-width: 1024px) and (min-height: 700px) {
+    .cartera-contenido { display: flex; flex-direction: column; overflow: hidden; }
+    .cartera-contenido > * { flex-shrink: 0; }
+    .cartera-contenido > .cartera-tabla { flex: 1; min-height: 0; }
+}
+
 /* Movimiento compartido de paneles y diálogos; Radix espera la salida antes de desmontar. */
 @keyframes panel-entrada { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes panel-salida { from { transform: translateX(0); } to { transform: translateX(100%); } }

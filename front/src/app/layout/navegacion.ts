@@ -3,7 +3,6 @@ import {
   ChartBar,
   ClockCounterClockwise,
   FileText,
-  Flask,
   Gear,
   Handshake,
   House,
@@ -24,7 +23,6 @@ export type ItemNav = {
   /** Permiso del backend necesario para ver la sección. */
   permiso?: string
   algunoDeLosPermisos?: string[]
-  soloAdministrador?: boolean
 }
 
 /**
@@ -43,5 +41,4 @@ export const navegacion: ItemNav[] = [
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion', algunoDeLosPermisos: ['administrar_clasificaciones_mora', 'administrar_tipos_accion'] },
-  { clave: 'pruebas-api', etiqueta: 'Pruebas de API', icono: Flask, ruta: '/pruebas-api', permiso: 'sincronizar', soloAdministrador: true },
 ]

@@ -27,17 +27,18 @@ export function AppLayout() {
   const { usuario } = useAuth()
   const { pathname } = useLocation()
   const seccion = navegacion.find((item) => perteneceA(item, pathname))
+  const esCartera = pathname.replace(/\/+$/, '').toLowerCase() === '/cartera'
 
   return (
     <ImportacionesProvider key={usuario?.id}>
-    <div className="flex min-h-svh bg-background text-foreground">
+    <div className={cn('flex min-h-svh bg-background text-foreground', esCartera && 'h-dvh overflow-hidden')}>
       <Rail />
-      <main className="min-w-0 flex-1 p-4 lg:p-6">
+      <main className={cn('min-w-0 flex-1 p-4 lg:p-6', esCartera && 'flex min-h-0 flex-col')}>
         {/* Sin header aparte: el título de la sección y el usuario comparten la fila superior. */}
         {/* Cartera va sin separador: su resumen ya funciona como cabecera del contenido. */}
         <header
           className={cn(
-            'mb-4 flex items-center justify-between gap-4',
+            'mb-4 flex shrink-0 items-center justify-between gap-4',
             seccion?.clave !== 'cartera' && 'border-b border-border pb-4',
           )}
         >
@@ -145,17 +146,15 @@ function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta:
 }
 
 function Rail() {
-  const { usuario, puede } = useAuth()
+  const { puede } = useAuth()
   const { historial } = useImportaciones()
   const sincronizando = historial.some(enCurso)
   const { pathname } = useLocation()
   const [contraida, setContraida] = useState(leerContraida)
-  const esAdministrador = usuario?.roles.includes('ADMINISTRADOR') ?? false
   // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
   const elementos = navegacion.filter((item) => item.ruta
     && (!item.permiso || puede(item.permiso))
-    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede))
-    && (!item.soloAdministrador || esAdministrador))
+    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede)))
 
   function alternar() {
     setContraida((previo) => {

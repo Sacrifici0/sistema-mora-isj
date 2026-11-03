@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CarteraController;
-use App\Http\Controllers\Api\PruebasApiInstitucionalController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\ContribuyenteController;
@@ -127,15 +126,4 @@ Route::post(
             ->middleware('throttle:3,1');
     });
 
-    Route::middleware('can:sincronizar')->group(function () {
-        Route::get('/pruebas-api/configuracion', [PruebasApiInstitucionalController::class, 'configuracion']);
-        foreach (['GeoPagos' => 'geopagos', 'SUCIVE' => 'sucive'] as $origen => $sufijo) {
-            foreach (['contribuyentes', 'pendientes', 'canceladas'] as $consulta) {
-                Route::get("/pruebas-api/{$consulta}-{$sufijo}", [PruebasApiInstitucionalController::class, 'consultar'])
-                    ->defaults('origen', $origen)
-                    ->defaults('consulta', $consulta)
-                    ->middleware('throttle:consultas-institucionales');
-            }
-        }
-    });
 });

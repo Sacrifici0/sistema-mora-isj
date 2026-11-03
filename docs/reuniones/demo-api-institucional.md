@@ -1,5 +1,10 @@
 # Demostración de la API institucional
 
+> Documento histórico. La sección temporal **Pruebas de API**, su explorador y
+> los endpoints `/api/pruebas-api/*` fueron retirados el 03/11/2026.
+> El recorrido descrito a continuación ya no está disponible en la aplicación.
+> La integración vigente se utiliza desde **Sincronización** y **Cartera**.
+
 ## Objetivo
 
 Explorar los seis endpoints de GeoPagos y SUCIVE desde `/pruebas-api` para
