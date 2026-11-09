@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\User;
+use App\Services\Seguridad\CatalogoPermisos;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -17,30 +18,26 @@ class AuthSeeder extends Seeder
         $aprobador = Rol::firstOrCreate(['nombre' => 'APROBADOR'], ['descripcion' => 'Rol de aprobador']);
         $analista = Rol::firstOrCreate(['nombre' => 'ANALISTA'], ['descripcion' => 'Rol de analista']);
 
-        $permisos = [
-            ['nombre' => 'ver_cartera', 'descripcion' => 'Ver cartera'],
-            ['nombre' => 'registrar_acciones', 'descripcion' => 'Registrar acciones'],
-            ['nombre' => 'editar_contactos', 'descripcion' => 'Editar contactos'],
-            ['nombre' => 'validar_acciones', 'descripcion' => 'Validar acciones'],
-            ['nombre' => 'configurar_rangos', 'descripcion' => 'Configurar rangos de mora'],
-            ['nombre' => 'administrar_tipos_accion', 'descripcion' => 'Administrar tipos de acción'],
-            ['nombre' => 'administrar_clasificaciones_mora', 'descripcion' => 'Administrar clasificaciones y rangos de mora'],
-            ['nombre' => 'ver_auditoria', 'descripcion' => 'Ver auditoría'],
-            ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
-            ['nombre' => 'ver_sincronizacion', 'descripcion' => 'Ver estado de la sincronización'],
-            ['nombre' => 'sincronizar', 'descripcion' => 'Ejecutar la sincronización con la API institucional'],
-        ];
-
-        foreach ($permisos as $permiso) {
-            Permiso::firstOrCreate(['nombre' => $permiso['nombre']], ['descripcion' => $permiso['descripcion']]);
+        foreach (CatalogoPermisos::todos() as $nombre => $descripcion) {
+            Permiso::firstOrCreate(['nombre' => $nombre], ['descripcion' => $descripcion]);
         }
 
-        // Reparto provisional sujeto a USR-01; resolver por nombre, no por ID.
+        // Solo inicializar roles nuevos: una matriz vacía también puede ser intencional.
         $porNombre = fn (array $nombres) => Permiso::whereIn('nombre', $nombres)->pluck('id')->toArray();
-        $admin->permisos()->sync(Permiso::pluck('id')->toArray());
-        $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
-        $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
-        $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria']));
+        if ($admin->wasRecentlyCreated) {
+            $admin->permisos()->sync($porNombre(array_keys(CatalogoPermisos::todos())));
+        }
+        // Incorporar las nuevas capacidades exclusivas sin reemplazar permisos existentes.
+        $admin->permisos()->syncWithoutDetaching($porNombre(array_keys(CatalogoPermisos::PROTEGIDOS)));
+        if ($analista->wasRecentlyCreated) {
+            $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
+        }
+        if ($notificador->wasRecentlyCreated) {
+            $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
+        }
+        if ($aprobador->wasRecentlyCreated) {
+            $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria']));
+        }
 
         $usuarios = [
             ['silvana.pereyra@imsj.gub.uy', 'Silvana Pereyra', $admin],
@@ -55,7 +52,9 @@ class AuthSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'estado' => 'activo',
             ]);
-            $usuario->roles()->sync([$rol->id]);
+            if ($usuario->wasRecentlyCreated) {
+                $usuario->roles()->sync([$rol->id]);
+            }
         }
     }
 }

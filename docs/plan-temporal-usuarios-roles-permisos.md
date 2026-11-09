@@ -1,0 +1,130 @@
+# Plan temporal: administración de usuarios, roles y permisos
+
+## Propósito y ciclo de vida
+
+Documento de trabajo para implementar la parte de seguridad del Sprint 5 (GM-40, GM-41 y GM-42), ampliada con administración de usuarios y una matriz editable de permisos.
+
+**Este documento es temporal. Al completar y verificar toda la implementación, debe eliminarse del repositorio.** No trasladar el plan ni su historial de ejecución a otro documento. Si una decisión afecta documentación vigente de uso o arquitectura, actualizar únicamente esa documentación con el comportamiento final.
+
+Actualizar las casillas conforme se complete y verifique cada iteración. Luego se retomarán las tareas pendientes de resultados y trazabilidad del Sprint 4.
+
+## Alcance acordado
+
+- Dos pestañas dentro de Configuración: **Usuarios** y **Roles y permisos**.
+- Acceso exclusivo a usuarios que tengan el rol Administrador, tanto en la interfaz como en rutas y API. Los demás roles no podrán recibir estas capacidades mediante la matriz.
+- Usuarios con nombre, correo único, estado y uno o más roles. Los permisos efectivos son la unión de los permisos de sus roles.
+- Cuatro roles existentes: Administrador, Analista, Notificador y Aprobador. No se incluye crear ni eliminar roles.
+- Alta con contraseña temporal asignada por el administrador. Cambio obligatorio antes de acceder al sistema.
+- Contraseñas de al menos 12 caracteres para altas, restablecimientos y cambios nuevos.
+- El administrador puede editar usuarios y sus roles, restablecer contraseñas, desactivar y reactivar cuentas.
+- Restablecer una contraseña invalida las sesiones previas y obliga a cambiar la nueva contraseña temporal.
+- Desactivar una cuenta bloquea también sus sesiones abiertas. Reactivarla conserva sus roles e historial.
+- Un administrador no puede desactivarse ni quitarse su propio rol Administrador. Debe conservarse al menos un administrador activo.
+- La matriz permite editar permisos de Analista, Notificador y Aprobador. Los permisos del Administrador están protegidos.
+- Cambios de roles y permisos efectivos también durante sesiones abiertas, sin depender de un nuevo inicio de sesión.
+- Auditoría de altas, modificaciones, cambios de roles y permisos, restablecimientos y cambios de estado. Nunca registrar contraseñas.
+- Usuarios existentes de los seeders conservan sus credenciales y comportamiento actual. No imponerles retroactivamente el cambio obligatorio ni restablecer sus contraseñas.
+- Los seeders deben inicializar datos sin sobrescribir asignaciones que ya existan.
+
+## Punto de partida revisado
+
+- Existen tablas y modelos de usuarios, roles, permisos y sus relaciones múltiples.
+- El backend usa el Gate de Laravel y middleware `can:<permiso>` en las rutas de negocio.
+- `/login` y `/me` devuelven roles y permisos; el frontend dispone de `puede()`.
+- Hay restricciones parciales en navegación, configuración, cartera y sincronización.
+- Falta uniformar la comprobación de cuenta activa y los controles visuales, especialmente en gestiones y acceso a Cartera.
+- No existen todavía las pantallas ni las rutas API de administración acordadas.
+- `AuthSeeder` usa `sync` para permisos de roles y roles de usuarios de prueba: debe dejar de sobrescribir asignaciones existentes.
+- Hay pruebas de permisos por módulo; su existencia no implica que se hayan ejecutado durante este análisis.
+
+## Iteraciones
+
+### 1. Base de datos y configuración inicial
+
+- [x] Revisar migraciones, modelos, seeders y documentación de seguridad vigente antes de modificar la estructura.
+- [x] Incorporar el indicador de cambio obligatorio de contraseña, preservando el acceso de las cuentas existentes.
+- [x] Reutilizar las relaciones de usuarios, roles y permisos existentes.
+- [x] Definir el catálogo editable y las capacidades administrativas protegidas.
+- [x] Ajustar el seeder para inicializar datos sin reemplazar asignaciones existentes.
+- [x] Verificar instalación nueva y repetición del seeder después de modificar asignaciones.
+
+Implementado: `users.debe_cambiar_password` (booleano, inicialmente falso), catálogo central `CatalogoPermisos` y autorización exclusiva por rol Administrador para `administrar_usuarios` y `administrar_roles_permisos`. El seeder conserva asignaciones existentes, incluso roles sin permisos; únicamente incorpora al Administrador las dos nuevas capacidades protegidas sin retirar sus permisos anteriores. El catálogo conserva las claves históricas; catalogar un permiso no implementa la funcionalidad correspondiente.
+
+Verificación: suite completa del backend aprobada (211 pruebas, 1457 aserciones), incluyendo cuatro pruebas nuevas de inicialización, repetición, conservación de cuentas y exclusividad administrativa. Migración ejecutada en la base de pruebas; pendiente aplicar en el entorno de desarrollo al desplegar estos cambios.
+
+**Criterio de cierre:** estructura preparada y seeders que conservan la configuración administrada.
+
+### 2. Seguridad de sesiones y cambio de contraseña
+
+- [ ] Bloquear globalmente cuentas desactivadas.
+- [ ] Restringir cuentas con contraseña temporal al cambio de contraseña, consulta mínima de sesión necesaria y cierre de sesión.
+- [ ] Implementar el cambio de contraseña con confirmación y mínimo de 12 caracteres.
+- [ ] Crear la pantalla obligatoria previa al acceso normal al sistema.
+- [ ] Implementar invalidación de sesiones para restablecimiento y desactivación según el mecanismo de sesión existente.
+- [ ] Preparar la actualización de roles y permisos durante sesiones abiertas.
+- [ ] Probar intentos directos contra la API con contraseña temporal y cuentas desactivadas.
+
+**Criterio de cierre:** las restricciones son efectivas en el servidor y el usuario puede completar el cambio obligatorio.
+
+### 3. Administración de usuarios: backend
+
+- [ ] Crear endpoints exclusivos para administradores para listar y consultar usuarios.
+- [ ] Implementar alta con contraseña temporal y uno o más roles.
+- [ ] Implementar edición de nombre, correo y roles.
+- [ ] Implementar desactivación, reactivación y restablecimiento de contraseña.
+- [ ] Validar correo único, roles existentes y al menos un rol.
+- [ ] Proteger la cuenta propia del administrador y la permanencia de un administrador activo, incluyendo modificaciones concurrentes.
+- [ ] Registrar cambios en auditoría sin secretos.
+- [ ] Verificar accesos permitidos, denegados y reglas de negocio mediante pruebas del backend.
+
+**Criterio de cierre:** ciclo de administración funcional y protegido desde la API.
+
+### 4. Pestaña Usuarios
+
+- [ ] Integrar la pestaña en Configuración solo para administradores.
+- [ ] Incorporar listado, búsqueda y filtros por estado y rol.
+- [ ] Implementar alta y edición con selección múltiple de roles.
+- [ ] Incorporar restablecimiento de contraseña, desactivación y reactivación.
+- [ ] Mostrar validaciones y confirmaciones claras en español, respetando componentes y patrones existentes.
+- [ ] Verificar los recorridos de administración y las restricciones de acceso directo.
+
+**Criterio de cierre:** el administrador puede gestionar cuentas desde la interfaz.
+
+### 5. Pestaña Roles y permisos
+
+- [ ] Exponer la matriz actual mediante API exclusiva para administradores.
+- [ ] Permitir editar permisos de Analista, Notificador y Aprobador con guardado explícito.
+- [ ] Proteger permisos del Administrador e impedir conceder administración de usuarios y roles a otros perfiles desde la API.
+- [ ] Incorporar la matriz en Configuración, con filas de permisos y columnas de roles.
+- [ ] Registrar cambios en auditoría.
+- [ ] Aplicar la unión de permisos de todos los roles y actualizar sesiones abiertas.
+- [ ] Probar concesión y revocación de permisos, incluyendo usuarios con varios roles.
+
+**Criterio de cierre:** matriz editable y permisos efectivos coherentes con lo guardado.
+
+### 6. Unificación de autorizaciones en la interfaz
+
+- [ ] Revisar menús, rutas y botones con una lógica de autorización consistente.
+- [ ] Completar controles de Cartera, contribuyentes y gestiones.
+- [ ] Restringir editar, validar y observar gestiones según permisos efectivos.
+- [ ] Incorporar una vista de acceso denegado para rutas sin autorización.
+- [ ] Resolver el destino inicial cuando el usuario no pueda acceder a Cartera.
+- [ ] Comprobar correspondencia entre restricciones visuales y autorización del backend.
+
+**Criterio de cierre:** navegación y operaciones visibles coinciden con los permisos actuales del usuario.
+
+### 7. Validación integral y cierre
+
+- [ ] Verificar alta → ingreso → cambio obligatorio → acceso normal.
+- [ ] Verificar restablecimiento con una sesión abierta y rechazo de credenciales anteriores.
+- [ ] Verificar desactivación y reactivación, conservando historial y roles.
+- [ ] Verificar combinación de roles y retiro de uno de ellos.
+- [ ] Verificar modificación de la matriz con usuarios conectados.
+- [ ] Verificar accesos directos no autorizados en rutas y API.
+- [ ] Verificar protecciones de administradores y registros de auditoría.
+- [ ] Verificar que ejecutar nuevamente el seeder conserva las modificaciones.
+- [ ] Ejecutar las pruebas y comprobaciones de calidad pertinentes del backend y frontend.
+- [ ] Actualizar solo la documentación permanente afectada con el comportamiento final.
+- [ ] **Eliminar `docs/plan-temporal-usuarios-roles-permisos.md` al completar todos los puntos anteriores. No conservar una copia del plan.**
+
+**Criterio de cierre:** funcionalidad verificada, documentación vigente ajustada y este documento temporal eliminado.
