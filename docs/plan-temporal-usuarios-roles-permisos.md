@@ -122,13 +122,21 @@ Verificación: compilación correcta; 23 pruebas del frontend aprobadas; lint si
 
 ### 5. Pestaña Roles y permisos
 
-- [ ] Exponer la matriz actual mediante API exclusiva para administradores.
-- [ ] Permitir editar permisos de Analista, Notificador y Aprobador con guardado explícito.
-- [ ] Proteger permisos del Administrador e impedir conceder administración de usuarios y roles a otros perfiles desde la API.
-- [ ] Incorporar la matriz en Configuración, con filas de permisos y columnas de roles.
-- [ ] Registrar cambios en auditoría.
-- [ ] Aplicar la unión de permisos de todos los roles y actualizar sesiones abiertas.
-- [ ] Probar concesión y revocación de permisos, incluyendo usuarios con varios roles.
+- [x] Exponer la matriz actual mediante API exclusiva para administradores.
+- [x] Permitir editar permisos de Analista, Notificador y Aprobador con guardado explícito.
+- [x] Proteger permisos del Administrador e impedir conceder administración de usuarios y roles a otros perfiles desde la API.
+- [x] Incorporar la matriz en Configuración, con filas de permisos y columnas de roles.
+- [x] Registrar cambios en auditoría.
+- [x] Aplicar la unión de permisos de todos los roles y actualizar sesiones abiertas.
+- [x] Probar concesión y revocación de permisos, incluyendo usuarios con varios roles.
+
+Implementado en `/configuracion/roles-permisos`, con API `GET` y `PUT /api/configuracion/roles-permisos`. La respuesta `data` contiene `version`, `roles` y `permisos`. El guardado recibe la versión consultada y los tres roles editables (`id`, lista de nombres de permisos); permite listas vacías y rechaza roles protegidos, repetidos, ausentes y permisos no editables.
+
+La versión es una huella del contenido y catálogo de la matriz. Lectura y escritura comparten el bloqueo administrativo de UsuariosService; una versión obsoleta devuelve 409 sin escribir. La auditoría se registra por rol modificado en la misma transacción; un guardado sin cambios no genera registros adicionales. El frontend ofrece guardado y descarte explícitos; ante conflicto conserva el borrador y exige cargar el estado vigente antes de volver a guardar. Las celdas protegidas se muestran como valores de solo lectura.
+
+Los cambios son efectivos en la siguiente autorización de la API. La interfaz usa la actualización de perfil de la iteración 2 (cada 30 segundos mientras está visible y al recuperar el foco); no requiere cerrar sesión. El catálogo mantiene los permisos históricos, incluso aquellos cuya funcionalidad se completará en otros módulos.
+
+Verificación: 233 pruebas del backend aprobadas (1653 aserciones), 24 del frontend, compilación y formato PHP correctos; lint sin errores y con las siete advertencias preexistentes. Prueba Edge/Playwright con API simulada: edición, guardado, descarte, celdas protegidas, recuperación de conflicto 409, vista móvil y rechazo de acceso directo sin rol Administrador. Las pruebas del backend cubren unión de roles, revocación, rollback de auditoría y persistencia al repetir AuthSeeder.
 
 **Criterio de cierre:** matriz editable y permisos efectivos coherentes con lo guardado.
 

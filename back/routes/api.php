@@ -27,6 +27,11 @@ Route::get('/health', function () {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])->group(function () {
+    Route::middleware('can:administrar_roles_permisos')->prefix('configuracion/roles-permisos')->group(function () {
+        $controller = \App\Http\Controllers\Api\RolesPermisosController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::put('/', [$controller, 'update']);
+    });
     Route::middleware('can:administrar_usuarios')->prefix('configuracion/usuarios')->group(function () {
         $controller = \App\Http\Controllers\Api\UsuarioController::class;
         Route::get('/', [$controller, 'index']);

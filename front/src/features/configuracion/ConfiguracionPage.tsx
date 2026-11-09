@@ -1,16 +1,18 @@
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Tabs } from 'radix-ui'
-import { ChartBar, ListChecks, Users } from '@phosphor-icons/react'
+import { ChartBar, ListChecks, Users, ShieldCheck } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
 import { ClasificacionesMoraPage } from './mora/ClasificacionesMoraPage'
 import { configuracionesPermitidas } from './permisos'
 import { UsuariosPage } from './usuarios/UsuariosPage'
+import { RolesPermisosPage } from './roles/RolesPermisosPage'
 
 const iconosPorPestana = {
   'clasificaciones-mora': ChartBar,
   'tipos-accion': ListChecks,
   usuarios: Users,
+  'roles-permisos': ShieldCheck,
 }
 
 export function ConfiguracionPage() {
@@ -21,8 +23,8 @@ export function ConfiguracionPage() {
   const actual = pathname.split('/')[2]
   const primera = pestanas[0]
 
-  if (actual === 'usuarios' && !usuario?.roles.includes('ADMINISTRADOR')) {
-    return <section role="alert" className="space-y-2"><h1 className="text-lg font-semibold">Acceso denegado</h1><p>No tenés permiso para administrar usuarios.</p></section>
+  if ((actual === 'usuarios' || actual === 'roles-permisos') && !usuario?.roles.includes('ADMINISTRADOR')) {
+    return <section role="alert" className="space-y-2"><h1 className="text-lg font-semibold">Acceso denegado</h1><p>No tenés permiso para acceder a esta sección de administración.</p></section>
   }
   if (!primera) return <Navigate to="/cartera" replace />
   if (!pestanas.some(pestana => pestana.valor === actual)) {
@@ -44,7 +46,7 @@ export function ConfiguracionPage() {
       </Tabs.List>
     </div>
     {pestanas.map(pestana => <Tabs.Content key={pestana.valor} value={pestana.valor} className={`${transicionContenido} outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
-      {pestana.valor === 'clasificaciones-mora' ? <ClasificacionesMoraPage /> : pestana.valor === 'usuarios' ? <UsuariosPage /> : <TiposAccionPage />}
+      {pestana.valor === 'clasificaciones-mora' ? <ClasificacionesMoraPage /> : pestana.valor === 'usuarios' ? <UsuariosPage /> : pestana.valor === 'roles-permisos' ? <RolesPermisosPage /> : <TiposAccionPage />}
     </Tabs.Content>)}
   </Tabs.Root>
 }
