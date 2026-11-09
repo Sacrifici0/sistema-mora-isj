@@ -68,6 +68,8 @@ async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 
   const cuerpo = await res.json().catch(() => ({}))
   if (!res.ok) {
+    if (res.status === 401 || cuerpo.codigo === 'SESION_REVOCADA') window.dispatchEvent(new Event('sesion-expirada'))
+    else if (res.status === 403 && ruta !== '/me') window.dispatchEvent(new Event('permisos-desactualizados'))
     throw new ApiError(res.status, mensajeVisible(res.status, cuerpo.message), cuerpo.errors ?? {})
   }
 

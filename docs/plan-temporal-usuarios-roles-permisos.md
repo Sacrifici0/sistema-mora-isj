@@ -50,19 +50,25 @@ Actualizar las casillas conforme se complete y verifique cada iteración. Luego 
 
 Implementado: `users.debe_cambiar_password` (booleano, inicialmente falso), catálogo central `CatalogoPermisos` y autorización exclusiva por rol Administrador para `administrar_usuarios` y `administrar_roles_permisos`. El seeder conserva asignaciones existentes, incluso roles sin permisos; únicamente incorpora al Administrador las dos nuevas capacidades protegidas sin retirar sus permisos anteriores. El catálogo conserva las claves históricas; catalogar un permiso no implementa la funcionalidad correspondiente.
 
-Verificación: suite completa del backend aprobada (211 pruebas, 1457 aserciones), incluyendo cuatro pruebas nuevas de inicialización, repetición, conservación de cuentas y exclusividad administrativa. Migración ejecutada en la base de pruebas; pendiente aplicar en el entorno de desarrollo al desplegar estos cambios.
+Verificación: suite completa del backend aprobada (211 pruebas, 1457 aserciones), incluyendo cuatro pruebas nuevas de inicialización, repetición, conservación de cuentas y exclusividad administrativa. Migración verificada en pruebas y aplicada en desarrollo junto con la iteración 2.
 
 **Criterio de cierre:** estructura preparada y seeders que conservan la configuración administrada.
 
 ### 2. Seguridad de sesiones y cambio de contraseña
 
-- [ ] Bloquear globalmente cuentas desactivadas.
-- [ ] Restringir cuentas con contraseña temporal al cambio de contraseña, consulta mínima de sesión necesaria y cierre de sesión.
-- [ ] Implementar el cambio de contraseña con confirmación y mínimo de 12 caracteres.
-- [ ] Crear la pantalla obligatoria previa al acceso normal al sistema.
-- [ ] Implementar invalidación de sesiones para restablecimiento y desactivación según el mecanismo de sesión existente.
-- [ ] Preparar la actualización de roles y permisos durante sesiones abiertas.
-- [ ] Probar intentos directos contra la API con contraseña temporal y cuentas desactivadas.
+- [x] Bloquear globalmente cuentas desactivadas.
+- [x] Restringir cuentas con contraseña temporal al cambio de contraseña, consulta mínima de sesión necesaria y cierre de sesión.
+- [x] Implementar el cambio de contraseña con confirmación y mínimo de 12 caracteres.
+- [x] Crear la pantalla obligatoria previa al acceso normal al sistema.
+- [x] Implementar invalidación de sesiones para restablecimiento y desactivación según el mecanismo de sesión existente.
+- [x] Preparar la actualización de roles y permisos durante sesiones abiertas.
+- [x] Probar intentos directos contra la API con contraseña temporal y cuentas desactivadas.
+
+Implementado: middleware `VerificarCuenta` en la API autenticada y autorización del canal privado; `PUT /api/me/password`; pantalla `/cambiar-contrasena`; servicio interno `SeguridadCuenta` para cambio, restablecimiento y desactivación con auditoría transaccional. Las operaciones administrativas se conectarán con sus endpoints y protecciones de administradores en la iteración 3.
+
+La revocación incrementa `users.version_sesion`, rota el token de «recordarme» y elimina tokens personales. La sesión actual se renueva al cambiar la contraseña; las anteriores se rechazan en su siguiente petición incluso después de reactivar una cuenta. La autorización del backend consulta los permisos vigentes; la interfaz refresca `/me` cada 30 segundos mientras está visible, al recuperar el foco y ante errores de permisos. Esta actualización visual es periódica, no una notificación instantánea por WebSocket.
+
+Verificación: 217 pruebas del backend aprobadas (1503 aserciones); 22 pruebas del frontend aprobadas; compilación del frontend y formato PHP correctos. Lint sin errores, con siete advertencias preexistentes. Migraciones de las iteraciones 1 y 2 aplicadas en desarrollo. La pantalla tiene verificación de compilación; queda la revisión visual integral de la iteración 7.
 
 **Criterio de cierre:** las restricciones son efectivas en el servidor y el usuario puede completar el cambio obligatorio.
 

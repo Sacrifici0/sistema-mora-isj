@@ -13,6 +13,12 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    protected $attributes = [
+        'estado' => 'activo',
+        'debe_cambiar_password' => false,
+        'version_sesion' => 0,
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -50,6 +56,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'ultimo_acceso' => 'datetime',
             'debe_cambiar_password' => 'boolean',
+            'version_sesion' => 'integer',
         ];
     }
 

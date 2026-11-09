@@ -26,7 +26,7 @@ Route::get('/health', function () {
 // Límite por IP: cada intento escribe en la auditoría.
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])->group(function () {
     Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
         $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;
         Route::get('/mora-general', [$controller, 'general']);
@@ -38,8 +38,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
     });
 
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
+    Route::put('/me/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:6,1')->name('auth.password');
 
     // /cartera/resumen antes de /cartera/{deuda}, si no la ruta con parametro la captura.
     Route::middleware('can:ver_cartera')->group(function () {

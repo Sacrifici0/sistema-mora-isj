@@ -4,6 +4,7 @@ import { AuthProvider } from '@/shared/auth/AuthContext'
 import { useAuth } from '@/shared/auth/useAuth'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { CambiarPasswordPage } from '@/features/auth/CambiarPasswordPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
@@ -46,8 +47,16 @@ function Rutas() {
     )
   }
 
+  if (usuario.debe_cambiar_password) {
+    return <Routes>
+      <Route path="/cambiar-contrasena" element={<CambiarPasswordPage />} />
+      <Route path="*" element={<Navigate to="/cambiar-contrasena" replace />} />
+    </Routes>
+  }
+
   return (
     <Routes>
+      <Route path="/cambiar-contrasena" element={<Navigate to="/cartera" replace />} />
       <Route path="/" element={<Navigate to="/cartera" replace />} />
       <Route path="/ingresar" element={<Navigate to="/cartera" replace />} />
       <Route element={<AppLayout />}>

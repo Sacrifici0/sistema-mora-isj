@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auditoria\Auditor;
+use App\Services\Seguridad\SeguridadCuenta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($datos, $request->boolean('recordarme'))) {
+        if (! Auth::guard('web')->attempt($datos, $request->boolean('recordarme'))) {
             // El actor es desconocido: la cuenta intentada va como registro afectado, sin email ni contraseña.
             $this->registrarIngresoFallido(User::where('email', $datos['email'])->value('id'), null);
 
@@ -30,18 +31,19 @@ class AuthController extends Controller
             ]);
         }
 
-        $usuario = $request->user();
+        $usuario = Auth::guard('web')->user();
 
         if ($usuario->estado !== 'activo') {
-            Auth::logout();
+            Auth::guard('web')->logout();
             $this->registrarIngresoFallido($usuario->id, $usuario->id);
 
             throw ValidationException::withMessages([
-                'email' => 'El usuario no esta habilitado para ingresar.',
+                'email' => 'El usuario no está habilitado para ingresar.',
             ]);
         }
 
         $request->session()->regenerate();
+        $request->session()->put('version_sesion', $usuario->version_sesion);
         $usuario->forceFill(['ultimo_acceso' => now()])->save();
         $this->auditor->registrar(Auditor::INICIAR_SESION, 'sesion', $usuario->id);
 
@@ -68,8 +70,31 @@ class AuthController extends Controller
         return response()->json($this->perfil($request->user()));
     }
 
+    public function cambiarPassword(Request $request, SeguridadCuenta $seguridad): JsonResponse
+    {
+        $datos = $request->validate([
+            'password_actual' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed'],
+        ], [
+            'password_actual.required' => 'Ingresá tu contraseña actual.',
+            'password.required' => 'Ingresá una nueva contraseña.',
+            'password.min' => 'La contraseña debe tener al menos 12 caracteres.',
+            'password.max' => 'La contraseña no puede superar los 128 caracteres.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
+        ]);
+        $usuario = $seguridad->cambiarPassword($request->user(), $datos['password_actual'], $datos['password']);
+        if ($request->hasSession()) {
+            Auth::guard('web')->setUser($usuario);
+            $request->session()->regenerate();
+            $request->session()->put('version_sesion', $usuario->version_sesion);
+            $request->session()->put('password_hash_web', $usuario->password);
+        }
+
+        return response()->json($this->perfil($usuario));
+    }
+
     /** @return array<string, mixed> */
-    private function perfil(\App\Models\User $usuario): array
+    private function perfil(User $usuario): array
     {
         $usuario->load('roles.permisos');
 
@@ -78,6 +103,7 @@ class AuthController extends Controller
             'nombre' => $usuario->name,
             'email' => $usuario->email,
             'estado' => $usuario->estado,
+            'debe_cambiar_password' => $usuario->debe_cambiar_password,
             'ultimo_acceso' => $usuario->ultimo_acceso,
             'roles' => $usuario->roles->pluck('nombre'),
             'permisos' => $usuario->roles->flatMap->permisos->pluck('nombre')->unique()->values(),
