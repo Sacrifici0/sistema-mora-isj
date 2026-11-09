@@ -105,12 +105,18 @@ Verificación: suite completa del backend aprobada (227 pruebas, 1604 aserciones
 
 ### 4. Pestaña Usuarios
 
-- [ ] Integrar la pestaña en Configuración solo para administradores.
-- [ ] Incorporar listado, búsqueda y filtros por estado y rol.
-- [ ] Implementar alta y edición con selección múltiple de roles.
-- [ ] Incorporar restablecimiento de contraseña, desactivación y reactivación.
-- [ ] Mostrar validaciones y confirmaciones claras en español, respetando componentes y patrones existentes.
-- [ ] Verificar los recorridos de administración y las restricciones de acceso directo.
+- [x] Integrar la pestaña en Configuración solo para administradores.
+- [x] Incorporar listado, búsqueda y filtros por estado y rol.
+- [x] Implementar alta y edición con selección múltiple de roles.
+- [x] Incorporar restablecimiento de contraseña, desactivación y reactivación.
+- [x] Mostrar validaciones y confirmaciones claras en español, respetando componentes y patrones existentes.
+- [x] Verificar los recorridos de administración y las restricciones de acceso directo.
+
+Implementado en `/configuracion/usuarios`: listado paginado con búsqueda por nombre/correo, filtros y estados de carga/error/vacío. Paneles laterales reutilizan Sheet, campos y controles existentes; recuperan los datos actuales al abrir, evitan envíos duplicados y restauran el foco al cerrar. Las contraseñas temporales requieren confirmación; la edición normal no envía contraseña. Las acciones de estado explican sus consecuencias y requieren confirmación explícita. La cuenta propia tiene desactivación bloqueada y rol Administrador no removible. Restablecer la contraseña propia cierra la sesión; editar el perfil propio solicita su actualización.
+
+La pestaña depende del rol Administrador, no del permiso nominal; el acceso directo de otros roles muestra «Acceso denegado». Configuración permanece accesible para administradores aunque no tengan permisos de las otras pestañas.
+
+Verificación: compilación correcta; 23 pruebas del frontend aprobadas; lint sin errores y con las siete advertencias preexistentes. Prueba de navegador Edge/Playwright con API simulada: alta multirrol, confirmación de contraseña, edición sin enviar contraseña, restablecimiento, desactivación/reactivación, protección de cuenta propia, panel de 390 px y acceso directo denegado. Sin errores de ejecución del navegador. La validación integral contra la API real queda en la iteración 7.
 
 **Criterio de cierre:** el administrador puede gestionar cuentas desde la interfaz.
 

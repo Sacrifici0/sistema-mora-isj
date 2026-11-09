@@ -10,6 +10,12 @@ test('configuración admite cada permiso independiente y no expone pestañas aje
   assert.equal(configuracionesPermitidas(['administrar_tipos_accion', 'administrar_clasificaciones_mora']).length, 2)
 })
 
+test('usuarios exige el rol administrador, incluso si otro rol tiene el permiso nominal', () => {
+  assert.deepEqual(configuracionesPermitidas(['administrar_usuarios'], ['ANALISTA']), [])
+  assert.deepEqual(configuracionesPermitidas([], ['ANALISTA', 'ADMINISTRADOR']).map(p => p.valor), ['usuarios'])
+  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion'], ['ADMINISTRADOR']).map(p => p.valor), ['tipos-accion', 'usuarios'])
+})
+
 test('códigos conservan precisión y normalizan separadores, ceros y duplicados', () => {
   assert.deepEqual(normalizarCodigos(' 07502;7503\n7502,000 99999999999999999999 '), ['0', '7502', '7503', '99999999999999999999'])
   for (const valor of ['', 'texto', '1.5', '-1', '1e3', '123456789012345678901']) assert.throws(() => normalizarCodigos(valor))

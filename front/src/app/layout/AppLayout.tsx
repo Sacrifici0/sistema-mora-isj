@@ -146,7 +146,7 @@ function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta:
 }
 
 function Rail() {
-  const { puede } = useAuth()
+  const { puede, usuario } = useAuth()
   const { historial } = useImportaciones()
   const sincronizando = historial.some(enCurso)
   const { pathname } = useLocation()
@@ -154,7 +154,8 @@ function Rail() {
   // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
   const elementos = navegacion.filter((item) => item.ruta
     && (!item.permiso || puede(item.permiso))
-    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede)))
+    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede)
+      || (item.clave === 'configuracion' && usuario?.roles.includes('ADMINISTRADOR'))))
 
   function alternar() {
     setContraida((previo) => {
