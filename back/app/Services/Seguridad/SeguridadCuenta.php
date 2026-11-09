@@ -32,7 +32,7 @@ class SeguridadCuenta
         });
     }
 
-    // Operaciones internas para los endpoints administrativos de la próxima iteración.
+    // UsuariosService aplica la autorización administrativa y las protecciones antes de invocarlas.
     public function restablecerPassword(User $usuario, string $temporal): void
     {
         validator(['password' => $temporal], ['password' => ['required', 'string', 'min:12', 'max:128']])->validate();

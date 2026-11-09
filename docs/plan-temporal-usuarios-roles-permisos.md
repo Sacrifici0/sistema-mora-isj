@@ -74,14 +74,32 @@ Verificación: 217 pruebas del backend aprobadas (1503 aserciones); 22 pruebas d
 
 ### 3. Administración de usuarios: backend
 
-- [ ] Crear endpoints exclusivos para administradores para listar y consultar usuarios.
-- [ ] Implementar alta con contraseña temporal y uno o más roles.
-- [ ] Implementar edición de nombre, correo y roles.
-- [ ] Implementar desactivación, reactivación y restablecimiento de contraseña.
-- [ ] Validar correo único, roles existentes y al menos un rol.
-- [ ] Proteger la cuenta propia del administrador y la permanencia de un administrador activo, incluyendo modificaciones concurrentes.
-- [ ] Registrar cambios en auditoría sin secretos.
-- [ ] Verificar accesos permitidos, denegados y reglas de negocio mediante pruebas del backend.
+- [x] Crear endpoints exclusivos para administradores para listar y consultar usuarios.
+- [x] Implementar alta con contraseña temporal y uno o más roles.
+- [x] Implementar edición de nombre, correo y roles.
+- [x] Implementar desactivación, reactivación y restablecimiento de contraseña.
+- [x] Validar correo único, roles existentes y al menos un rol.
+- [x] Proteger la cuenta propia del administrador y la permanencia de un administrador activo, incluyendo modificaciones concurrentes.
+- [x] Registrar cambios en auditoría sin secretos.
+- [x] Verificar accesos permitidos, denegados y reglas de negocio mediante pruebas del backend.
+
+Contrato disponible para la iteración 4 (prefijo `/api/configuracion/usuarios`):
+
+| Método y ruta | Entrada / resultado |
+| --- | --- |
+| `GET /` | Lista paginada; filtros `q`, `estado`, `rol_id`, `page`, `per_page` (máximo 100). |
+| `GET /roles` | Catálogo de los cuatro roles asignables, con identificador, nombre y descripción. |
+| `GET /{id}` | Detalle del usuario. |
+| `POST /` | `nombre`, `email`, `password`, `roles` (lista de identificadores); crea cuenta activa con cambio obligatorio y responde 201. |
+| `PUT /{id}` | `nombre`, `email`, `roles`; conserva contraseña y estado. |
+| `PATCH /{id}/estado` | `estado`: `activo` o `inactivo`. |
+| `PUT /{id}/password` | `password`: nueva contraseña temporal; revoca sesiones y exige cambio. |
+
+Las respuestas usan `data`; la lista incluye `links` y `meta`. El usuario expone `id`, `nombre`, `email`, `estado`, `debe_cambiar_password`, `ultimo_acceso` y `roles` (`id`, `nombre`). Nunca expone contraseñas, tokens ni versión de sesión. Los correos nuevos se normalizan a minúsculas y la unicidad se comprueba sin distinguir mayúsculas. No hay eliminación física.
+
+Las escrituras se serializan con un bloqueo transaccional de la fila del rol Administrador y revalidan al actor después de adquirirlo. La auditoría participa en la misma transacción: sus fallos revierten altas, roles y revocación de credenciales. Las operaciones repetidas sin cambios no duplican auditoría ni revocaciones de estado.
+
+Verificación: suite completa del backend aprobada (227 pruebas, 1604 aserciones), con diez pruebas nuevas de API y concurrencia. Incluye bloqueo comprobado desde una segunda conexión real a PostgreSQL, actor con permisos revocados, protecciones de cuenta propia y rollback ante fallos de auditoría. Formato PHP y comprobación de diff correctos.
 
 **Criterio de cierre:** ciclo de administración funcional y protegido desde la API.
 

@@ -27,6 +27,17 @@ Route::get('/health', function () {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])->group(function () {
+    Route::middleware('can:administrar_usuarios')->prefix('configuracion/usuarios')->group(function () {
+        $controller = \App\Http\Controllers\Api\UsuarioController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::get('/roles', [$controller, 'roles']);
+        Route::post('/', [$controller, 'store']);
+        Route::get('/{usuario}', [$controller, 'show'])->whereNumber('usuario');
+        Route::put('/{usuario}', [$controller, 'update'])->whereNumber('usuario');
+        Route::patch('/{usuario}/estado', [$controller, 'estado'])->whereNumber('usuario')->name('usuarios.estado');
+        Route::put('/{usuario}/password', [$controller, 'password'])->whereNumber('usuario')->name('usuarios.password');
+    });
+
     Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
         $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;
         Route::get('/mora-general', [$controller, 'general']);
