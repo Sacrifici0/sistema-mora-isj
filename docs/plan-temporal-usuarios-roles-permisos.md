@@ -142,12 +142,18 @@ Verificación: 233 pruebas del backend aprobadas (1653 aserciones), 24 del front
 
 ### 6. Unificación de autorizaciones en la interfaz
 
-- [ ] Revisar menús, rutas y botones con una lógica de autorización consistente.
-- [ ] Completar controles de Cartera, contribuyentes y gestiones.
-- [ ] Restringir editar, validar y observar gestiones según permisos efectivos.
-- [ ] Incorporar una vista de acceso denegado para rutas sin autorización.
-- [ ] Resolver el destino inicial cuando el usuario no pueda acceder a Cartera.
-- [ ] Comprobar correspondencia entre restricciones visuales y autorización del backend.
+- [x] Revisar menús, rutas y botones con una lógica de autorización consistente.
+- [x] Completar controles de Cartera, contribuyentes y gestiones.
+- [x] Restringir editar, validar y observar gestiones según permisos efectivos.
+- [x] Incorporar una vista de acceso denegado para rutas sin autorización.
+- [x] Resolver el destino inicial cuando el usuario no pueda acceder a Cartera.
+- [x] Comprobar correspondencia entre restricciones visuales y autorización del backend.
+
+Implementado: `puedeAcceder` centraliza el acceso a secciones y pestañas para rutas y menú; `destinoInicial` selecciona la primera sección habilitada. Las rutas prohibidas muestran «Acceso denegado» sin montar la pantalla ni consultar sus datos. Las cuentas sin secciones disponibles acceden a «Sin accesos asignados», con cierre de sesión. La página no encontrada también utiliza el destino autorizado.
+
+Los controles de edición y revisión de gestiones dependen de `registrar_acciones` y `validar_acciones`, respectivamente; los subpaneles abiertos dejan de mostrarse al actualizarse el perfil y perder el permiso. El panel de nueva gestión en Cartera también depende de su permiso. El perfil de autenticación expone capacidades administrativas efectivas según el rol Administrador, sin confiar en asignaciones nominales de permisos protegidos a otros roles.
+
+Verificación: 236 pruebas del backend aprobadas (1667 aserciones), 26 del frontend, compilación y formato PHP correctos; lint sin errores y con siete advertencias preexistentes. Prueba Edge/Playwright con API simulada aprobada: inicio sin accesos, inicio con solo auditoría, menú filtrado, acceso directo bloqueado sin consultar datos y revocación de permisos con el panel de observación abierto. Las pruebas del backend verifican rechazo de mutaciones directas, revocación en la siguiente petición y coherencia del perfil administrativo. La integración de navegador con API real queda para la iteración 7.
 
 **Criterio de cierre:** navegación y operaciones visibles coinciden con los permisos actuales del usuario.
 

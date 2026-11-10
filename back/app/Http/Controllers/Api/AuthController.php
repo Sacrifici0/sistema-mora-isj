@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auditoria\Auditor;
+use App\Services\Seguridad\CatalogoPermisos;
 use App\Services\Seguridad\SeguridadCuenta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -97,6 +98,11 @@ class AuthController extends Controller
     private function perfil(User $usuario): array
     {
         $usuario->load('roles.permisos');
+        $permisos = $usuario->roles->flatMap->permisos->pluck('nombre')
+            ->reject(fn ($permiso) => array_key_exists($permiso, CatalogoPermisos::PROTEGIDOS));
+        if ($usuario->roles->contains('nombre', CatalogoPermisos::ADMINISTRADOR)) {
+            $permisos = $permisos->concat(array_keys(CatalogoPermisos::PROTEGIDOS));
+        }
 
         return [
             'id' => $usuario->id,
@@ -106,7 +112,7 @@ class AuthController extends Controller
             'debe_cambiar_password' => $usuario->debe_cambiar_password,
             'ultimo_acceso' => $usuario->ultimo_acceso,
             'roles' => $usuario->roles->pluck('nombre'),
-            'permisos' => $usuario->roles->flatMap->permisos->pluck('nombre')->unique()->values(),
+            'permisos' => $permisos->unique()->values(),
         ];
     }
 }

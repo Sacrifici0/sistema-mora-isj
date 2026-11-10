@@ -7,6 +7,8 @@ import { ClasificacionesMoraPage } from './mora/ClasificacionesMoraPage'
 import { configuracionesPermitidas } from './permisos'
 import { UsuariosPage } from './usuarios/UsuariosPage'
 import { RolesPermisosPage } from './roles/RolesPermisosPage'
+import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
+import { puedeAcceder } from '@/shared/auth/accesos'
 
 const iconosPorPestana = {
   'clasificaciones-mora': ChartBar,
@@ -23,10 +25,7 @@ export function ConfiguracionPage() {
   const actual = pathname.split('/')[2]
   const primera = pestanas[0]
 
-  if ((actual === 'usuarios' || actual === 'roles-permisos') && !usuario?.roles.includes('ADMINISTRADOR')) {
-    return <section role="alert" className="space-y-2"><h1 className="text-lg font-semibold">Acceso denegado</h1><p>No tenés permiso para acceder a esta sección de administración.</p></section>
-  }
-  if (!primera) return <Navigate to="/cartera" replace />
+  if (!usuario || !primera || (actual && !puedeAcceder(usuario, pathname))) return <AccesoDenegado />
   if (!pestanas.some(pestana => pestana.valor === actual)) {
     return <Navigate to={`/configuracion/${primera.valor}`} replace />
   }

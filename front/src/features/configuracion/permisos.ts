@@ -1,3 +1,5 @@
+import { puedeAcceder } from '../../shared/auth/accesos.ts'
+
 export const pestanasConfiguracion = [
   { valor: 'clasificaciones-mora', nombre: 'Clasificaciones de mora', permiso: 'administrar_clasificaciones_mora' },
   { valor: 'tipos-accion', nombre: 'Tipos de acción', permiso: 'administrar_tipos_accion' },
@@ -6,6 +8,5 @@ export const pestanasConfiguracion = [
 ] as const
 
 export function configuracionesPermitidas(permisos: readonly string[], roles: readonly string[] = []) {
-  return pestanasConfiguracion.filter(pestana => pestana.valor === 'usuarios' || pestana.valor === 'roles-permisos'
-    ? roles.includes('ADMINISTRADOR') : permisos.includes(pestana.permiso))
+  return pestanasConfiguracion.filter(pestana => puedeAcceder({ permisos, roles }, `/configuracion/${pestana.valor}`))
 }

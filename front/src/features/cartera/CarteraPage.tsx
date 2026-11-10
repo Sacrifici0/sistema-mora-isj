@@ -13,8 +13,10 @@ import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
 import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCartera'
 import type { FiltrosCartera } from './types/cartera'
 import { NuevaGestionPanel } from './components/NuevaGestionPanel'
+import { useAuth } from '@/shared/auth/useAuth'
 
 export function CarteraPage() {
+  const { puede } = useAuth()
   const [filtros, setFiltros] = useState<FiltrosCartera>({
     orden: 'mora',
     direccion: 'desc',
@@ -160,14 +162,14 @@ export function CarteraPage() {
       )}
 
       <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} />
-        <NuevaGestionPanel
+        {puede('registrar_acciones') && <NuevaGestionPanel
   deudaId={deudaAGestionar}
   onCerrar={() => setDeudaAGestionar(null)}
   onRegistrada={() => {
     setDeudaAGestionar(null)
     setRevision(valor => valor + 1)
   }}
-/>
+/>}
     </div>
   )
 }

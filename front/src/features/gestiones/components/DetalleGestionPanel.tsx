@@ -23,6 +23,7 @@ import { etiquetaResultado } from '../lib/resultados'
 import { EstadoGestion } from './TablaGestiones'
 import { EditarGestionPanel } from './EditarGestionPanel'
 import { ObservarGestionPanel } from './ObservarGestionPanel'
+import { useAuth } from '@/shared/auth/useAuth'
 
 type Props = {
   gestionId: number | null
@@ -35,6 +36,7 @@ export function DetalleGestionPanel({
   onCerrar,
   onActualizada,
 }: Props) {
+  const { puede } = useAuth()
   const [resultado, setResultado] = useState<{
     id: number
     detalle?: DetalleGestion
@@ -110,6 +112,7 @@ export function DetalleGestionPanel({
   // Validar una gestión registrada.
   async function confirmarValidacion() {
     if (
+      !puede('validar_acciones') ||
       !detalle ||
       detalle.estado !== 'REGISTRADA' ||
       validando
@@ -180,7 +183,7 @@ export function DetalleGestionPanel({
           <div className="space-y-7">
 
             {/* BOTÓN EDITAR */}
-            {['REGISTRADA', 'OBSERVADA'].includes(detalle.estado) && (
+            {puede('registrar_acciones') && ['REGISTRADA', 'OBSERVADA'].includes(detalle.estado) && (
               <div className="flex justify-end">
                 <Button
                   type="button"
@@ -291,7 +294,7 @@ export function DetalleGestionPanel({
             </Seccion>
 
             {/* BOTONES VALIDAR Y OBSERVAR */}
-            {detalle.estado === 'REGISTRADA' && (
+            {puede('validar_acciones') && detalle.estado === 'REGISTRADA' && (
               <div className="space-y-3 border-t border-border pt-5">
                 <p className="text-sm font-medium">
                   Revisión de la gestión
@@ -336,7 +339,7 @@ export function DetalleGestionPanel({
       </PanelLateral>
 
       {/* PANEL DE EDICIÓN */}
-      <PresenciaPanel>{editando && detalle && (
+      <PresenciaPanel>{puede('registrar_acciones') && editando && detalle && (
         <EditarGestionPanel
           gestion={detalle}
           onCerrar={() => setEditando(false)}
@@ -345,7 +348,7 @@ export function DetalleGestionPanel({
       )}</PresenciaPanel>
 
       {/* FORMULARIO PARA OBSERVAR */}
-      <PresenciaPanel>{observando && detalle && (
+      <PresenciaPanel>{puede('validar_acciones') && observando && detalle && (
         <ObservarGestionPanel
           gestionId={detalle.id}
           onCerrar={() => setObservando(false)}

@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { puedeAcceder } from '@/shared/auth/accesos'
 import { CircleNotch, Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -146,16 +147,13 @@ function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta:
 }
 
 function Rail() {
-  const { puede, usuario } = useAuth()
+  const { usuario } = useAuth()
   const { historial } = useImportaciones()
   const sincronizando = historial.some(enCurso)
   const { pathname } = useLocation()
   const [contraida, setContraida] = useState(leerContraida)
   // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
-  const elementos = navegacion.filter((item) => item.ruta
-    && (!item.permiso || puede(item.permiso))
-    && (!item.algunoDeLosPermisos || item.algunoDeLosPermisos.some(puede)
-      || (item.clave === 'configuracion' && usuario?.roles.includes('ADMINISTRADOR'))))
+  const elementos = navegacion.filter(item => item.ruta && usuario && puedeAcceder(usuario, item.ruta))
 
   function alternar() {
     setContraida((previo) => {

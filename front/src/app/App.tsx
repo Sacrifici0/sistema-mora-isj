@@ -12,6 +12,8 @@ import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
 import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
 import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { PaginaNoEncontrada } from '@/app/PaginaNoEncontrada'
+import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
+import { destinoInicial, puedeAcceder } from '@/shared/auth/accesos'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -54,31 +56,33 @@ function Rutas() {
     </Routes>
   }
 
+  const inicio = destinoInicial(usuario)
   return (
     <Routes>
-      <Route path="/cambiar-contrasena" element={<Navigate to="/cartera" replace />} />
-      <Route path="/" element={<Navigate to="/cartera" replace />} />
-      <Route path="/ingresar" element={<Navigate to="/cartera" replace />} />
+      <Route path="/cambiar-contrasena" element={<Navigate to={inicio} replace />} />
+      <Route path="/" element={<Navigate to={inicio} replace />} />
+      <Route path="/ingresar" element={<Navigate to={inicio} replace />} />
       <Route element={<AppLayout />}>
-        <Route path="/cartera" element={<CarteraPage />} />
-        <Route path="/contribuyentes/:id" element={<ContribuyentePage />} />
+        <Route path="/sin-accesos" element={inicio === '/sin-accesos' ? <AccesoDenegado sinAccesos /> : <Navigate to={inicio} replace />} />
+        <Route path="/cartera" element={puedeAcceder(usuario, '/cartera') ? <CarteraPage /> : <AccesoDenegado />} />
+        <Route path="/contribuyentes/:id" element={puedeAcceder(usuario, '/contribuyentes') ? <ContribuyentePage /> : <AccesoDenegado />} />
         <Route
           path="/gestiones"
-          element={usuario.permisos.includes('ver_cartera')
+          element={puedeAcceder(usuario, '/gestiones')
             ? <HistorialGestionesPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/auditoria"
-          element={usuario.permisos.includes('ver_auditoria')
+          element={puedeAcceder(usuario, '/auditoria')
             ? <AuditoriaPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/sincronizacion"
-          element={usuario.permisos.includes('ver_sincronizacion')
+          element={puedeAcceder(usuario, '/sincronizacion')
             ? <SincronizacionPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/configuracion/*"
