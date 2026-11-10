@@ -254,6 +254,34 @@ secuencia disponibles estan en `dss.drawio.xml` y cubren parcialmente el catalog
 antes de implementarlo se deben revisar sus dependencias funcionales y de datos
 en el [registro central](../definiciones-pendientes.md) (`DOC-02`, `DOC-03`).
 
+### Autenticación y administración de accesos
+
+La SPA usa Laravel Sanctum con sesión en cookie del mismo origen y protección CSRF;
+no almacena un token de acceso en el navegador. `SESSION_LIFETIME` configura la duración
+de la sesión. El origen de la SPA debe estar incluido en los dominios stateful de Sanctum.
+
+`VerificarCuenta` rechaza cuentas inactivas y sesiones cuya `version_sesion` ya no coincide
+con la cuenta. Las cuentas con `debe_cambiar_password` solo pueden consultar su perfil,
+cambiar contraseña o cerrar sesión. Cambiar contraseña revoca las sesiones anteriores y
+renueva la actual; el restablecimiento administrativo exige un nuevo ingreso y cambio
+obligatorio. La revocación rota «recordarme» y elimina tokens personales.
+
+Los permisos efectivos son la unión de los roles. El Gate exige el rol Administrador
+para `administrar_usuarios` y `administrar_roles_permisos`, incluso si otro rol tiene
+asignado nominalmente alguno de esos permisos. Las API `/api/configuracion/usuarios`
+y `/api/configuracion/roles-permisos` aplican estas capacidades. La matriz conserva
+los cuatro roles existentes y solo permite editar permisos no protegidos de los tres
+roles no administrativos; su versión de contenido evita sobrescrituras obsoletas (409).
+Los cambios administrativos y su auditoría comparten una transacción y un bloqueo del
+rol Administrador; se revalida al actor antes de escribir y se protege la cuenta propia
+y la permanencia de un administrador activo.
+
+La navegación y las rutas comparten `puedeAcceder`; los controles dependen del permiso
+de cada operación. La SPA refresca `/me` cada 30 segundos mientras está visible, al
+recuperar el foco y ante errores de permisos. La API autoriza cada petición con el estado
+vigente. La autorización inicial de canales privados también verifica la cuenta;
+esto no implica desconexión activa de suscripciones WebSocket ya establecidas (OPS-04).
+
 ## 7. Supuestos y pendientes
 
 El estado y las propuestas para estos puntos se siguen en el
@@ -271,8 +299,9 @@ el incremento. Las decisiones de stack de este documento permanecen adoptadas.
 - **Pendiente:** frecuencia acordada de sincronizacion con la API institucional.
 - **Pendiente:** integracion con el sistema de usuarios de la Intendencia (LDAP, AD u
   otro). Mientras no se defina, el sistema administra sus propios usuarios, roles y
-  permisos segun el modelo de dominio. Debe concretarse el mecanismo de autenticacion
-  de la SPA y la politica de expiracion/revocacion para REST y canales privados.
+  permisos mediante el mecanismo local descrito arriba. Quedan por acordar la política
+  institucional de expiración, MFA e identidad y la revocación activa de suscripciones
+  WebSocket ya establecidas.
 - **Pendiente:** proveedor de los canales de notificacion (SMS, WhatsApp, correo). El
   sistema registra la accion y el canal; el medio concreto de envio depende de lo que
   contrate la Intendencia.

@@ -59,7 +59,30 @@ en lugar del seeder completo. Este comando no borra datos existentes.
 | `lorena.bentancor@imsj.gub.uy` | Notificador |
 | `gustavo.methol@imsj.gub.uy` | Aprobador |
 
-Son datos de desarrollo: no representan usuarios reales de la Intendencia.
+Son datos de desarrollo: no representan usuarios reales de la Intendencia. La contraseña
+indicada corresponde al alta inicial: repetir `AuthSeeder` conserva credenciales, estado,
+roles y permisos modificados, incluso roles sin permisos. Las cuentas existentes no
+reciben retroactivamente una contraseña temporal ni un cambio obligatorio.
+
+### Administración de accesos
+
+Solo el rol **Administrador** accede a **Configuración → Usuarios** y **Roles y permisos**.
+Desde Usuarios podés crear cuentas con uno o más roles, editar nombre/correo/roles,
+restablecer contraseñas y desactivar o reactivar cuentas.
+
+- Las altas y los restablecimientos requieren una contraseña temporal de 12 a 128
+  caracteres. La persona debe cambiarla antes de acceder a las secciones del sistema.
+- Restablecer la contraseña o desactivar la cuenta invalida las sesiones anteriores.
+  Reactivar conserva roles e historial, pero exige volver a ingresar.
+- No podés desactivar tu propia cuenta ni quitarte Administrador; debe quedar al menos
+  un administrador activo.
+- Los permisos de varios roles se suman. La matriz permite editar Analista, Notificador
+  y Aprobador con guardado explícito. Administrador y las capacidades administrativas
+  están protegidos. Ante cambios simultáneos, cargá la matriz actual antes de guardar.
+- La API aplica los permisos vigentes en cada petición. La interfaz actualiza el perfil
+  cada 30 segundos mientras está visible, al recuperar el foco y ante errores de permisos.
+  El inicio usa la primera sección habilitada; sin secciones muestra «Sin accesos asignados».
+- Los cambios administrativos quedan auditados sin contraseñas ni tokens.
 
 ### Pruebas
 

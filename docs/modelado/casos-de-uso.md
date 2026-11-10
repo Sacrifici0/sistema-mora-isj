@@ -18,7 +18,7 @@ La presencia de un caso tampoco lo incluye automáticamente en el MVP (`ALC-01`)
 | Gestionar tipos de deuda o tributo | DOM-06, INT-06, GES-01: catálogo de origen, edición local y autoridad. |
 | Configurar rangos de mora | MOR-01 a MOR-04: rangos comunes iniciales, límites, vigencia y permisos; selección por tributo pendiente de alineación. |
 | Configurar acciones y canales por nivel de mora | GES-01, MOR-05: acción y canal, obligatoriedad y efectos de la configuración. |
-| Gestionar usuarios y permisos / Crear usuario | USR-01, USR-03: matriz, multirrol, permisos configurables e identidad. |
+| Gestionar usuarios y permisos / Crear usuario | Multirrol, matriz editable y ciclo de cuentas locales implementados. USR-01 y USR-03 conservan pendientes de alcance e identidad institucional. |
 | Analizar efectividad de canales | ALC-02, DOM-07, PAG-03: fórmula y datos; porcentaje de respuestas no equivale por sí solo a recuperación. |
 | Gestionar casos de contacto / Registrar acción de notificación | DOM-01, CON-02, CON-04, GES-01 a GES-03: unidad de gestión, contacto, estados y ejecución externa/integrada. |
 | Validar u observar una acción | USR-02, GES-02: necesidad y momento de revisión, separación de funciones y correcciones. |
@@ -40,7 +40,7 @@ La presencia de un caso tampoco lo incluye automáticamente en el MVP (`ALC-01`)
 | Registrar el reporte al Clearing de Informes | LEG-02, USR-02: modalidad, requisitos y rectificación; revisión propuesta. |
 | Derivar una deuda a ejecución judicial | LEG-03, USR-01, USR-02: autoridad y condiciones no se deducen del nombre «aprobador». |
 | Registrar la depuración de una deuda por prescripción | LEG-04: fundamento, autoridad y restricciones del flujo pendientes de validar. |
-| Iniciar sesión en el sistema | USR-03: mecanismo y política de acceso por concretar. |
+| Iniciar sesión en el sistema | Sanctum SPA con cookie/CSRF y cambio obligatorio implementados; USR-03 conserva pendientes de integración y política institucional. |
 | Exportar información de la cartera | ALC-03, SEG-01, USR-01: Excel diferido, formato y permisos por definir; no es compromiso del incremento actual. |
 
 Los [diagramas de secuencia](dss.drawio.xml) cubren solo parte del catálogo y
@@ -79,19 +79,19 @@ Basic acompaña cada GET, sin una llamada separada de login a la API institucion
 | :---- | :---- |
 | Actor | Administrador  |
 | Descripción | Administrar los usuarios del sistema y los permisos asociados a sus roles.  |
-| Precondiciones | El administrador debe estar autenticado.  |
-| Flujo Normal | 1-El administrador ingresa a Usuarios y permisos. 2-El sistema muestra los usuarios registrados. 3-El administrador selecciona un usuario. 4-El sistema muestra: Usuario. Rol. Estado. Permisos disponibles. 5-El administrador modifica los permisos o el rol. 6-El sistema actualiza los permisos correspondientes. 7-El sistema confirma la modificación. |
-| Flujo Alternativo | 5a- El administrador intenta otorgar un permiso que requiere otro rol, el sistema impide la operación. 5b- El usuario se encuentra suspendido, el sistema mantiene bloqueado su acceso. 5c- El administrador cancela la modificación, no se realizan cambios. |
-| Postcondiciones | El usuario queda con los permisos correspondientes a su rol  |
+| Precondiciones | Cuenta activa con rol Administrador, autenticada y sin cambio obligatorio de contraseña pendiente. |
+| Flujo Normal | 1-El administrador ingresa a Configuración → Usuarios. 2-Selecciona una cuenta y edita nombre, correo y uno o más roles, o restablece su contraseña/desactiva/reactiva la cuenta. 3-Confirma la operación. 4-Para editar permisos ingresa a Roles y permisos, modifica la matriz de Analista, Notificador y Aprobador y guarda explícitamente. 5-El sistema valida y audita los cambios. |
+| Flujo Alternativo | No se permite desactivar la cuenta propia, quitarse Administrador ni dejar el sistema sin un administrador activo. Administrador y las capacidades administrativas están protegidos en la matriz. Una versión obsoleta de la matriz se rechaza y exige cargar el estado vigente. Cancelar no guarda cambios. |
+| Postcondiciones | Los permisos efectivos son la unión de los roles. La API aplica el estado vigente y la interfaz refresca el perfil periódicamente. Restablecer o desactivar invalida sesiones anteriores; reactivar conserva roles e historial sin recuperar esas sesiones. |
 
 | Nombre | Crear usuario  |
 | :---- | :---- |
 | Actor | Administrador  |
 | Descripción | Registrar un nuevo usuario en el sistema.  |
-| Precondiciones | El usuario debe tener permisos de administrador. |
-| Flujo Normal | 1-El administrador selecciona Crear usuario. 2-El sistema muestra el formulario de alta. 3-El administrador ingresa los datos del usuario. 4-Selecciona el rol correspondiente. 5-El administrador confirma la creación. 6-El sistema valida los datos. 7-El sistema crea el usuario. 8-El usuario queda registrado con el estado correspondiente. |
+| Precondiciones | Cuenta activa con rol Administrador, autenticada y sin cambio obligatorio de contraseña pendiente. |
+| Flujo Normal | 1-El administrador selecciona Nuevo usuario en Configuración → Usuarios. 2-Ingresa nombre, correo único y contraseña temporal de 12 a 128 caracteres con confirmación. 3-Selecciona uno o más de los cuatro roles existentes. 4-Confirma la creación. 5-El sistema valida y crea una cuenta activa con cambio obligatorio de contraseña, registrando el alta en auditoría sin secretos. |
 | Flujo Alternativo | 6a- El usuario ya existe, el sistema informa que no puede duplicarse. 6b- Faltan datos obligatorios, el sistema solicita completarlos. 6c- El rol seleccionado no es válido, se solicita seleccionar otro. |
-| Postcondiciones | Nuevo usuario registrado en el sistema. |
+| Postcondiciones | Nuevo usuario registrado; debe cambiar su contraseña temporal antes de acceder a las secciones del sistema. |
 
 | Nombre | Analizar efectividad de canales  |
 | :---- | :---- |
@@ -291,11 +291,11 @@ Basic acompaña cada GET, sin una llamada separada de login a la API institucion
 | Nombre | Iniciar sesión en el sistema |
 | :---- | :---- |
 | Actor | Usuario del sistema |
-| Descripción | Autenticar al usuario y habilitar las funcionalidades correspondientes a su rol. |
+| Descripción | Autenticar al usuario y habilitar las funcionalidades correspondientes a la unión de permisos de sus roles. |
 | Precondiciones | El usuario debe estar registrado y en estado activo. |
-| Flujo Normal | 1-El usuario ingresa a la aplicación. 2-El sistema solicita las credenciales. 3-El usuario ingresa sus credenciales. 4-El sistema valida las credenciales. 5-El sistema determina el rol y los permisos del usuario. 6-El sistema habilita únicamente las funcionalidades permitidas para ese rol. 7-El sistema registra el inicio de sesión en la bitácora. |
-| Flujo Alternativo | 4a-Si las credenciales son incorrectas, el sistema informa el error sin indicar cuál dato falló y registra el intento fallido. 4b-Si se supera la cantidad de intentos permitidos, el sistema bloquea temporalmente el acceso. 5a-Si el usuario está suspendido, el sistema impide el acceso e informa que debe contactar al administrador. |
-| Postcondiciones | El usuario accede al sistema con los permisos de su rol y el acceso queda registrado. |
+| Flujo Normal | 1-El usuario ingresa correo y contraseña. 2-El sistema valida credenciales y cuenta activa, renueva la sesión y registra el ingreso. 3-Si la contraseña es temporal, exige la actual y una nueva diferente de 12 a 128 caracteres con confirmación. 4-El sistema determina los permisos efectivos de todos sus roles y dirige a la primera sección habilitada. |
+| Flujo Alternativo | Las credenciales incorrectas y las cuentas inactivas impiden el ingreso. Se limitan los intentos de autenticación. Mientras exista cambio obligatorio solo se permite consultar el perfil, cambiar contraseña o cerrar sesión. Sin secciones habilitadas se muestra «Sin accesos asignados» con cierre de sesión; una ruta prohibida muestra «Acceso denegado». |
+| Postcondiciones | El usuario accede con sus permisos efectivos y el ingreso queda auditado. Cambiar contraseña conserva la sesión actual renovada e invalida las anteriores. |
 
 | Nombre | Exportar información de la cartera |
 | :---- | :---- |

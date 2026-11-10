@@ -27,7 +27,7 @@ por su sola inclusion en la documentacion.
 | Convenio y ConvenioFactura | Relacion con facturas y contribuyente, cardinalidades, estados y restauracion pendientes; CONVENIO=SI no implica cumplimiento. | CNV-01 a CNV-04 |
 | Contacto | Principal global/por canal, representacion de terceros, procedencias multiples, versiones y validez sin cerrar. | CON-01 a CON-05, INT-06 |
 | TipoAccion, Canal, ConfiguracionAccionMora y Accion | Canal obligatorio y usuario humano por accion no cubren necesariamente actuaciones sin canal o ejecuciones automaticas. Faltan reglas de estados, destinatario historico, intentos y evidencias. | GES-01 a GES-04, MOR-05, SEG-01, SEG-03 |
-| RevisionAccion, Usuario, Rol y Permiso | Revision, multirrol y matriz de permisos son diseños sujetos a acuerdo; autenticacion por concretar. | USR-01 a USR-03 |
+| RevisionAccion, Usuario, Rol y Permiso | Multirrol y matriz editable implementados con administración protegida; autenticación local por Sanctum y ciclo de cuentas descritos en arquitectura. Persisten definiciones institucionales de revisión, alcance de permisos e identidad. | USR-01 a USR-03 |
 | Sincronizacion y Auditoria | Referencias externas, errores por registro, snapshots, correlacion, retencion e integridad necesitan diseño detallado. | INT-02 a INT-07, SEG-01, SEG-02 |
 | Capacidades no representadas completamente | Adjuntos, estados de entrega, avisos internos y actuaciones requieren evaluar ampliaciones segun el incremento. | SEG-03, NOT-01, OPS-04, LEG-01 a LEG-04, DOC-02 |
 
