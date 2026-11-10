@@ -28,8 +28,11 @@ final class ImportadorPendientes
         return $resultados;
     }
 
-    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null): array
+    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null, ?int $limite = null): array
     {
+        if ($limite !== null && ($limite !== 1000 || ! app()->environment('local'))) {
+            throw new \InvalidArgumentException('La carga limitada de pendientes está disponible solo en desarrollo local y admite 1000 registros por origen.');
+        }
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
             'SUCIVE' => 'sucive/facturas/pendientes',
@@ -39,7 +42,7 @@ final class ImportadorPendientes
         $inicio = now();
         $id = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
-            'parcial' => false, 'limite' => null, 'fecha_inicio' => $inicio,
+            'parcial' => $limite !== null, 'limite' => $limite, 'fecha_inicio' => $inicio,
             'ejecucion_id' => $ejecucionId,
             'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
@@ -48,8 +51,8 @@ final class ImportadorPendientes
         $error = null;
         try {
             $progreso?->__invoke('consultando', 0);
-            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total) {
-                $total = $cantidad;
+            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total, $limite) {
+                $total = $limite === null ? $cantidad : min($cantidad, $limite);
             }) as $filas) {
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
@@ -102,6 +105,10 @@ final class ImportadorPendientes
                     return $resumen;
                 });
                 $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen, $total);
+                // La primera página contiene hasta 1000 filas; no solicitar la siguiente en modo local limitado.
+                if ($limite !== null) {
+                    break;
+                }
             }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
         } catch (ImportacionCancelada) {
@@ -117,12 +124,12 @@ final class ImportadorPendientes
             };
         }
         DB::table('importaciones_institucionales')->where('id', $id)->where('estado', 'en_curso')->update([
-            'parcial' => $estado === 'cancelada',
+            'parcial' => $limite !== null || $estado === 'cancelada',
             'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $estado === 'cancelada', 'limite' => null, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $limite !== null || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array

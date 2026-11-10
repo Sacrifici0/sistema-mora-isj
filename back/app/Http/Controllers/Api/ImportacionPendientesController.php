@@ -50,6 +50,7 @@ class ImportacionPendientesController extends Controller
 
         return response()->json([
             'historial' => $ejecuciones->historial(),
+            'permite_carga_limitada' => app()->environment('local'),
             // Clave pública de la aplicación Reverb; nunca su secreto.
             'websocket_key' => config('broadcasting.connections.reverb.key'),
         ])->header('Cache-Control', 'no-store');
@@ -58,7 +59,10 @@ class ImportacionPendientesController extends Controller
     public function store(Request $request, EjecucionesSincronizacion $ejecuciones): JsonResponse
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
-        $resultado = $ejecuciones->iniciar($request->user());
+        $datos = $request->validate([
+            'limite_por_origen' => ['sometimes', 'integer', 'in:1000'],
+        ]);
+        $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null);
 
         return response()->json([
             'message' => $resultado['nueva'] ? 'Importación de pendientes encolada.' : 'Ya hay una importación en curso.',
