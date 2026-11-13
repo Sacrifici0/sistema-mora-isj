@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { api, ApiError } from '@/shared/api/http'
 import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { datosGuardado, type MatrizPermisos } from './matriz'
+import { SkeletonConfiguracion } from '../SkeletonConfiguracion'
 
 const ruta = '/configuracion/roles-permisos'
 
@@ -23,7 +24,7 @@ export function RolesPermisosPage() {
     <div><h2 id="titulo-roles-permisos" className="text-lg font-semibold">Roles y permisos</h2>
       <p className="mt-1 text-sm text-muted-foreground">Los cambios se aplican a todos los usuarios de cada rol. Si tienen varios roles, sus permisos se suman.</p>
     </div>
-    {!vigente ? <p role="status">Cargando permisos…</p> : resultado.error ? <div role="alert" className="space-y-3"><p className="text-sm text-destructive">{resultado.error}</p><Button variant="outline" onClick={() => setIntento(n => n + 1)}>Reintentar</Button></div>
+    {!vigente ? <SkeletonConfiguracion mensaje="Cargando permisos…" columnas={(resultado?.matriz?.roles.length ?? 3) + 1} matriz /> : resultado.error ? <div role="alert" className="space-y-3"><p className="text-sm text-destructive">{resultado.error}</p><Button variant="outline" onClick={() => setIntento(n => n + 1)}>Reintentar</Button></div>
       : resultado.matriz && <EditorMatriz key={intento} inicial={resultado.matriz} onRecargar={() => setIntento(n => n + 1)} />}
   </section>
 }

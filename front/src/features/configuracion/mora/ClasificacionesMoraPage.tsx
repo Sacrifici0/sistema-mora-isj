@@ -103,12 +103,11 @@ export function ClasificacionesMoraPage() {
     </div>}
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 p-3 text-sm"><p>{error}</p><Button variant="outline" onClick={recargar}>Actualizar listado</Button></div>}
     <p className="text-sm text-muted-foreground">Cada regla combina PADTIPO con códigos incluidos o excluidos. Los límites son propios de cada clasificación o heredados de la configuración general.</p>
-    <div className="overflow-x-auto border-y border-border">
+    {cargando ? <SkeletonConfiguracion mensaje="Cargando clasificaciones…" columnas={8} /> : <div className="overflow-x-auto border-y border-border">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">Clasificaciones, reglas de códigos y rangos de mora en días</caption>
         <thead className="bg-muted/50"><tr>{['Clasificación', 'PADTIPO', 'Regla y códigos', 'Temprana', 'Inicial', 'Tardía', 'Estado', 'Acciones'].map(etiqueta => <th key={etiqueta} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">{etiqueta}</th>)}</tr></thead>
         <tbody>
-          {cargando && <tr><td colSpan={8} className="p-8 text-center" role="status">Cargando clasificaciones…</td></tr>}
           {!cargando && listado?.data.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No hay clasificaciones. Agregá la primera para definir sus códigos y rangos.</td></tr>}
           {listado?.data.map(clase => {
             const rangos = clase.configuracion ?? general
@@ -142,7 +141,7 @@ export function ClasificacionesMoraPage() {
           })}
         </tbody>
       </table>
-    </div>
+    </div>}
     {listado && <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <p aria-live="polite">{listado.meta.total} clasificaciones · Página {pagina} de {listado.meta.last_page}</p>
       <div className="flex gap-2"><Button variant="outline" onClick={() => setPagina(p => p - 1)} disabled={pagina <= 1}>Anterior</Button><Button variant="outline" onClick={() => setPagina(p => p + 1)} disabled={pagina >= listado.meta.last_page}>Siguiente</Button></div>
@@ -154,3 +153,4 @@ export function ClasificacionesMoraPage() {
     }} />}</PresenciaPanel>
   </section>
 }
+import { SkeletonConfiguracion } from '../SkeletonConfiguracion'

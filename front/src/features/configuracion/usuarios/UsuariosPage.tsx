@@ -10,6 +10,7 @@ import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { listarRoles, listarUsuarios, type FiltrosUsuarios, type ListadoUsuarios, type RolUsuario } from './api'
 import { EditorUsuario, type SeleccionUsuario } from './EditorUsuario'
+import { SkeletonConfiguracion } from '../SkeletonConfiguracion'
 
 export function UsuariosPage() {
   const { usuario } = useAuth()
@@ -63,12 +64,11 @@ export function UsuariosPage() {
       <Button variant="ghost" onClick={() => { setBusqueda(''); setFiltros({ q: '', estado: '', rol_id: '', page: 1 }) }}>Limpiar filtros</Button>
     </div>
     {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive"><p>{error}</p><Button variant="outline" onClick={() => setIntento(n => n + 1)}>Reintentar</Button></div>}
-    <div className="overflow-x-auto border-y border-border">
+    {cargando ? <SkeletonConfiguracion mensaje="Cargando usuarios…" columnas={5} /> : <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Usuarios, roles, estado y acciones de administración</caption>
         <thead className="bg-muted/50"><tr>{['Usuario', 'Roles', 'Estado', 'Último acceso', 'Acciones'].map(texto => <th scope="col" key={texto} className="whitespace-nowrap px-3 py-3 font-medium">{texto}</th>)}</tr></thead>
         <tbody>
-          {cargando && <tr><td colSpan={5} className="p-8 text-center" role="status">Cargando usuarios…</td></tr>}
           {listado?.data.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No hay usuarios que coincidan con los filtros.</td></tr>}
           {listado?.data.map(cuenta => <tr key={cuenta.id} className="border-t border-border align-top">
             <th scope="row" className="px-3 py-3 font-medium"><span className="block">{cuenta.nombre}{cuenta.id === usuario?.id && ' (vos)'}</span><span className="block break-all text-xs font-normal text-muted-foreground">{cuenta.email}</span></th>
@@ -84,7 +84,7 @@ export function UsuariosPage() {
           </tr>)}
         </tbody>
       </table>
-    </div>
+    </div>}
     {listado && <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <p aria-live="polite">{listado.meta.total} usuarios · Página {listado.meta.current_page} de {listado.meta.last_page}</p>
       <nav aria-label="Páginas de usuarios" className="flex gap-2"><Button variant="outline" disabled={filtros.page <= 1} onClick={() => setFiltros(actual => ({ ...actual, page: actual.page - 1 }))}>Anterior</Button><Button variant="outline" disabled={filtros.page >= listado.meta.last_page} onClick={() => setFiltros(actual => ({ ...actual, page: actual.page + 1 }))}>Siguiente</Button></nav>
