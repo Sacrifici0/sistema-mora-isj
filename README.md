@@ -47,6 +47,14 @@ La aplicación queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con re
 y deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada
 dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
 
+Las dependencias PHP se instalan en el volumen `php_vendor`, compartido por los servicios
+del backend. Así se evita leer miles de archivos de `vendor` mediante el montaje de
+Windows en cada petición. El código sigue montado desde `back` para editarlo normalmente.
+Ejecutá Composer dentro de Docker; por ejemplo: `docker compose exec api composer install`.
+Una carpeta `back/vendor` previa en la PC no se usa dentro de los contenedores.
+Al incorporar este cambio, ejecutá `docker compose up -d --build`: el servicio `init`
+prepara el volumen antes de iniciar PHP. La primera instalación requiere descargar las dependencias.
+
 Usuarios de demostración que crea el seeder (contraseña `password` en todos):
 Para cargar únicamente usuarios, roles y permisos, dejando la cartera vacía en una
 base recién migrada, ejecutá `docker compose exec api php artisan db:seed --class=AuthSeeder`

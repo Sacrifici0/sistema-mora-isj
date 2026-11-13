@@ -9,7 +9,7 @@ if [ ! -f .env ]; then
 fi
 
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-for directory in storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do
+for directory in vendor storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do
     if [ ! -w "$directory" ]; then
         echo "No se puede escribir en $directory. Revisá los permisos y UID/GID del archivo .env de Compose." >&2
         exit 1

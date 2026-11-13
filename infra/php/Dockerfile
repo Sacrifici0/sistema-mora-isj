@@ -16,6 +16,11 @@ CMD ["php-fpm"]
 
 # Desarrollo: el codigo llega por bind mount.
 FROM base AS dev
+ARG LOCAL_UID=1000
+ARG LOCAL_GID=1000
+# Docker copia estos permisos al inicializar el volumen de dependencias.
+RUN mkdir -p /var/www/html/vendor \
+    && chown "${LOCAL_UID}:${LOCAL_GID}" /var/www/html/vendor
 ENTRYPOINT ["/usr/local/bin/runtime-dev.sh"]
 CMD ["php-fpm"]
 

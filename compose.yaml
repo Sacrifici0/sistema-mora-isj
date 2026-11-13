@@ -4,8 +4,12 @@ x-laravel: &laravel
     context: .
     dockerfile: infra/php/Dockerfile
     target: dev
+    args:
+      LOCAL_UID: "${UID:-1000}"
+      LOCAL_GID: "${GID:-1000}"
   volumes:
     - ./back:/var/www/html
+    - php_vendor:/var/www/html/vendor
   depends_on:
     init:
       condition: service_completed_successfully
@@ -80,3 +84,4 @@ services:
 volumes:
   pgdata:
   front_node_modules:
+  php_vendor:
