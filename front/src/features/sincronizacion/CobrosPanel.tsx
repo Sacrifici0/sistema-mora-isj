@@ -25,14 +25,15 @@ export function CobrosPanel({ puedeSincronizar }: { puedeSincronizar: boolean })
   const inicio = desde ?? datos.sugerencia?.desde ?? ''
   const fin = hasta ?? datos.sugerencia?.hasta ?? ''
   const deshabilitado = enviando || Boolean(activa) || datos.cargando
-  async function iniciar(modo: 'manual' | 'actualizar' | 'reintentar', ejecucion?: number) {
+  async function iniciar(modo: 'cartera' | 'manual' | 'actualizar' | 'reintentar', ejecucion?: number) {
     if (bloqueo.current) return
     bloqueo.current = true
     setEnviando(true)
     setError(undefined)
     try {
       const cuerpo = modo === 'manual' ? { modo, origen, desde: inicio, hasta: fin }
-        : modo === 'actualizar' ? { modo, origen, dias_reconsulta: Number(dias) } : { modo, ejecucion_id: ejecucion }
+        : modo === 'cartera' ? { modo, origen, carga_prueba_id: datos.carga_prueba_id }
+          : modo === 'actualizar' ? { modo, origen, dias_reconsulta: Number(dias) } : { modo, ejecucion_id: ejecucion }
       const r = await api.post<{ ejecucion: EjecucionCobros }>('/sincronizacion/cobros', cuerpo)
       datos.recibir(r.ejecucion)
     } catch (e) {
@@ -54,10 +55,12 @@ export function CobrosPanel({ puedeSincronizar }: { puedeSincronizar: boolean })
       </div>
       <p id="cobros-fechas-ayuda" className="text-xs text-muted-foreground">La fecha final no se incluye. Los períodos que incluyen hoy son provisionales y se consultarán nuevamente.</p>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={deshabilitado || !inicio || fin <= inicio} onClick={() => void iniciar('manual')}>{enviando ? 'Encolando…' : 'Importar cobros'}</Button>
+        <Button disabled={deshabilitado || !datos.carga_prueba_id} onClick={() => void iniciar('cartera')}>{enviando ? 'Encolando…' : 'Consultar cobros de la carga de prueba'}</Button>
+        <Button variant="outline" disabled={deshabilitado || !inicio || fin <= inicio} onClick={() => void iniciar('manual')}>Importar todos los cobros del período</Button>
         <Button variant="outline" disabled={deshabilitado} onClick={() => { setDesde(datos.sugerencia?.desde); setHasta(datos.sugerencia?.hasta) }}>Últimos 7 días</Button>
         <Button variant="outline" disabled={deshabilitado} onClick={() => { setDesde(datos.sugerencia?.desde_30); setHasta(datos.sugerencia?.hasta) }}>Últimos 30 días</Button>
       </div>
+      <p className="text-xs text-muted-foreground">{datos.carga_prueba_id ? `Carga de prueba #${datos.carga_prueba_id}: se consultan únicamente sus pendientes importados, hasta 10 por origen, desde DEUDA_DESDE hasta hoy incluido.` : 'Primero completá una carga con «Traer 10 c/u» para habilitar la consulta de prueba.'} Se recupera el último cobro informado del período; no implica que toda la deuda esté saldada.</p>
       <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
         <div className="space-y-1"><Label htmlFor="cobros-reconsulta">Días anteriores a reconsultar</Label><Input id="cobros-reconsulta" className="w-24" type="number" min={0} max={30} step={1} value={dias} onChange={e => setDias(e.target.value)} disabled={deshabilitado} /></div>
         <Button variant="outline" disabled={deshabilitado || !/^\d+$/.test(dias) || Number(dias) > 30} onClick={() => void iniciar('actualizar')}>Actualizar cobros</Button>
@@ -82,9 +85,9 @@ export function CobrosPanel({ puedeSincronizar }: { puedeSincronizar: boolean })
     {datos.historial.map(e => <details key={e.id} className="border-t border-border pt-3" open={cobrosEnCurso(e) ? true : undefined}>
       <summary className="cursor-pointer text-sm font-medium">Ejecución #{e.id} · {formatearFecha(e.fecha_inicio)} · {estadosImportacion[e.estado] ?? e.estado}</summary>
       <div className="mt-3 max-h-96 overflow-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Períodos de la ejecución {e.id}</caption>
-        <thead><tr>{['Origen', 'Día', 'Estado', 'Recibidos', 'Creados', 'Actualizados', 'Rechazados', 'Detalle'].map(t => <th key={t} className="whitespace-nowrap px-2 py-2 font-medium">{t}</th>)}</tr></thead>
+        <thead><tr>{['Origen', 'Período / padrón', 'Estado', 'Recibidos', 'Creados', 'Actualizados', 'Rechazados', 'Detalle'].map(t => <th key={t} className="whitespace-nowrap px-2 py-2 font-medium">{t}</th>)}</tr></thead>
         <tbody>{e.tareas.map((t, i) => <tr key={`${t.origen}-${t.desde}-${i}`} className="border-t border-border">
-          <td className="px-2 py-2">{t.origen}</td><td className="whitespace-nowrap px-2 py-2">{fechaVisible(t.desde)}</td><td className="px-2 py-2">{estadosImportacion[t.estado] ?? t.estado}{t.provisional && ' · Provisional'}</td>
+          <td className="px-2 py-2">{t.origen}</td><td className="whitespace-nowrap px-2 py-2">{fechaVisible(t.desde)}{t.filtros && <><br />Hasta {fechaVisible(t.hasta)} (excluido)<br />CM {t.filtros.cm}{t.filtros.numero_padron && ` · Padrón ${t.filtros.numero_padron}`}</>}</td><td className="px-2 py-2">{estadosImportacion[t.estado] ?? t.estado}{t.provisional && ' · Provisional'}</td>
           {[t.resumen?.recibidas, t.resumen?.creadas, t.resumen?.actualizadas, t.resumen?.rechazadas].map((n, j) => <td key={j} className="px-2 py-2 tabular-nums">{n == null ? 'n/d' : formatearEntero(n)}</td>)}
           <td className="px-2 py-2">{t.error ?? (periodoIncorporado(t) ? 'Período incorporado' : t.resumen?.con_incidencias ? `${t.resumen.con_incidencias} registros con incidencias` : '')}</td>
         </tr>)}</tbody></table></div>

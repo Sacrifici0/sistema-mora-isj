@@ -19,6 +19,7 @@ class ImportacionCobrosController extends Controller
         $hoy = CarbonImmutable::today('America/Montevideo');
 
         return response()->json(['historial' => $ejecuciones->historial(), 'cobertura' => $ejecuciones->cobertura(),
+            'carga_prueba_id' => $ejecuciones->ultimaCargaPrueba(),
             'websocket_key' => config('broadcasting.connections.reverb.key'),
             'sugerencia' => ['desde' => $hoy->subDays(7)->toDateString(), 'hasta' => $hoy->toDateString(),
                 'desde_30' => $hoy->subDays(30)->toDateString(), 'hasta_maximo' => $hoy->addDay()->toDateString(), 'dias_reconsulta' => 3],
@@ -29,7 +30,8 @@ class ImportacionCobrosController extends Controller
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
         $datos = $request->validate([
-            'modo' => 'required|in:manual,actualizar,reintentar',
+            'modo' => 'required|in:cartera,manual,actualizar,reintentar',
+            'carga_prueba_id' => 'required_if:modo,cartera|integer|exists:ejecuciones_sincronizacion,id',
             'origen' => 'required_unless:modo,reintentar|in:ambos,GeoPagos,SUCIVE',
             'desde' => 'required_if:modo,manual|date_format:Y-m-d',
             'hasta' => 'required_if:modo,manual|date_format:Y-m-d|after:desde|before_or_equal:'.CarbonImmutable::tomorrow('America/Montevideo')->toDateString(),
@@ -43,7 +45,7 @@ class ImportacionCobrosController extends Controller
             'integer' => 'El campo :attribute debe ser un número entero.', 'min' => 'El campo :attribute debe ser al menos :min.',
             'max' => 'El campo :attribute no puede superar :max.', 'exists' => 'La ejecución seleccionada no existe.',
         ], ['modo' => 'modo', 'origen' => 'origen', 'desde' => 'fecha inicial', 'hasta' => 'fecha final',
-            'dias_reconsulta' => 'días de reconsulta', 'ejecucion_id' => 'ejecución']);
+            'dias_reconsulta' => 'días de reconsulta', 'ejecucion_id' => 'ejecución', 'carga_prueba_id' => 'carga de prueba']);
         if ($datos['modo'] === 'manual' && CarbonImmutable::parse($datos['desde'])->diffInDays(CarbonImmutable::parse($datos['hasta'])) > 366) {
             throw ValidationException::withMessages(['desde' => 'Importá un máximo de 366 días por ejecución.']);
         }

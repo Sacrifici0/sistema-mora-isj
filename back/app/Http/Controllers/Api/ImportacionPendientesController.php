@@ -60,7 +60,7 @@ class ImportacionPendientesController extends Controller
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
         $datos = $request->validate([
-            'limite_por_origen' => ['sometimes', 'integer', 'in:1000'],
+            'limite_por_origen' => ['sometimes', 'integer', 'in:10'],
         ]);
         $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null);
 

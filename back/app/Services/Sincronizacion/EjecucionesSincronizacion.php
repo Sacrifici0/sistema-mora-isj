@@ -55,7 +55,7 @@ class EjecucionesSincronizacion
 
     public function iniciar(User $user, ?int $limite = null): array
     {
-        abort_if($limite !== null && (! app()->environment('local') || $limite !== 1000), 403,
+        abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
             'La carga limitada de pendientes está disponible solo en desarrollo local.');
         $resultado = DB::transaction(function () use ($user, $limite) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');

@@ -27,7 +27,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
     setErrorAccion(undefined)
     try {
       const respuesta = await api.post<{ ejecucion: Ejecucion }>(detener ? `/sincronizacion/importaciones/${activa!.id}/detener` : '/sincronizacion/importaciones',
-        limitada && !detener ? { limite_por_origen: 1000 } : undefined)
+        limitada && !detener ? { limite_por_origen: 10 } : undefined)
       recibir([respuesta.ejecucion])
     } catch (e) {
       setErrorAccion(e instanceof Error ? e.message : detener ? 'No se pudo detener la importación.' : 'No se pudo iniciar la importación.')
@@ -59,7 +59,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
                 {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
               </Button>
               {permiteCargaLimitada && <Button variant="outline" disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void ejecutar(false, true)}>
-                Traer 1000 c/u
+                Traer 10 c/u
               </Button>}
               {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void ejecutar(true)}>
                 {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}

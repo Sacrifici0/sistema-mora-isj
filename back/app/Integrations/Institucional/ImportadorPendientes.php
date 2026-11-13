@@ -30,8 +30,8 @@ final class ImportadorPendientes
 
     public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null, ?int $limite = null): array
     {
-        if ($limite !== null && ($limite !== 1000 || ! app()->environment('local'))) {
-            throw new \InvalidArgumentException('La carga limitada de pendientes está disponible solo en desarrollo local y admite 1000 registros por origen.');
+        if ($limite !== null && ($limite !== 10 || ! app()->environment('local'))) {
+            throw new \InvalidArgumentException('La carga limitada de pendientes está disponible solo en desarrollo local y admite 10 registros por origen.');
         }
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
@@ -53,7 +53,7 @@ final class ImportadorPendientes
             $progreso?->__invoke('consultando', 0);
             foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total, $limite) {
                 $total = $limite === null ? $cantidad : min($cantidad, $limite);
-            }) as $filas) {
+            }, $limite ?? 1000) as $filas) {
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
                 $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen, $total);
@@ -105,7 +105,7 @@ final class ImportadorPendientes
                     return $resumen;
                 });
                 $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen, $total);
-                // La primera página contiene hasta 1000 filas; no solicitar la siguiente en modo local limitado.
+                // La primera página respeta el límite; no solicitar la siguiente en modo local limitado.
                 if ($limite !== null) {
                     break;
                 }
