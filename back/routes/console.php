@@ -26,3 +26,11 @@ Schedule::command('sincronizacion:ejecutar')
     ->timezone(config('sincronizacion.zona_horaria'))
     ->when(fn () => config('sincronizacion.automatica'))
     ->withoutOverlapping();
+
+// Cierre de las muestras (mensual o cuatrimestral, según cada una). No usa lastDayOfMonth(): calcula el día con la
+// zona de la aplicación (UTC) y a esta hora en Montevideo allí ya es el mes siguiente.
+Schedule::command('cortes:generar')
+    ->dailyAt('23:30')
+    ->timezone(config('sincronizacion.zona_horaria'))
+    ->when(fn () => now(config('sincronizacion.zona_horaria'))->isLastOfMonth())
+    ->withoutOverlapping();

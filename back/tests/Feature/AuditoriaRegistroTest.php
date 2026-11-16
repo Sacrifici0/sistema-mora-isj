@@ -97,81 +97,15 @@ class AuditoriaRegistroTest extends TestCase
         $this->assertSame(1, Auditoria::query()->count());
     }
 
-    public function test_un_ingreso_exitoso_queda_auditado(): void
+    public function test_ingresar_y_cerrar_sesion_no_se_auditan(): void
     {
         $usuario = $this->usuarioCon();
-        $this->postJson('/api/login', [
-            'email' => $usuario->email,
-            'password' => 'secreta123',
-        ], [
-            'Referer' => 'http://localhost',
-            'Origin' => 'http://localhost',
-        ])->assertOk();
+        $encabezados = ['Referer' => 'http://localhost', 'Origin' => 'http://localhost'];
+        $this->postJson('/api/login', ['email' => $usuario->email, 'password' => 'incorrecta'], $encabezados)->assertStatus(422);
+        $this->postJson('/api/login', ['email' => $usuario->email, 'password' => 'secreta123'], $encabezados)->assertOk();
+        $this->postJson('/api/logout', [], $encabezados)->assertOk();
 
-        $registro = Auditoria::query()
-            ->where('tipo_operacion', Auditor::INICIAR_SESION)
-            ->sole();
-
-        $this->assertSame($usuario->id, $registro->user_id);
-        $this->assertSame(Auditor::EXITOSA, $registro->resultado);
-    }
-
-    public function test_un_ingreso_fallido_no_guarda_el_email_ni_la_contrasena(): void
-    {
-        $usuario = $this->usuarioCon();
-        $this->postJson('/api/login', [
-            'email' => $usuario->email,
-            'password' => 'incorrecta',
-        ], [
-            'Referer' => 'http://localhost',
-            'Origin' => 'http://localhost',
-        ])->assertStatus(422);
-
-        $registro = Auditoria::query()
-            ->where('tipo_operacion', Auditor::INICIAR_SESION)
-            ->sole();
-
-        $this->assertSame(Auditor::FALLIDA, $registro->resultado);
-        // El actor es desconocido: la cuenta intentada queda como registro afectado.
-        $this->assertNull($registro->user_id);
-        $this->assertSame($usuario->id, $registro->entidad_id);
-        $this->assertNull($registro->valores_antes);
-        $this->assertNull($registro->valores_despues);
-        $this->assertStringNotContainsString($usuario->email, json_encode($registro->getAttributes()));
-    }
-
-    public function test_un_ingreso_con_email_inexistente_queda_sin_usuario(): void
-    {
-        $this->postJson('/api/login', [
-            'email' => 'nadie@test.uy',
-            'password' => 'x',
-        ], [
-            'Referer' => 'http://localhost',
-            'Origin' => 'http://localhost',
-        ])->assertStatus(422);
-
-        $registro = Auditoria::query()
-            ->where('tipo_operacion', Auditor::INICIAR_SESION)
-            ->sole();
-
-        $this->assertNull($registro->user_id);
-        $this->assertSame(Auditor::FALLIDA, $registro->resultado);
-    }
-
-    public function test_cerrar_sesion_queda_auditado(): void
-    {
-        $usuario = $this->usuarioCon();
-        $this->actingAs($usuario);
-        $this->postJson('/api/logout', [], [
-            'Referer' => 'http://localhost',
-            'Origin' => 'http://localhost',
-        ])->assertOk();
-
-        $registro = Auditoria::query()
-            ->where('tipo_operacion', Auditor::CERRAR_SESION)
-            ->sole();
-
-        $this->assertSame($usuario->id, $registro->user_id);
+        $this->assertSame(0, Auditoria::query()->count());
     }
 
     public function test_el_login_limita_los_intentos(): void
@@ -183,7 +117,7 @@ class AuditoriaRegistroTest extends TestCase
         }
 
         $this->postJson('/api/login', ['email' => 'nadie@test.uy', 'password' => 'x'], $encabezados)->assertStatus(429);
-        $this->assertSame(10, Auditoria::query()->count());
+        $this->assertSame(0, Auditoria::query()->count());
     }
 
 }

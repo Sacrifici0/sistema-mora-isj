@@ -110,7 +110,7 @@ class SincronizacionTest extends TestCase
             && $job->disparo === Sincronizacion::MANUAL
             && $job->userId === $usuario->id);
 
-        $this->assertDatabaseHas('auditorias', ['tipo_operacion' => 'SINCRONIZAR', 'accion' => 'solicitar', 'user_id' => $usuario->id]);
+        $this->assertDatabaseEmpty('auditorias');
     }
 
     public function test_ejecutar_rechaza_si_hay_una_en_curso(): void

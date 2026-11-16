@@ -1,6 +1,7 @@
 import {
   ArrowsClockwise,
   ChartBar,
+  ChartLineUp,
   ClockCounterClockwise,
   FileText,
   Gear,
@@ -36,6 +37,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
+  { clave: 'seguimiento', etiqueta: 'Seguimiento', icono: ChartLineUp, ruta: '/seguimiento', permiso: 'ver_seguimiento' },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
   { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },

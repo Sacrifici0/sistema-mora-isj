@@ -34,19 +34,16 @@ const operacionesAuditoria: Record<string, string> = {
   CREAR: 'Alta',
   ACTUALIZAR: 'Modificación',
   ELIMINAR: 'Baja',
-  INICIAR_SESION: 'Inicio de sesión',
-  CERRAR_SESION: 'Cierre de sesión',
   EJECUTAR: 'Ejecución',
   VALIDAR: 'Validación',
   OBSERVAR: 'Observación',
-  SINCRONIZAR: 'Sincronización',
 }
 
 const entidadesAuditoria: Record<string, string> = {
   tipo_accion: 'Tipo de acción',
-  sesion: 'Sesión',
-  sincronizacion: 'Sincronización',
   accion: 'Gestión',
+  muestras: 'Muestra de seguimiento',
+  cortes_muestra: 'Corte de seguimiento',
 }
 
 /** Primera letra en mayúscula y el resto como viene: "vencida" pasa a "Vencida". */

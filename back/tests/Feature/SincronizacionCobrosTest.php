@@ -72,7 +72,7 @@ class SincronizacionCobrosTest extends TestCase
         $this->assertSame(range(1, count($versiones)), $versiones);
         $this->assertSame('private-sincronizacion', $eventos->last()->broadcastOn()[0]->name);
         $this->assertSame('cobros.actualizados', $eventos->last()->broadcastAs());
-        $this->assertSame(2, DB::table('auditorias')->where('entidad', 'ejecucion_cobros')->where('entidad_id', $id)->count());
+        $this->assertSame(0, DB::table('auditorias')->where('entidad', 'ejecucion_cobros')->where('entidad_id', $id)->count());
         $this->ejecutar($id, 0);
         Http::assertSentCount(2);
     }

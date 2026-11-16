@@ -29,6 +29,8 @@ class AuthSeeder extends Seeder
             ['nombre' => 'exportar', 'descripcion' => 'Exportar datos'],
             ['nombre' => 'ver_sincronizacion', 'descripcion' => 'Ver estado de la sincronización'],
             ['nombre' => 'sincronizar', 'descripcion' => 'Ejecutar la sincronización con la API institucional'],
+            ['nombre' => 'ver_seguimiento', 'descripcion' => 'Ver muestras y cortes de seguimiento'],
+            ['nombre' => 'gestionar_seguimiento', 'descripcion' => 'Crear muestras y generar cortes de seguimiento'],
         ];
 
         foreach ($permisos as $permiso) {
@@ -38,9 +40,9 @@ class AuthSeeder extends Seeder
         // Reparto provisional sujeto a USR-01; resolver por nombre, no por ID.
         $porNombre = fn (array $nombres) => Permiso::whereIn('nombre', $nombres)->pluck('id')->toArray();
         $admin->permisos()->sync(Permiso::pluck('id')->toArray());
-        $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
+        $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria', 'ver_seguimiento', 'gestionar_seguimiento']));
         $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
-        $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria']));
+        $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria', 'ver_seguimiento']));
 
         $usuarios = [
             ['silvana.pereyra@imsj.gub.uy', 'Silvana Pereyra', $admin],

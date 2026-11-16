@@ -5,7 +5,6 @@ namespace App\Services\Sincronizacion;
 use App\Events\AvanceCobros;
 use App\Jobs\SincronizarDiaCobros;
 use App\Models\User;
-use App\Services\Auditoria\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -89,8 +88,6 @@ class EjecucionesCobros
                 'mensaje' => 'Esperando al trabajador de cobros.', 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
             ]);
             SincronizarDiaCobros::dispatch($id, 0)->onConnection('institucional')->onQueue('institucional');
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_cobros', $id, null,
-                ['modo' => $datos['modo'], 'periodos' => count($tareas)], Auditor::EXITOSA, 'iniciar', $user->id);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -264,10 +261,6 @@ class EjecucionesCobros
             'tareas' => json_encode($tareas), 'estado' => $estado, 'mensaje' => $mensaje, 'version' => $r->version + 1,
             'vence_en' => now()->addMinutes($minutos), 'fecha_fin' => $final ? now() : null,
         ]);
-        if ($final) {
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_cobros', $r->id, null,
-                ['estado' => $estado], $estado === 'error' ? Auditor::FALLIDA : Auditor::EXITOSA, 'finalizar', $r->user_id);
-        }
     }
 
     private function serializar(object $r): array

@@ -61,21 +61,32 @@ class AuditoriaTest extends TestCase
     {
         $this->registro();
         $this->registro([
-            'tipo_operacion' => Auditor::INICIAR_SESION,
-            'entidad' => 'sesion',
+            'tipo_operacion' => Auditor::VALIDAR,
+            'entidad' => 'accion',
             'resultado' => Auditor::FALLIDA,
         ]);
         $this->registro([
-            'tipo_operacion' => Auditor::INICIAR_SESION,
-            'entidad' => 'sesion',
+            'tipo_operacion' => Auditor::VALIDAR,
+            'entidad' => 'accion',
         ]);
 
         $this->actingAs($this->usuarioCon('ver_auditoria'));
-        $response = $this->getJson('/api/auditoria?tipo_operacion=INICIAR_SESION&resultado=FALLIDA');
+        $response = $this->getJson('/api/auditoria?tipo_operacion=VALIDAR&resultado=FALLIDA');
         $response->assertOk()->assertJsonCount(1, 'data');
 
         $response = $this->getJson('/api/auditoria?entidad=tipo_accion');
         $response->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_no_lista_sesiones_ni_sincronizaciones_anteriores(): void
+    {
+        $visible = $this->registro();
+        foreach (Auditor::OPERACIONES_RETIRADAS as $operacion) {
+            $this->registro(['tipo_operacion' => $operacion, 'entidad' => 'sesion']);
+        }
+
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $this->getJson('/api/auditoria')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $visible);
     }
 
     public function test_filtra_por_usuario_y_fechas(): void

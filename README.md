@@ -285,6 +285,15 @@ ya están implementados y probados con respuestas simuladas. La ejecución desde
 interfaz y su seguimiento en tiempo real están disponibles en la iteración 3;
 la adaptación de Cartera a los datos institucionales está implementada en la iteración 4.
 
+### Seguimiento por cortes
+
+**Seguimiento** compara un grupo fijo de padrones entre dos fechas. La muestra se
+arma por selección individual o por rango de inicio de la mora, y guarda un corte
+inicial, uno automático al cierre de cada mes y los que se pidan a mano. Los
+cuatrimestres son los cierres de abril, agosto y diciembre. Como la API solo entrega
+la foto del momento, los meses anteriores a la muestra no se pueden reconstruir.
+Criterios y límites: [cortes de seguimiento](docs/modelado/cortes-seguimiento.md).
+
 ## Arquitectura
 
 Aplicación web de tres capas desplegada como contenedores Docker sobre la infraestructura

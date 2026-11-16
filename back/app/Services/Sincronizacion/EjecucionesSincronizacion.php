@@ -8,7 +8,6 @@ use App\Events\AvanceSincronizacion;
 use App\Integrations\Institucional\ImportacionCancelada;
 use App\Jobs\SincronizarPendientes;
 use App\Models\User;
-use App\Services\Auditoria\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,8 +31,6 @@ class EjecucionesSincronizacion
                     $origen['estado'] = 'cancelada';
                 }
             }
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $fila['id'],
-                null, ['estado' => $fila['estado']], Auditor::EXITOSA, 'detener', $user->id);
 
             return $fila;
         });
@@ -69,8 +66,6 @@ class EjecucionesSincronizacion
             ]);
             // Cola de base de datos: la tarea y la ejecución se confirman juntas.
             SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                null, ['alcance' => 'completo', 'limite_por_origen' => null], Auditor::EXITOSA, 'iniciar', $user->id);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -201,11 +196,6 @@ class EjecucionesSincronizacion
                 'parcial' => $fila['parcial'],
                 'vence_en' => now()->addMinutes(15),
             ]);
-            if ($fila['fecha_fin'] !== null) {
-                app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                    null, ['estado' => $fila['estado']], $fila['estado'] === 'error' ? Auditor::FALLIDA : Auditor::EXITOSA,
-                    'finalizar', $registro->user_id);
-            }
 
             return $this->obtener($id);
         });

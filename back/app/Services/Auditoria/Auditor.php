@@ -11,7 +11,9 @@ use Illuminate\Support\Str;
 
 /**
  * Registra operaciones en la bitácora de auditoría (GM-35, SEG-AUD-01).
- * La tabla es append-only: solo se inserta.
+ * La tabla es append-only: solo se inserta. Registra cambios de datos y de
+ * configuración, validaciones y cortes; no sesiones ni sincronizaciones, que
+ * quedan en sus propias tablas.
  */
 class Auditor
 {
@@ -21,17 +23,14 @@ class Auditor
 
     public const ELIMINAR = 'ELIMINAR';
 
-    public const INICIAR_SESION = 'INICIAR_SESION';
-
-    public const CERRAR_SESION = 'CERRAR_SESION';
-
     public const EJECUTAR = 'EJECUTAR';
 
     public const VALIDAR = 'VALIDAR';
 
     public const OBSERVAR = 'OBSERVAR';
 
-    public const SINCRONIZAR = 'SINCRONIZAR';
+    /** Se registraban antes: sus filas siguen en la tabla, pero no se listan. */
+    public const OPERACIONES_RETIRADAS = ['INICIAR_SESION', 'CERRAR_SESION', 'SINCRONIZAR'];
 
     public const EXITOSA = 'EXITOSA';
 
