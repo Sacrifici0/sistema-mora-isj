@@ -16,7 +16,7 @@ export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: {
       <table className="w-full text-left text-sm">
         <thead className="bg-secondary/60"><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Incidencias', 'Detalle'].map(t => <th key={t} scope="col" className="px-4 py-3 font-medium">{t}</th>)}</tr></thead>
         <tbody>{historial.map(fila => <tr key={fila.id} className="border-t border-border">
-          <td className="px-4 py-3 font-medium">#{fila.id}{fila.limite_por_origen !== null && <span className="block text-xs font-normal text-muted-foreground">Hasta {fila.limite_por_origen} por origen</span>}</td>
+          <td className="px-4 py-3 font-medium">#{fila.id}<span className="block text-xs font-normal text-muted-foreground">{fila.responsable}{fila.periodo && ` · ${fila.periodo}`}{fila.reintento_de_id && ` · Reintento de #${fila.reintento_de_id}`}</span>{fila.limite_por_origen !== null && <span className="block text-xs font-normal text-muted-foreground">Hasta {fila.limite_por_origen} por origen</span>}</td>
           <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_inicio)}</td>
           <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_fin)}</td>
           <td className="px-4 py-3"><EstadoImportacion estado={fila.estado} /></td>
@@ -29,11 +29,19 @@ export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: {
   </section>
 }
 
-export function DetalleImportacion({ ejecucion, onCerrar }: { ejecucion: Ejecucion | null; onCerrar: () => void }) {
+export function DetalleImportacion({ ejecucion, onCerrar, puedeReintentar, onReintentada }: { ejecucion: Ejecucion | null; onCerrar: () => void; puedeReintentar?: boolean; onReintentada?: (fila: Ejecucion) => void }) {
   return <PanelLateral abierto={ejecucion !== null} onCerrar={onCerrar} idTitulo="detalle-importacion-titulo"
     titulo={`Ejecución #${ejecucion?.id ?? ''}`} subtitulo={ejecucion ? formatearFechaHora(ejecucion.fecha_inicio) : undefined} etiquetaCerrar="Cerrar detalle de importación">
     {ejecucion && <div className="space-y-6">
       <div className="space-y-3"><EstadoImportacion estado={ejecucion.estado} /><p className="text-sm">{ejecucion.mensaje}</p></div>
+      <div className="space-y-1 text-sm text-muted-foreground">
+        <p>{ejecucion.responsable}{ejecucion.periodo && ` · Período ${ejecucion.periodo}`}</p>
+        {ejecucion.programada_para && <p>Programada para: {formatearFechaHora(ejecucion.programada_para)}</p>}
+        <p>Inicio del procesamiento: {ejecucion.procesamiento_inicio ? formatearFechaHora(ejecucion.procesamiento_inicio) : 'Sin inicio registrado'}</p>
+        {ejecucion.reintento_de_id && <p>Reintento de la ejecución #{ejecucion.reintento_de_id}.</p>}
+      </div>
+      {puedeReintentar && onReintentada && ['error', 'cancelada'].includes(ejecucion.estado) && Object.values(ejecucion.origenes).some(o => !['ok', 'con_incidencias'].includes(o.estado)) &&
+        <ReintentarPendientes key={ejecucion.id} id={ejecucion.id} onReintentada={onReintentada} />}
       {ejecucion.limite_por_origen !== null && <p className="text-sm text-muted-foreground">Carga limitada: hasta {ejecucion.limite_por_origen} pendientes por origen.</p>}
       <div className="divide-y divide-border rounded-md border border-border">
         {Object.entries(ejecucion.origenes).map(([nombre, origen]) => <ResumenOrigen key={nombre} nombre={nombre} origen={origen} detenida={!enCurso(ejecucion) || ejecucion.estado === 'deteniendo'} />)}
@@ -42,6 +50,27 @@ export function DetalleImportacion({ ejecucion, onCerrar }: { ejecucion: Ejecuci
         : <IncidenciasPaginadas key={ejecucion.id} id={ejecucion.id} />}
     </div>}
   </PanelLateral>
+}
+
+function ReintentarPendientes({ id, onReintentada }: { id: number; onReintentada: (fila: Ejecucion) => void }) {
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  async function reintentar() {
+    setEnviando(true)
+    setError('')
+    try {
+      const respuesta = await api.post<{ ejecucion: Ejecucion }>(`/sincronizacion/importaciones/${id}/reintentar`)
+      onReintentada(respuesta.ejecucion)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo encolar el reintento.')
+      setEnviando(false)
+    }
+  }
+  return <div className="space-y-2">
+    <p className="text-xs text-muted-foreground">Se consultarán desde el principio únicamente los orígenes fallidos o pendientes. Los resultados anteriores se conservan.</p>
+    <Button variant="outline" disabled={enviando} onClick={() => void reintentar()}>{enviando ? 'Encolando…' : 'Reintentar orígenes pendientes'}</Button>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+  </div>
 }
 
 type Incidencia = { id: number; cm: string | null; origen: string; resultado: string; incidencias: string[]; version_id: number; datos_json: string }

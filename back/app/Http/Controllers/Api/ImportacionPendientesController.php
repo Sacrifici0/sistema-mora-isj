@@ -71,4 +71,13 @@ class ImportacionPendientesController extends Controller
             'ejecucion' => $resultado['ejecucion'],
         ], $resultado['nueva'] ? 202 : 409)->header('Cache-Control', 'no-store');
     }
+
+    public function reintentar(Request $request, int $ejecucion, EjecucionesSincronizacion $ejecuciones): JsonResponse
+    {
+        abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
+        $resultado = $ejecuciones->reintentar($ejecucion, $request->user());
+
+        return response()->json(['message' => $resultado['nueva'] ? 'Reintento encolado.' : 'Ya hay una importación en curso.',
+            'ejecucion' => $resultado['ejecucion']], $resultado['nueva'] ? 202 : 409);
+    }
 }

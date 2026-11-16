@@ -32,7 +32,7 @@ class ModeloCobrosInformadosTest extends TestCase
     {
         $this->assertSame(['cm' => '123', 'numero_cobro' => '9223372036854775807',
             'fecha_cobro' => '2026-10-01', 'hora_cobro' => null,
-            'importe_informado' => '9007199254740993.12'], CobroInstitucional::proyectar($this->fila()));
+            'importe_informado' => '9007199254740993.12', 'motivo_anulacion' => null], CobroInstitucional::proyectar($this->fila()));
         $datos = CobroInstitucional::proyectar($this->fila(['FECHA_COBRO' => '2026-10-01 14:30:00', 'IMPORTE_TOTAL' => '-0.01']));
         $this->assertSame('14:30:00', $datos['hora_cobro']);
         $this->assertSame('-0.01', $datos['importe_informado']);

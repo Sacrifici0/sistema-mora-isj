@@ -16,6 +16,12 @@ export type ResultadoOrigen = {
 }
 
 export type Ejecucion = {
+  disparo: 'manual' | 'mensual' | 'reintento'
+  periodo: string | null
+  programada_para: string | null
+  procesamiento_inicio: string | null
+  reintento_de_id: number | null
+  responsable: string
   id: number
   version: number
   estado: string

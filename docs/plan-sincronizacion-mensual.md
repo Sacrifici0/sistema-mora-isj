@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 4 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 5 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
 
 Objetivos:
 
@@ -39,7 +39,7 @@ El flujo completo iniciado desde «Sincronizar pendientes»:
 
 El respaldo JSON se incorporó en el commit `6181d2a` («Iteracion 2», 27/10/2026), mediante `observaciones_institucionales.datos`. Se conserva la información recibida, las incidencias y el resultado de procesamiento.
 
-La infraestructura ya incluye Laravel Scheduler (`scheduler`), una cola y `worker-institucional`, además de PostgreSQL. Existe una programación genérica diaria configurable; será necesario revisar su convivencia con el flujo mensual para evitar ejecuciones duplicadas. La programación mensual del importador completo todavía debe implementarse.
+La infraestructura incluye Laravel Scheduler (`scheduler`), una cola y `worker-institucional`, además de PostgreSQL. Desde la iteración 5, habilitar la programación mensual del importador completo inhibe la programación genérica diaria anterior.
 
 ## Iteración 1 — Aprovechar los datos de pendientes
 
@@ -223,6 +223,21 @@ Hasta la confirmación del usuario se conserva el saldo anterior y no se cancela
 
 ## Iteración 5 — Sincronización mensual automática
 
+### Entrega implementada
+
+- `sincronizacion:mensual` comprueba cada minuto el mes actual en `America/Montevideo`, con fecha prevista el día 1 a las 02:00. Se habilita mediante `SINCRONIZACION_MENSUAL=true`; por defecto permanece desactivada hasta aplicar la migración y preparar los servicios.
+- Si el servicio estuvo apagado, recupera únicamente el mes actual una vez alcanzado su horario. No genera ejecuciones retrospectivas por meses anteriores. Una sincronización manual no acredita el período mensual.
+- La ejecución automática importa todos los pendientes de GeoPagos y después SUCIVE mediante el mismo job, controles de integridad, ausencias y consultas de revisión del circuito manual. No depende de una cuenta ni de una sesión.
+- Un bloqueo transaccional compartido con las solicitudes manuales y un índice único del período evitan duplicados y superposición. Si hay otra ejecución activa, el período todavía no se registra y se vuelve a comprobar en el próximo minuto.
+- La migración `2026_11_16_150000_programacion_mensual_pendientes.php` conserva el historial existente y agrega tipo de disparo, período, fecha prevista, inicio efectivo del procesamiento y vínculo al intento anterior. Las ejecuciones mensuales tienen usuario nulo y se auditan como **Sistema — programación mensual**.
+- Los fallos, vencimientos o cancelaciones no disparan otra carga mensual automática. Se conservan los lotes y el resultado por origen. El inicio efectivo permite distinguir un trabajo encolado que no llegó a ejecutarse de uno interrumpido durante el procesamiento. Se mantienen los límites de cola existentes: 30 minutos para comenzar, 15 minutos sin avance y seis horas de timeout del worker.
+- Desde el detalle del historial, un usuario con `ver_sincronizacion` y `sincronizar` puede reintentar solamente los orígenes fallidos o pendientes. Los orígenes correctos, incluidos los terminados con incidencias, no se repiten. El reintento comienza por la primera página, conserva período y vínculo anterior, y no puede duplicarse mediante una solicitud repetida. Si vuelve a fallar, se puede reintentar esa nueva ejecución.
+- La programación diaria anterior, su comando y sus trabajos automáticos todavía en cola se omiten cuando está habilitada la mensual. Un proceso que ya estaba ejecutándose debe detenerse durante la activación.
+- La configuración desde la interfaz sigue correspondiendo a la iteración 6. En esta entrega los errores se comunican en el historial y el detalle de ejecución.
+- Verificación: suite completa de backend aprobada, **295 pruebas y 6.738 aserciones**, incluidas 11 pruebas específicas de la programación mensual, zona horaria, recuperación, exclusión, reintentos, permisos, cola real y migración. Compilación TypeScript/Vite correcta, lint sin errores (siete advertencias preexistentes) y formato PHP verificado. Se utilizaron respuestas institucionales simuladas.
+
+**Activación:** con importadores y scheduler detenidos, aplicar `docker compose exec -T api php artisan migrate`, habilitar `SINCRONIZACION_MENSUAL=true` en el entorno del backend, actualizar la caché de configuración si corresponde y reiniciar `worker-institucional` y `scheduler`. La primera comprobación puede recuperar inmediatamente el mes actual si ya pasó su horario. La migración no se aplicó a la base de uso durante esta implementación.
+
 ### Trabajo
 
 - Conectar Laravel Scheduler con el flujo completo de pendientes y su cola institucional.
@@ -295,7 +310,7 @@ Cada iteración incluirá migraciones cuando correspondan, pruebas de comportami
 - Las reglas de identificación y ausencia quedaron adoptadas en la iteración 3; la iteración 4 conecta confirmaciones, reversión y reapariciones con ese historial.
 - Resoluciones, permisos y efectos adoptados en la iteración 4: confirmación humana, importes conservados y separación Activas/Pagadas.
 - Límites adoptados en la iteración 4: consultas de revisión secuenciales y hasta tres intentos por error transitorio.
-- Identidad del proceso automático, recuperación de períodos omitidos y notificación de errores.
+- La iteración 5 adopta identidad de sistema, recuperación solo del mes actual y errores visibles en el historial. Cualquier notificación externa adicional queda pendiente de definición.
 - Comportamiento de días 29, 30 y 31, cambios de programación y desactivación durante una ejecución.
 
 Estas decisiones no cambian los acuerdos principales: importación mensual automática, evidencia versionada, revisión asistida con confirmación humana y herramientas de prueba excluidas de producción.

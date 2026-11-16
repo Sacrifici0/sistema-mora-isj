@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Models\Sincronizacion;
 use App\Services\Sincronizacion\EjecutorSincronizacion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -25,6 +26,9 @@ class EjecutarSincronizacion implements ShouldQueue
 
     public function handle(EjecutorSincronizacion $ejecutor): void
     {
+        if ($this->disparo === Sincronizacion::AUTOMATICO && config('sincronizacion.mensual')) {
+            return;
+        }
         $ejecutor->ejecutar($this->ejecucionId, $this->disparo, $this->userId);
     }
 }

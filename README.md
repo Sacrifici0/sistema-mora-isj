@@ -271,6 +271,37 @@ cuatro coincidencias con padrones locales y reimportación sin duplicados ni
 cambios en las deudas. GeoPagos conserva 28 días pendientes de cobertura por
 filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
 
+#### Sincronización mensual de pendientes
+
+La carga completa de GeoPagos y luego SUCIVE puede programarse para el día **1 a las
+02:00 de America/Montevideo**. En `back/.env`:
+
+```dotenv
+SINCRONIZACION_MENSUAL=true
+SINCRONIZACION_AUTOMATICA=false
+```
+
+Aplicar las migraciones con los procesos de importación y el scheduler detenidos;
+después reiniciar `worker-institucional` y `scheduler` con la configuración actualizada
+(y regenerar la caché de configuración si se usa). La opción mensual está desactivada
+por defecto hasta realizar esta activación.
+
+El scheduler comprueba cada minuto si corresponde iniciar el mes actual. Si el
+servicio estuvo apagado, recupera ese mes, no los anteriores. Si hay otra carga en
+curso, espera. Una carga manual no sustituye a la mensual. La ejecución queda
+identificada como **Sistema — programación mensual** en el historial.
+
+Los fallos o interrupciones conservan lo importado y requieren un reintento manual:
+**Ver historial → Ver detalle → Reintentar orígenes pendientes**. Se consultan solo
+los orígenes que no terminaron correctamente, desde la primera página, y se conserva
+el vínculo al período y a la ejecución anterior. La ejecución mensual inicial no se
+repite automáticamente, aunque haya fallado o se haya cancelado.
+
+`php artisan sincronizacion:mensual` realiza la misma comprobación del scheduler;
+respeta la activación, el horario, la exclusión de ejecuciones y la unicidad del período.
+Al activar la mensual, se omite la programación diaria anterior y sus trabajos
+automáticos todavía en cola.
+
 #### Ejecutor genérico e historial por endpoint
 
 **Sincronización** conserva los paneles de pendientes y cobros y agrega el estado por
@@ -280,11 +311,11 @@ configurados y no se ofrece un segundo botón para ejecutarlo en la pantalla.
 Las corridas genéricas usan el servicio `worker`; su estado se consulta cada 5 segundos
 mientras están en curso.
 
-La ejecución automática es diaria y se configura en `back/.env`. La hora es de Montevideo y
+La programación anterior del ejecutor genérico es diaria y se configura en `back/.env`. La hora es de Montevideo y
 el servicio `scheduler` tiene que estar levantado:
 
 ```sh
-SINCRONIZACION_AUTOMATICA=true   # false por defecto; true en producción
+SINCRONIZACION_AUTOMATICA=false # mantener desactivada al usar la mensual
 SINCRONIZACION_HORA=03:00
 ```
 

@@ -22,10 +22,11 @@ Artisan::command('sincronizacion:recuperar', function () {
 
 Schedule::command('sincronizacion:recuperar')->everyMinute()->withoutOverlapping();
 Schedule::command('revisiones:encolar-cobros')->everyMinute()->withoutOverlapping();
+Schedule::command('sincronizacion:mensual')->everyMinute()->withoutOverlapping(5);
 
 // GM-44: sincronización diaria (INT-03). Hora y activación en config/sincronizacion.php.
 Schedule::command('sincronizacion:ejecutar')
     ->dailyAt(config('sincronizacion.hora'))
     ->timezone(config('sincronizacion.zona_horaria'))
-    ->when(fn () => config('sincronizacion.automatica'))
+    ->when(fn () => config('sincronizacion.automatica') && ! config('sincronizacion.mensual'))
     ->withoutOverlapping();

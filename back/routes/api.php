@@ -137,6 +137,7 @@ Route::post(
         ->whereNumber('ejecucion')->middleware('can:ver_sincronizacion');
     Route::post('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'store'])
         ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
+    Route::post('/sincronizacion/importaciones/{ejecucion}/reintentar', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'reintentar'])->whereNumber('ejecucion')->middleware('throttle:6,1');
     Route::post('/sincronizacion/importaciones/{ejecucion}/detener', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'detener'])
         ->whereNumber('ejecucion')->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
     Route::get('/sincronizacion/cobros', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'index'])

@@ -19,6 +19,11 @@ class EjecutarSincronizacion extends Command
 
     public function handle(EjecutorSincronizacion $ejecutor): int
     {
+        if (config('sincronizacion.mensual')) {
+            $this->info('La programación mensual reemplaza la ejecución automática diaria.');
+
+            return self::SUCCESS;
+        }
         if ($ejecutor->importadores() === []) {
             $this->warn('No hay importadores configurados todavía.');
 

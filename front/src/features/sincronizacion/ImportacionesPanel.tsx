@@ -83,7 +83,8 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
           {cargando ? <p role="status" className="p-6 text-sm">Cargando importaciones…</p> : <>
             {actual && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
               <div className="space-y-1"><p role="status" className="text-sm font-medium">{actual.mensaje}</p>
-                <p className="text-xs text-muted-foreground">{activa ? 'Ejecución' : 'Última ejecución'} #{actual.id} · {formatearFechaHora(actual.fecha_inicio)}</p></div>
+                <p className="text-xs text-muted-foreground">{activa ? 'Ejecución' : 'Última ejecución'} #{actual.id} · {formatearFechaHora(actual.fecha_inicio)}</p>
+                <p className="text-xs text-muted-foreground">{actual.responsable}{actual.periodo && ` · Período ${actual.periodo}`}{actual.reintento_de_id && ` · Reintento de #${actual.reintento_de_id}`}</p></div>
               {actual.limite_por_origen !== null && <p className="text-xs text-muted-foreground">Carga limitada: hasta {actual.limite_por_origen} pendientes por origen.</p>}
               <EstadoImportacion estado={actual.estado} />
             </div>}
@@ -104,6 +105,8 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
         </div>
         {(error || errorAccion) && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{errorAccion ?? error}</p>}
       </section>}
-    <DetalleImportacion ejecucion={seleccionada ? historial.find(f => f.id === seleccionada.id) ?? seleccionada : null} onCerrar={() => setSeleccionada(null)} />
+    <DetalleImportacion ejecucion={seleccionada ? historial.find(f => f.id === seleccionada.id) ?? seleccionada : null} onCerrar={() => setSeleccionada(null)}
+      puedeReintentar={puedeSincronizar && !activa && !historial.some(f => f.reintento_de_id === seleccionada?.id)}
+      onReintentada={fila => { recibir([fila]); setSeleccionada(fila) }} />
   </>
 }

@@ -47,13 +47,14 @@ class Auditor
         ?array $despues = null,
         string $resultado = self::EXITOSA,
         ?string $accion = null,
-        ?int $userId = null
+        ?int $userId = null,
+        bool $sistema = false
     ): Auditoria {
-        if ($userId === null) {
+        if ($userId === null && ! $sistema) {
             $userId = Auth::id();
         }
 
-        $fuente = App::runningInConsole() && ! App::runningUnitTests() ? 'SISTEMA' : 'WEB';
+        $fuente = $sistema || (App::runningInConsole() && ! App::runningUnitTests()) ? 'SISTEMA' : 'WEB';
 
         $valoresAntes = $this->limpiar($antes);
         $valoresDespues = $this->limpiar($despues);

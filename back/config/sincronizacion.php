@@ -2,6 +2,9 @@
 
 return [
 
+    // La programación mensual sustituye a la diaria cuando está habilitada.
+    'mensual' => (bool) env('SINCRONIZACION_MENSUAL', false),
+
     /*
     | Ejecución automática diaria (INT-03). La hora es de Montevideo. Requiere
     | los servicios `worker` y `scheduler` levantados.

@@ -29,7 +29,8 @@ class SincronizarPendientes implements ShouldQueue
             return;
         }
         $user = User::find(DB::table('ejecuciones_sincronizacion')->where('id', $this->ejecucionId)->value('user_id'));
-        if (! $user || ! EjecucionesSincronizacion::puedeVer($user) || ! $user->tienePermiso('sincronizar')) {
+        $mensual = DB::table('ejecuciones_sincronizacion')->where('id', $this->ejecucionId)->value('disparo') === 'mensual';
+        if (! $mensual && (! $user || ! EjecucionesSincronizacion::puedeVer($user) || ! $user->tienePermiso('sincronizar'))) {
             $ejecuciones->finalizar($this->ejecucionId, 'La cuenta solicitante ya no tiene autorización para sincronizar.');
 
             return;

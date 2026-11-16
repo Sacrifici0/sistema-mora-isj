@@ -12,6 +12,7 @@ use App\Services\Auditoria\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class EjecucionesSincronizacion
 {
@@ -53,19 +54,27 @@ class EjecucionesSincronizacion
         return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
     }
 
-    public function iniciar(User $user, ?int $limite = null, string $origen = 'ambos'): array
+    public function iniciar(?User $user, ?int $limite = null, string $origen = 'ambos', ?string $periodo = null, ?CarbonImmutable $programadaPara = null, ?int $reintentoDe = null): array
     {
         abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
             'La carga limitada de pendientes está disponible solo en desarrollo local.');
         $origenes = $origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen];
-        $resultado = DB::transaction(function () use ($user, $limite, $origenes) {
+        $resultado = DB::transaction(function () use ($user, $limite, $origenes, $periodo, $programadaPara, $reintentoDe) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
+            if ($periodo !== null && $reintentoDe === null) {
+                $existente = DB::table('ejecuciones_sincronizacion')->where('periodo', $periodo)->whereNull('reintento_de_id')->first();
+                if ($existente) {
+                    return ['nueva' => false, 'ejecucion' => $this->serializar($existente)];
+                }
+            }
             $activa = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->first();
             if ($activa) {
                 return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
             }
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
+                'user_id' => $user?->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
+                'disparo' => $user === null ? 'mensual' : ($reintentoDe !== null ? 'reintento' : 'manual'),
+                'periodo' => $periodo, 'programada_para' => $programadaPara?->toIso8601String(), 'reintento_de_id' => $reintentoDe,
                 'limite_por_origen' => $limite,
                 'origenes' => json_encode(array_fill_keys($origenes, ['estado' => 'pendiente'])),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
@@ -74,7 +83,9 @@ class EjecucionesSincronizacion
             // Cola de base de datos: la tarea y la ejecución se confirman juntas.
             SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
             app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                null, ['alcance' => $limite === null ? 'completo' : 'limitado', 'limite_por_origen' => $limite, 'origenes' => $origenes], Auditor::EXITOSA, 'iniciar', $user->id);
+                null, ['alcance' => $limite === null ? 'completo' : 'limitado', 'limite_por_origen' => $limite, 'origenes' => $origenes,
+                    'periodo' => $periodo, 'reintento_de_id' => $reintentoDe,
+                    'responsable' => $user === null ? 'Sistema — programación mensual' : $user->name], Auditor::EXITOSA, 'iniciar', $user?->id, sistema: $user === null);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -90,6 +101,27 @@ class EjecucionesSincronizacion
         return $this->serializar(DB::table('ejecuciones_sincronizacion')->find($id));
     }
 
+    public function reintentar(int $id, User $user): array
+    {
+        return DB::transaction(function () use ($id, $user) {
+            DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
+            $anterior = DB::table('ejecuciones_sincronizacion')->find($id);
+            abort_unless($anterior, 404);
+            if (! in_array($anterior->estado, ['error', 'cancelada'], true)
+                || DB::table('ejecuciones_sincronizacion')->where('reintento_de_id', $id)->exists()) {
+                throw ValidationException::withMessages(['ejecucion' => 'La ejecución no admite otro reintento. Revisá su resultado más reciente.']);
+            }
+            $origenes = array_keys(array_filter(json_decode($anterior->origenes, true),
+                fn ($origen) => ! in_array($origen['estado'], ['ok', 'con_incidencias'], true)));
+            if ($origenes === []) {
+                throw ValidationException::withMessages(['ejecucion' => 'No hay orígenes fallidos o pendientes para reintentar.']);
+            }
+
+            return $this->iniciar($user, $anterior->limite_por_origen, count($origenes) === 2 ? 'ambos' : $origenes[0],
+                $anterior->periodo, $anterior->programada_para ? CarbonImmutable::parse($anterior->programada_para) : null, $id);
+        });
+    }
+
     public function historial(): array
     {
         return DB::table('ejecuciones_sincronizacion')->orderByDesc('id')->limit(20)->get()
@@ -101,6 +133,7 @@ class EjecucionesSincronizacion
         $cambio = DB::table('ejecuciones_sincronizacion')->where('id', $id)->where('estado', 'en_cola')
             ->where('vence_en', '>', now())->update([
                 'estado' => 'en_curso', 'version' => DB::raw('version + 1'),
+                'procesamiento_inicio' => now(),
                 'mensaje' => 'Iniciando la consulta institucional.', 'vence_en' => now()->addMinutes(15),
             ]);
         if ($cambio) {
@@ -210,7 +243,7 @@ class EjecucionesSincronizacion
             if ($fila['fecha_fin'] !== null) {
                 app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
                     null, ['estado' => $fila['estado']], $fila['estado'] === 'error' ? Auditor::FALLIDA : Auditor::EXITOSA,
-                    'finalizar', $registro->user_id);
+                    'finalizar', $registro->user_id, sistema: $registro->disparo === 'mensual');
             }
 
             return $this->obtener($id);
@@ -224,6 +257,9 @@ class EjecucionesSincronizacion
     {
         return [
             'id' => $fila->id, 'version' => $fila->version, 'estado' => $fila->estado,
+            'disparo' => $fila->disparo, 'periodo' => $fila->periodo, 'programada_para' => $fila->programada_para,
+            'procesamiento_inicio' => $fila->procesamiento_inicio, 'reintento_de_id' => $fila->reintento_de_id,
+            'responsable' => $fila->disparo === 'mensual' ? 'Sistema — programación mensual' : 'Usuario',
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
             'parcial' => (bool) $fila->parcial,
