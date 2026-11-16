@@ -175,7 +175,7 @@ function Rail() {
       {/* Mismo margen superior que el contenido (p-4 / lg:p-6) y mismo alto que la fila del título: quedan alineados. */}
       <div className="mt-4 flex h-11 shrink-0 items-center gap-2.5 px-2.5 lg:mt-6">
         <img
-          src="/escudo-san-jose.png"
+          src={`${import.meta.env.BASE_URL}escudo-san-jose.png`}
           alt="Intendencia de San José"
           width={266}
           height={241}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Pusher from 'pusher-js'
-import { api } from '@/shared/api/http'
+import { api, RAIZ } from '@/shared/api/http'
 import { combinarCobros, ensambladorCobros, type FragmentoCobros, type EjecucionCobros, type EstadoCobros } from './cobros'
 
 export function useCobros() {
@@ -33,7 +33,7 @@ export function useCobros() {
       if (!snapshot || abort.signal.aborted) return
       if (!snapshot.websocket_key) { setError('No está configurada la conexión en tiempo real.'); return }
       socket = new Pusher(snapshot.websocket_key, {
-        cluster: 'mt1', wsHost: window.location.hostname,
+        cluster: 'mt1', wsHost: window.location.hostname, wsPath: RAIZ.slice(0, -1),
         wsPort: Number(window.location.port || 80), wssPort: Number(window.location.port || 443),
         forceTLS: window.location.protocol === 'https:', enabledTransports: ['ws', 'wss'], enableStats: false,
         channelAuthorization: { customHandler: ({ socketId, channelName }, callback) => {

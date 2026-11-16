@@ -64,7 +64,7 @@ export function LoginPage() {
         noValidate
       >
         <img
-          src="/escudo-san-jose.png"
+          src={`${import.meta.env.BASE_URL}escudo-san-jose.png`}
           alt="Escudo de San José"
           width={266}
           height={241}

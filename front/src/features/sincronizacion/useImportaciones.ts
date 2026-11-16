@@ -1,6 +1,6 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import Pusher from 'pusher-js'
-import { api } from '@/shared/api/http'
+import { api, RAIZ } from '@/shared/api/http'
 import { combinarEjecuciones, type Ejecucion } from './ejecuciones'
 
 type Estado = { historial: Ejecucion[]; websocket_key: string | null; permite_carga_limitada: boolean }
@@ -64,7 +64,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
         return
       }
       socket = new Pusher(datos.websocket_key, {
-        cluster: 'mt1', wsHost: window.location.hostname,
+        cluster: 'mt1', wsHost: window.location.hostname, wsPath: RAIZ.slice(0, -1),
         wsPort: Number(window.location.port || 80), wssPort: Number(window.location.port || 443),
         forceTLS: window.location.protocol === 'https:',
         enabledTransports: ['ws', 'wss'], enableStats: false,
