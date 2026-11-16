@@ -47,6 +47,19 @@ La aplicación queda en <http://localhost:8080>: Nginx sirve la SPA (Vite con re
 y deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con la SPA compilada
 dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
 
+Cada push a `main` publica las imágenes `ghcr.io/sacrifici0/sistema-mora-isj-api` y
+`ghcr.io/sacrifici0/sistema-mora-isj-web` (etiquetas `latest` y el SHA del commit). En el
+servidor solo hacen falta `compose.prod.yaml` y un `.env` con `APP_KEY` definida:
+
+```sh
+docker login ghcr.io          # token con read:packages si el paquete es privado
+docker compose -f compose.prod.yaml pull
+docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml exec api php artisan migrate --force
+```
+
+Para fijar una versión: `TAG=<sha> docker compose -f compose.prod.yaml up -d`.
+
 Las dependencias PHP se instalan en el volumen `php_vendor`, compartido por los servicios
 del backend. Así se evita leer miles de archivos de `vendor` mediante el montaje de
 Windows en cada petición. El código sigue montado desde `back` para editarlo normalmente.
