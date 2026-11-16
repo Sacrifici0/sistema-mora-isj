@@ -3,7 +3,7 @@ import Pusher from 'pusher-js'
 import { api } from '@/shared/api/http'
 import { combinarEjecuciones, type Ejecucion } from './ejecuciones'
 
-type Estado = { historial: Ejecucion[]; websocket_key: string | null }
+type Estado = { historial: Ejecucion[]; websocket_key: string | null; permite_carga_limitada: boolean }
 
 export const ImportacionesContext = createContext<ReturnType<typeof useEstadoImportaciones> | null>(null)
 
@@ -18,6 +18,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
   const [conectado, setConectado] = useState(false)
   const [error, setError] = useState<string>()
   const [cargando, setCargando] = useState(true)
+  const [permiteCargaLimitada, setPermiteCargaLimitada] = useState(false)
   const [intento, setIntento] = useState(0)
   const refrescar = useRef<() => void>(() => {})
   const recibir = useCallback((filas: Ejecucion[]) => setHistorial((previas) => combinarEjecuciones(previas, filas)), [])
@@ -34,6 +35,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
         const datos = await api.get<Estado>('/sincronizacion/importaciones', { signal: abort.signal })
         if (abort.signal.aborted) return
         recibir(datos.historial)
+        setPermiteCargaLimitada(datos.permite_carga_limitada === true)
         setError(undefined)
         return datos
       } catch (e) {
@@ -106,7 +108,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
   }, [intento, recibir, habilitado])
 
   return {
-    historial, conectado, error, cargando, recibir,
+    historial, conectado, error, cargando, recibir, permiteCargaLimitada,
     actualizar: () => refrescar.current(),
     reconectar: () => { setConectado(false); setIntento((valor) => valor + 1) },
   }

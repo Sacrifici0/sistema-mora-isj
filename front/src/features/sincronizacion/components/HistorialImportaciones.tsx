@@ -16,7 +16,7 @@ export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: {
       <table className="w-full text-left text-sm">
         <thead className="bg-secondary/60"><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Incidencias', 'Detalle'].map(t => <th key={t} scope="col" className="px-4 py-3 font-medium">{t}</th>)}</tr></thead>
         <tbody>{historial.map(fila => <tr key={fila.id} className="border-t border-border">
-          <td className="px-4 py-3 font-medium">#{fila.id}</td>
+          <td className="px-4 py-3 font-medium">#{fila.id}{fila.limite_por_origen !== null && <span className="block text-xs font-normal text-muted-foreground">Hasta {fila.limite_por_origen} por origen</span>}</td>
           <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_inicio)}</td>
           <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_fin)}</td>
           <td className="px-4 py-3"><EstadoImportacion estado={fila.estado} /></td>
@@ -34,6 +34,7 @@ export function DetalleImportacion({ ejecucion, onCerrar }: { ejecucion: Ejecuci
     titulo={`Ejecución #${ejecucion?.id ?? ''}`} subtitulo={ejecucion ? formatearFechaHora(ejecucion.fecha_inicio) : undefined} etiquetaCerrar="Cerrar detalle de importación">
     {ejecucion && <div className="space-y-6">
       <div className="space-y-3"><EstadoImportacion estado={ejecucion.estado} /><p className="text-sm">{ejecucion.mensaje}</p></div>
+      {ejecucion.limite_por_origen !== null && <p className="text-sm text-muted-foreground">Carga limitada: hasta {ejecucion.limite_por_origen} pendientes por origen.</p>}
       <div className="divide-y divide-border rounded-md border border-border">
         {Object.entries(ejecucion.origenes).map(([nombre, origen]) => <ResumenOrigen key={nombre} nombre={nombre} origen={origen} detenida={!enCurso(ejecucion) || ejecucion.estado === 'deteniendo'} />)}
       </div>

@@ -46,6 +46,9 @@ export function useCobros() {
       const canal = socket.subscribe('private-sincronizacion')
       canal.bind('pusher:subscription_succeeded', () => { if (!abort.signal.aborted) { setConectado(true); void recuperar() } })
       canal.bind('pusher:subscription_error', () => { if (!abort.signal.aborted) { setConectado(false); setError('No se pudo autorizar la conexión en tiempo real. Revisá tu sesión.') } })
+      canal.bind('sincronizacion.actualizada', ({ ejecucion }: { ejecucion: { estado: string } }) => {
+        if (!abort.signal.aborted && ['ok', 'con_incidencias'].includes(ejecucion.estado)) void recuperar()
+      })
       canal.bind('cobros.actualizados', (fragmento: FragmentoCobros) => {
         if (abort.signal.aborted) return
         const ejecucion = ensamblar(fragmento)

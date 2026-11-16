@@ -99,18 +99,17 @@ services:
 
     Write-Host 'Probando la recuperación de un autoloader faltante…'
     Invoke-Compose down
-    Remove-Item -LiteralPath (Join-Path $workspace 'back/vendor/autoload.php')
+    Invoke-Compose run --rm --no-deps --entrypoint rm init vendor/autoload.php
     Invoke-Compose up -d --no-build api worker scheduler reverb
-    if (!(Test-Path (Join-Path $workspace 'back/vendor/autoload.php'))) { throw 'No se regeneró el autoloader.' }
+    Invoke-Compose exec -T api test -f vendor/autoload.php
     Assert-Value (Get-EnvironmentHash) $environmentHash 'La recuperación modificó el entorno.'
 
     Write-Host 'Probando una dependencia instalada con archivos faltantes…'
     Invoke-Compose down
-    $stubs = Join-Path $workspace 'back/vendor/symfony/polyfill-php85/Resources/stubs'
-    if (!(Test-Path $stubs)) { throw 'Actualizar la prueba: no se encontró la dependencia usada como caso de corrupción.' }
-    Move-Item -LiteralPath $stubs -Destination "$stubs-incompleto"
+    $stubs = 'vendor/symfony/polyfill-php85/Resources/stubs'
+    Invoke-Compose run --rm --no-deps --entrypoint mv init $stubs "$stubs-incompleto"
     Assert-InitializationBlocked
-    Move-Item -LiteralPath "$stubs-incompleto" -Destination $stubs
+    Invoke-Compose run --rm --no-deps --entrypoint mv init "$stubs-incompleto" $stubs
     Invoke-Compose up -d --no-build api worker scheduler reverb
 
     Write-Host 'Probando el bloqueo cuando Composer falla…'

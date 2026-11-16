@@ -28,8 +28,11 @@ final class ImportadorPendientes
         return $resultados;
     }
 
-    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null): array
+    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null, ?int $limite = null): array
     {
+        if ($limite !== null && ($limite !== 10 || ! app()->environment('local'))) {
+            throw new \InvalidArgumentException('La carga limitada de pendientes está disponible solo en desarrollo local y admite 10 registros por origen.');
+        }
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
             'SUCIVE' => 'sucive/facturas/pendientes',
@@ -39,7 +42,7 @@ final class ImportadorPendientes
         $inicio = now();
         $id = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
-            'parcial' => false, 'limite' => null, 'fecha_inicio' => $inicio,
+            'parcial' => $limite !== null, 'limite' => $limite, 'fecha_inicio' => $inicio,
             'ejecucion_id' => $ejecucionId,
             'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
@@ -48,9 +51,9 @@ final class ImportadorPendientes
         $error = null;
         try {
             $progreso?->__invoke('consultando', 0);
-            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total) {
-                $total = $cantidad;
-            }) as $filas) {
+            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total, $limite) {
+                $total = $limite === null ? $cantidad : min($cantidad, $limite);
+            }, $limite ?? 1000) as $filas) {
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
                 $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen, $total);
@@ -102,6 +105,10 @@ final class ImportadorPendientes
                     return $resumen;
                 });
                 $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen, $total);
+                // La primera página respeta el límite; no solicitar la siguiente en modo local limitado.
+                if ($limite !== null) {
+                    break;
+                }
             }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
         } catch (ImportacionCancelada) {
@@ -117,12 +124,12 @@ final class ImportadorPendientes
             };
         }
         DB::table('importaciones_institucionales')->where('id', $id)->where('estado', 'en_curso')->update([
-            'parcial' => $estado === 'cancelada',
+            'parcial' => $limite !== null || $estado === 'cancelada',
             'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $estado === 'cancelada', 'limite' => null, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $limite !== null || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array
@@ -132,8 +139,9 @@ final class ImportadorPendientes
         $deuda = $padron ? Deuda::where('padron_id', $padron->id)->where('fuente_id', $fuenteId)->first() : null;
         if ($padron && (! $deuda || $deuda->actualizado_institucional_en === null)) {
             $incidencias[] = 'El padrón coincide con un registro local; requiere revisión antes de importar.';
+            app(ContactosPendiente::class)->guardar($padron, $fila, null, $incidencias);
 
-            return $pendiente;
+            return [...$pendiente, 'padron_id' => $padron->id, 'deuda_id' => $deuda?->id];
         }
         if ($deuda?->actualizado_institucional_en?->greaterThan($fecha)) {
             $incidencias[] = 'Existe una actualización institucional posterior a esta consulta.';
@@ -145,8 +153,9 @@ final class ImportadorPendientes
         $cedula = CedulaUruguaya::normalizar($documento, $validarVerificador);
         if ($padron?->contribuyente_id && ($cedula === null || $padron->contribuyente->cedula_normalizada !== $cedula)) {
             $incidencias[] = 'La identidad informada no coincide con el titular vinculado.';
+            app(ContactosPendiente::class)->guardar($padron, $fila, null, $incidencias);
 
-            return $pendiente;
+            return [...$pendiente, 'padron_id' => $padron->id, 'deuda_id' => $deuda?->id];
         }
         $persona = null;
         $cambioPersona = false;
@@ -184,17 +193,22 @@ final class ImportadorPendientes
         }
         $padron ??= new Padron(['fuente_id' => $fuenteId, 'cm' => PendienteInstitucional::cm($fila)]);
         $padron->fill([...PendienteInstitucional::padron($fila), 'contribuyente_id' => $persona?->id]);
+        CamposPendiente::aplicar($padron, $fila, CamposPendiente::PADRON, $incidencias);
         $cambioPadron = $padron->isDirty();
         if ($cambioPadron || ! $padron->exists) {
             $padron->save();
         }
+        $nombreInformado = $fila['PERSONA'] ?? null;
+        $identidadSegura = $persona && ($nombreInformado === null || trim($nombreInformado) === '' || $persona->nombre === $nombreInformado);
+        $cambioContactos = app(ContactosPendiente::class)->guardar($padron, $fila, $identidadSegura ? $persona->id : null, $incidencias);
         $nueva = $deuda === null;
         $deuda ??= new Deuda([
             'padron_id' => $padron->id, 'fuente_id' => $fuenteId,
             'estado' => 'pendiente', 'importe_total' => null, 'dias_mora' => null,
         ]);
         $deuda->fill(PendienteInstitucional::deuda($fila));
-        $resultado = $nueva ? 'creadas' : (($cambioPersona || $cambioPadron || $deuda->isDirty()) ? 'actualizadas' : 'sin_cambios');
+        CamposPendiente::aplicar($deuda, $fila, CamposPendiente::DEUDA, $incidencias);
+        $resultado = $nueva ? 'creadas' : (($cambioPersona || $cambioPadron || $cambioContactos || $deuda->isDirty()) ? 'actualizadas' : 'sin_cambios');
         $deuda->actualizado_institucional_en = $fecha;
         $deuda->save();
 

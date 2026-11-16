@@ -36,7 +36,7 @@ class SincronizarDiaCobros implements ShouldQueue
         }
         $resultado = $importador->importar($tarea['desde'], $tarea['hasta'], $tarea['origen'], 1000, $usuario->id, $this->ejecucionId,
             fn (int $importacion, array $resumen) => $ejecuciones->avance($this->ejecucionId, $this->indice, $importacion, $resumen),
-            fn () => $ejecuciones->verificar($this->ejecucionId, $this->indice))[0];
+            fn () => $ejecuciones->verificar($this->ejecucionId, $this->indice), $tarea['filtros'] ?? [])[0];
         $resultado['importacion_id'] = $resultado['id'];
         unset($resultado['id']);
         $ejecuciones->terminarTarea($this->ejecucionId, $this->indice, $resultado);

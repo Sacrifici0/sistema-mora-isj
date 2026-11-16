@@ -14,6 +14,13 @@ class EjecucionesCobros
 {
     public const ACTIVOS = ['en_cola', 'en_curso'];
 
+    public function ultimaCargaPrueba(): ?int
+    {
+        return DB::table('ejecuciones_sincronizacion')->where('limite_por_origen', 10)
+            ->where('parcial', true)->whereIn('estado', ['ok', 'con_incidencias'])
+            ->orderByDesc('id')->value('id');
+    }
+
     public static function completo(array $tarea): bool
     {
         return in_array($tarea['estado'], ['ok', 'con_incidencias'], true)
@@ -77,9 +84,11 @@ class EjecucionesCobros
             }
             $tareas = $this->planificar($datos);
             if (! $tareas) {
-                throw ValidationException::withMessages(['modo' => 'No hay períodos pendientes para reintentar.']);
+                throw ValidationException::withMessages(['modo' => $datos['modo'] === 'cartera'
+                    ? 'La carga de prueba seleccionada no tiene pendientes importados para este origen.'
+                    : 'No hay períodos pendientes para reintentar.']);
             }
-            if (count($tareas) > 732 || max(array_count_values(array_column($tareas, 'origen'))) > 366) {
+            if (! isset($tareas[0]['filtros']) && (count($tareas) > 732 || max(array_count_values(array_column($tareas, 'origen'))) > 366)) {
                 throw ValidationException::withMessages(['desde' => 'El período supera 366 días por origen. Importá intervalos más pequeños.']);
             }
             $id = DB::table('ejecuciones_cobros')->insertGetId([
@@ -101,11 +110,52 @@ class EjecucionesCobros
     private function planificar(array $datos): array
     {
         $tareas = [];
+        if ($datos['modo'] === 'cartera') {
+            $carga = DB::table('ejecuciones_sincronizacion')->where('id', $datos['carga_prueba_id'] ?? null)
+                ->where('limite_por_origen', 10)->where('parcial', true)
+                ->whereIn('estado', ['ok', 'con_incidencias'])->first();
+            if (! $carga) {
+                throw ValidationException::withMessages(['carga_prueba_id' => 'Seleccioná una carga de prueba de 10 pendientes por origen que haya finalizado.']);
+            }
+            $hasta = CarbonImmutable::tomorrow('America/Montevideo')->toDateString();
+            $registros = DB::table('observaciones_institucionales as o')
+                ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
+                ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
+                ->where('i.ejecucion_id', $carga->id)->where('i.limite', 10)->where('i.parcial', true)
+                ->whereNotNull('o.padron_id')->whereNotNull('o.deuda_id')
+                ->whereIn('o.resultado', ['creadas', 'actualizadas', 'sin_cambios'])
+                ->whereIn('f.nombre', $datos['origen'] === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$datos['origen']])
+                ->orderBy('o.id')->get(['o.datos', 'o.cm', 'f.nombre']);
+            $vistos = [];
+            foreach ($registros as $registro) {
+                $fila = json_decode($registro->datos, true);
+                if (isset($vistos[$registro->nombre][$registro->cm]) || count($vistos[$registro->nombre] ?? []) >= 10
+                    || ($fila['DEUDA_DESDE'] ?? $hasta) >= $hasta) {
+                    continue;
+                }
+                $vistos[$registro->nombre][$registro->cm] = true;
+                $filtros = ['cm' => $registro->cm];
+                if (isset($fila['NUMERO_PADRON']) && trim((string) $fila['NUMERO_PADRON']) !== '') {
+                    $filtros['numero_padron'] = (string) $fila['NUMERO_PADRON'];
+                }
+                $tareas[] = ['origen' => $registro->nombre, 'desde' => $fila['DEUDA_DESDE'], 'hasta' => $hasta,
+                    'carga_prueba_id' => $carga->id, 'filtros' => $filtros, 'estado' => 'pendiente'];
+            }
+
+            return $tareas;
+        }
         if ($datos['modo'] === 'reintentar') {
             $anterior = DB::table('ejecuciones_cobros')->find($datos['ejecucion_id']);
             abort_unless($anterior, 404);
             $incorporados = [];
             foreach (json_decode($anterior->tareas, true) as $tarea) {
+                if (isset($tarea['filtros'])) {
+                    if (! self::completo($tarea)) {
+                        $tareas[] = array_intersect_key($tarea, array_flip(['origen', 'desde', 'hasta', 'filtros', 'carga_prueba_id'])) + ['estado' => 'pendiente'];
+                    }
+
+                    continue;
+                }
                 $incorporados[$tarea['origen']] ??= $this->diasIncorporados($tarea['origen']);
                 if (! self::completo($tarea) && ! ($incorporados[$tarea['origen']][$tarea['desde']] ?? false)) {
                     $tareas[] = array_intersect_key($tarea, array_flip(['origen', 'desde', 'hasta'])) + ['estado' => 'pendiente'];
@@ -210,7 +260,7 @@ class EjecucionesCobros
             }
             $estado = $siguiente !== null ? 'en_curso' : (in_array('error', array_column($tareas, 'estado'), true) ? 'error'
                 : (in_array('con_incidencias', array_column($tareas, 'estado'), true) ? 'con_incidencias' : 'ok'));
-            $this->guardarEstado($r, $tareas, $estado, $siguiente !== null ? 'Período procesado. Esperando el siguiente día.' : 'Importación de cobros finalizada. Revisá el resultado de cada período.', $siguiente !== null ? 30 : 10);
+            $this->guardarEstado($r, $tareas, $estado, $siguiente !== null ? 'Consulta procesada. Esperando la siguiente.' : 'Importación de cobros finalizada. Revisá el resultado de cada período.', $siguiente !== null ? 30 : 10);
             if ($siguiente !== null) {
                 SincronizarDiaCobros::dispatch($id, $siguiente)->onConnection('institucional')->onQueue('institucional');
             }
@@ -228,9 +278,15 @@ class EjecucionesCobros
             $tareas = json_decode($r->tareas, true);
             foreach ($tareas as &$tarea) {
                 if (in_array($tarea['estado'], ['pendiente', 'en_curso'], true)) {
-                    $i = DB::table('importaciones_cobros as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
+                    $consulta = DB::table('importaciones_cobros as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
                         ->where('i.ejecucion_id', $id)->where('f.nombre', $tarea['origen'])->where('i.fecha_desde', $tarea['desde'])
-                        ->orderByDesc('i.id')->select('i.*')->first();
+                        ->where('i.fecha_hasta', $tarea['hasta']);
+                    if (isset($tarea['filtros'])) {
+                        foreach ($tarea['filtros'] as $campo => $valor) {
+                            $consulta->where('i.parametros->'.$campo, $valor);
+                        }
+                    }
+                    $i = $consulta->orderByDesc('i.id')->select('i.*')->first();
                     $tarea = [...$tarea, 'estado' => $i && $i->estado !== 'en_curso' ? $i->estado : 'error',
                         'error' => $i && $i->estado !== 'en_curso' ? $i->error : $mensaje,
                         'resumen' => $i ? json_decode($i->resumen ?? '{}', true) : null,

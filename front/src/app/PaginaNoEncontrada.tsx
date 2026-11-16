@@ -1,15 +1,19 @@
 import { ArrowLeft, ArrowRight, FolderOpen, MagnifyingGlass } from '@phosphor-icons/react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/shared/auth/useAuth'
+import { destinoInicial } from '@/shared/auth/accesos'
 
 export function PaginaNoEncontrada() {
+  const { usuario } = useAuth()
+  const inicio = usuario ? destinoInicial(usuario) : '/ingresar'
   const navegar = useNavigate()
   const { pathname } = useLocation()
   const volver = () => {
     if (typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) {
       void navegar(-1)
     } else {
-      void navegar('/cartera', { replace: true })
+      void navegar(inicio, { replace: true })
     }
   }
 
@@ -23,14 +27,14 @@ export function PaginaNoEncontrada() {
         <span className="sr-only">Error 404. </span>No encontramos la página que buscás.
       </h2>
       <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
-        Puede que el enlace haya cambiado o que la dirección esté incompleta. Volvé a Cartera para continuar con tus gestiones.
+        Puede que el enlace haya cambiado o que la dirección esté incompleta. Volvé a tu inicio para continuar.
       </p>
       <div className="mt-7 min-w-0 border-l-2 border-border-strong pl-4">
         <p className="text-xs text-muted-foreground">Dirección consultada</p>
         <p className="mt-1 break-all font-mono text-xs leading-relaxed text-foreground/75">{pathname}</p>
       </div>
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Button asChild className="h-11 gap-3 px-5"><Link to="/cartera" replace>Ir a Cartera<ArrowRight aria-hidden /></Link></Button>
+        <Button asChild className="h-11 gap-3 px-5"><Link to={inicio} replace>Ir a mi inicio<ArrowRight aria-hidden /></Link></Button>
         <Button variant="ghost" className="h-11 gap-2 px-4" onClick={volver}><ArrowLeft aria-hidden />Volver atrás</Button>
       </div>
     </div>

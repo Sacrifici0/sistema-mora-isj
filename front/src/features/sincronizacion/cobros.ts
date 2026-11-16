@@ -1,8 +1,8 @@
 export type ResumenCobros = { paginas: number; recibidas: number; creadas: number; actualizadas: number; sin_cambios: number; rechazadas: number; con_incidencias: number }
-export type TareaCobros = { origen: string; desde: string; hasta: string; estado: string; resumen?: ResumenCobros | null; provisional?: boolean; error?: string | null }
+export type TareaCobros = { origen: string; desde: string; hasta: string; filtros?: { cm: string; numero_padron?: string }; estado: string; resumen?: ResumenCobros | null; provisional?: boolean; error?: string | null }
 export type CoberturaCobros = { origen: string; desde: string | null; hasta_exclusivo: string | null; dias_pendientes: number }
 export type EjecucionCobros = { id: number; version: number; estado: string; modo: string; mensaje: string; fecha_inicio: string; fecha_fin: string | null; tareas: TareaCobros[]; cobertura?: CoberturaCobros[] }
-export type EstadoCobros = { historial: EjecucionCobros[]; cobertura: CoberturaCobros[]; websocket_key?: string | null; sugerencia?: { desde: string; hasta: string; desde_30: string; hasta_maximo: string; dias_reconsulta: number } }
+export type EstadoCobros = { historial: EjecucionCobros[]; cobertura: CoberturaCobros[]; carga_prueba_id?: number | null; websocket_key?: string | null; sugerencia?: { desde: string; hasta: string; desde_30: string; hasta_maximo: string; dias_reconsulta: number } }
 
 export const cobrosEnCurso = (e: EjecucionCobros) => e.estado === 'en_cola' || e.estado === 'en_curso'
 export const periodoIncorporado = (t: TareaCobros) => (t.estado === 'ok' || t.estado === 'con_incidencias') && t.resumen?.rechazadas === 0 && t.provisional === false

@@ -50,6 +50,24 @@ class ImportadorPendientesTest extends TestCase
         return app(ImportadorPendientes::class)->importarOrigen($origen);
     }
 
+    public function test_formato_actual_con_padron_numerico_y_fecha_inicial_de_deuda(): void
+    {
+        $fila = $this->fila(['CM' => 1025, 'NUMERO_PADRON' => 100020, 'BLOCK' => '', 'UNIDAD' => '',
+            'PADTIPO' => 'CIU', 'COD_CONTRIBUYENTE' => 80000042, 'DIRECCION' => null, 'NUMERO_PUERTA' => null,
+            'TRIBUTOS_DEUDA' => '201, 2401, 3101, 3801', 'CANT_FACT_VENC' => 136, 'CANT_FACT_CON_DEUDA' => 129,
+            'ANIO_DESDE' => 2020, 'ANIO_HASTA' => 2026, 'CANT_ANIOS_DEUDA' => 6,
+            'DEUDA_DESDE' => '2020-12-30', 'ULTIMO_VENCIMIENTO' => '2026-10-08',
+            'ANIOS_DEUDA' => '2020, 2022, 2023, 2024, 2025, 2026', 'DEUDA_FACTURAS' => '52688.71',
+            'SALDO_A_FAVOR' => '0.00', 'CREDITO_DESCONTADO' => '0.00', 'IMPORTE_DEUDA' => '52688.71']);
+        Http::fake(['*' => Http::response($this->pagina([$fila]))]);
+        $this->assertSame('ok', $this->importar()['estado']);
+        $this->assertDatabaseHas('padrones', ['cm' => '1025', 'numero_padron' => '100020', 'pad_tipo' => 'CIU']);
+        $this->assertDatabaseHas('deudas', ['fecha_primera_vencida' => '2020-12-30', 'importe_vencido' => '52688.71']);
+        $guardada = json_decode(DB::table('observaciones_institucionales')->value('datos'), true);
+        $this->assertSame('136', $guardada['CANT_FACT_VENC']);
+        $this->assertSame('0.00', $guardada['CREDITO_DESCONTADO']);
+    }
+
     public function test_identidad_cedula_y_todos_los_registros_por_origen_sin_inventar_datos(): void
     {
         $filas = array_map(fn ($cm) => $this->fila(['CM' => $cm]), range(1, 100));
@@ -422,6 +440,7 @@ class ImportadorPendientesTest extends TestCase
             ->assertJsonPath('data.2.importe_vencido', null);
         $this->getJson('/api/padrones/'.Deuda::find($id)->padron_id)->assertOk()
             ->assertJsonPath('data.deudas.0.importe_total', null);
-        $this->assertDatabaseCount('contactos', 0);
+        $this->assertDatabaseCount('contactos', 1);
+        $this->assertDatabaseHas('contactos', ['valor' => 'informado@example.test', 'contribuyente_id' => null]);
     }
 }

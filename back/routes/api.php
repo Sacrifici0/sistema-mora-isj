@@ -28,7 +28,23 @@ Route::get('/health', function () {
 // Límite por IP: cada intento escribe en la auditoría.
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])->group(function () {
+    Route::middleware('can:administrar_roles_permisos')->prefix('configuracion/roles-permisos')->group(function () {
+        $controller = \App\Http\Controllers\Api\RolesPermisosController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::put('/', [$controller, 'update']);
+    });
+    Route::middleware('can:administrar_usuarios')->prefix('configuracion/usuarios')->group(function () {
+        $controller = \App\Http\Controllers\Api\UsuarioController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::get('/roles', [$controller, 'roles']);
+        Route::post('/', [$controller, 'store']);
+        Route::get('/{usuario}', [$controller, 'show'])->whereNumber('usuario');
+        Route::put('/{usuario}', [$controller, 'update'])->whereNumber('usuario');
+        Route::patch('/{usuario}/estado', [$controller, 'estado'])->whereNumber('usuario')->name('usuarios.estado');
+        Route::put('/{usuario}/password', [$controller, 'password'])->whereNumber('usuario')->name('usuarios.password');
+    });
+
     Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
         $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;
         Route::get('/mora-general', [$controller, 'general']);
@@ -40,10 +56,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
     });
 
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
+    Route::put('/me/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:6,1')->name('auth.password');
 
     // /cartera/resumen antes de /cartera/{deuda}, si no la ruta con parametro la captura.
+    Route::get('/{ambito}/{entidad}/contactos', [\App\Http\Controllers\Api\ContactoController::class, 'index'])
+        ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad')->middleware('can:ver_cartera');
+    Route::middleware(['can:ver_cartera', 'can:editar_contactos'])->group(function () {
+        Route::post('/{ambito}/{entidad}/contactos', [\App\Http\Controllers\Api\ContactoController::class, 'store'])
+            ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad');
+        Route::put('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'update'])->whereNumber('contacto');
+        Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
+    });
     Route::middleware('can:ver_cartera')->group(function () {
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);

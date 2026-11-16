@@ -101,6 +101,25 @@ test('los POST no se deduplican y no reutilizan lecturas de otra sesión', async
   assert.equal(lecturas, 2)
 })
 
+Object.defineProperty(globalThis, 'window', { value: new EventTarget(), configurable: true })
+
+test('distingue sesión revocada de permisos modificados sin generar bucles en /me', async (t) => {
+  const eventos: string[] = []
+  const guardar = (evento: Event) => eventos.push(evento.type)
+  window.addEventListener('sesion-expirada', guardar)
+  window.addEventListener('permisos-desactualizados', guardar)
+  t.after(() => {
+    window.removeEventListener('sesion-expirada', guardar)
+    window.removeEventListener('permisos-desactualizados', guardar)
+  })
+  const fetch = t.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json({ codigo: 'SESION_REVOCADA' }, { status: 403 })))
+  await assert.rejects(api.get('/me'), ApiError)
+  fetch.mock.mockImplementation(() => Promise.resolve(Response.json({}, { status: 403 })))
+  await assert.rejects(api.get('/cartera'), ApiError)
+  await assert.rejects(api.get('/me'), ApiError)
+  assert.deepEqual(eventos, ['sesion-expirada', 'permisos-desactualizados'])
+})
+
 test('PATCH envía versión y CSRF, y conserva el conflicto para resolverlo sin reintentos automáticos', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', (_url: string, init: RequestInit) => {
     assert.equal(init.method, 'PATCH')

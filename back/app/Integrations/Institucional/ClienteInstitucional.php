@@ -20,14 +20,14 @@ use RuntimeException;
 class ClienteInstitucional
 {
     /** Lectura exacta y paginada para persistir cobros; no usa el JSON convertido a float. */
-    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100): \Generator
+    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = []): \Generator
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/canceladas',
             'SUCIVE' => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, ['fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
+        yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
     }
 
     /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
@@ -81,14 +81,14 @@ class ClienteInstitucional
     }
 
     /** Todas las páginas de pendientes, sin acumular la respuesta completa en memoria. */
-    public function pendientesParaImportar(string $origen, ?\Closure $alConocerTotal = null): \Generator
+    public function pendientesParaImportar(string $origen, ?\Closure $alConocerTotal = null, int $porPagina = 1000): \Generator
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/pendientes',
             'SUCIVE' => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [], 1000, $alConocerTotal);
+        yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal);
     }
 
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */

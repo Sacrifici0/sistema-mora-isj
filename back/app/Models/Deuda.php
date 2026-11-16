@@ -18,6 +18,15 @@ class Deuda extends Model
     protected $hidden = ['evaluaciones_mora'];
 
     protected $casts = [
+        'estado_campos_institucionales' => 'array',
+        'deuda_facturas' => 'decimal:2',
+        'saldo_a_favor' => 'decimal:2',
+        'credito_descontado' => 'decimal:2',
+        'cant_fact_venc' => 'integer',
+        'cant_fact_con_deuda' => 'integer',
+        'anio_desde' => 'integer',
+        'anio_hasta' => 'integer',
+        'cant_anios_deuda' => 'integer',
         'evaluaciones_mora' => 'array',
         'importe_total' => 'decimal:2',
         'importe_vencido' => 'decimal:2',

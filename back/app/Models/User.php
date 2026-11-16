@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Seguridad\CatalogoPermisos;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +13,12 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    protected $attributes = [
+        'estado' => 'activo',
+        'debe_cambiar_password' => false,
+        'version_sesion' => 0,
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -48,6 +55,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'ultimo_acceso' => 'datetime',
+            'debe_cambiar_password' => 'boolean',
+            'version_sesion' => 'integer',
         ];
     }
 
@@ -59,6 +68,11 @@ class User extends Authenticatable
 
     public function tienePermiso(string $permiso): bool
     {
+        // Estas capacidades nunca se delegan mediante la matriz de permisos.
+        if (array_key_exists($permiso, CatalogoPermisos::PROTEGIDOS)) {
+            return $this->roles()->where('nombre', CatalogoPermisos::ADMINISTRADOR)->exists();
+        }
+
         return $this->roles()
             ->whereHas('permisos', fn ($q) => $q->where('nombre', $permiso))
             ->exists();

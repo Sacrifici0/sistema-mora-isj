@@ -53,6 +53,141 @@ class SincronizacionCobrosTest extends TestCase
         (new SincronizarDiaCobros($id, $indice))->handle(app(ImportadorCobros::class), app(EjecucionesCobros::class));
     }
 
+    private function cargaPrueba(array $deudas): int
+    {
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
+            'user_id' => $usuario->id, 'estado' => 'ok', 'parcial' => true, 'limite_por_origen' => 10,
+            'origenes' => '{}', 'mensaje' => 'Carga de prueba finalizada.', 'fecha_inicio' => now(),
+            'fecha_fin' => now(), 'vence_en' => now(),
+        ]);
+        $importaciones = [];
+        $posiciones = [];
+        foreach ($deudas as $deuda) {
+            $fuente = $deuda->fuente_id;
+            $importaciones[$fuente] ??= DB::table('importaciones_institucionales')->insertGetId([
+                'fuente_id' => $fuente, 'ejecucion_id' => $id, 'endpoint' => 'facturas/pendientes',
+                'estado' => 'ok', 'parcial' => true, 'limite' => 10, 'fecha_inicio' => now(), 'fecha_fin' => now(),
+            ]);
+            $posiciones[$fuente] = ($posiciones[$fuente] ?? 0) + 1;
+            DB::table('observaciones_institucionales')->insert([
+                'importacion_id' => $importaciones[$fuente], 'posicion' => $posiciones[$fuente],
+                'cm' => $deuda->padron->cm, 'padron_id' => $deuda->padron_id, 'deuda_id' => $deuda->id,
+                'resultado' => 'creadas', 'incidencias' => '[]', 'datos' => json_encode([
+                    'CM' => $deuda->padron->cm, 'NUMERO_PADRON' => $deuda->padron->numero_padron,
+                    'DEUDA_DESDE' => $deuda->fecha_primera_vencida->toDateString(),
+                ]),
+            ]);
+        }
+
+        return $id;
+    }
+
+    public function test_cartera_consulta_por_origen_cm_padron_y_primer_vencimiento_sin_modificar_deuda(): void
+    {
+        Queue::fake();
+        $deudas = [];
+        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+            $fuente = Fuente::factory()->create(['nombre' => $origen]);
+            $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '1025', 'numero_padron' => '100020']);
+            $deudas[] = Deuda::factory()->create(['padron_id' => $padron->id, 'fuente_id' => $fuente->id,
+                'fecha_primera_vencida' => '2020-12-30', 'importe_vencido' => '52688.71', 'actualizado_institucional_en' => now()]);
+        }
+        $carga = $this->cargaPrueba($deudas);
+        // Otra carga y otros padrones no deben ampliar la consulta seleccionada.
+        $otroPadron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '9999']);
+        $otraDeuda = Deuda::factory()->create(['padron_id' => $otroPadron->id, 'fuente_id' => $fuente->id,
+            'fecha_primera_vencida' => '2021-01-01', 'actualizado_institucional_en' => now()]);
+        $otraCarga = $this->cargaPrueba([$otraDeuda]);
+        $originales = array_map(fn ($deuda) => $deuda->fresh()->getRawOriginal(), $deudas);
+        Http::fake(function ($r) {
+            $this->assertSame('1025', $r['cm']);
+            $this->assertSame('100020', $r['numero_padron']);
+            $this->assertSame('2020-12-30', $r['fecha_desde']);
+            $this->assertSame('2026-10-28', $r['fecha_hasta']);
+
+            return Http::response($this->pagina([
+                ['CM' => 1025, 'NUMERO_COBRO' => 55, 'FECHA_COBRO' => '2026-10-27', 'IMPORTE_TOTAL' => '10.25'],
+            ]));
+        });
+        for ($intento = 0; $intento < 2; $intento++) {
+            $id = $this->iniciar(['modo' => 'cartera', 'carga_prueba_id' => $carga]);
+            $this->getJson('/api/sincronizacion/cobros')->assertOk()->assertJsonPath('carga_prueba_id', $otraCarga);
+            $this->assertCount(2, app(EjecucionesCobros::class)->obtener($id)['tareas']);
+            $this->ejecutar($id, 0);
+            $this->ejecutar($id, 1);
+            $this->assertSame('ok', app(EjecucionesCobros::class)->obtener($id)['estado']);
+            $this->assertDatabaseCount('cobros_informados', 2);
+        }
+        Http::assertSentCount(4);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/sucive/facturas/canceladas?'));
+        foreach ($deudas as $indice => $deuda) {
+            $this->assertSame($originales[$indice], $deuda->fresh()->getRawOriginal());
+        }
+        $this->assertNull(app(EjecucionesCobros::class)->cobertura()[0]['desde']);
+        $this->assertDatabaseHas('importaciones_cobros', ['fecha_desde' => '2020-12-30', 'provisional' => true]);
+    }
+
+    public function test_cartera_vacia_no_hace_consultas_generales(): void
+    {
+        Queue::fake();
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $usuario->forceFill(['estado' => 'activo'])->save();
+        $this->actingAs($usuario)->postJson('/api/sincronizacion/cobros', ['modo' => 'cartera', 'origen' => 'ambos'])
+            ->assertUnprocessable();
+        Http::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_recuperacion_y_reintento_de_cartera_conservan_filtros_de_cada_padron(): void
+    {
+        Queue::fake();
+        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $deudas = [];
+        foreach (['123', '456'] as $cm) {
+            $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => $cm, 'numero_padron' => $cm]);
+            $deudas[] = Deuda::factory()->create(['padron_id' => $padron->id, 'fuente_id' => $fuente->id,
+                'fecha_primera_vencida' => '2020-12-30', 'actualizado_institucional_en' => now()]);
+        }
+        $carga = $this->cargaPrueba($deudas);
+        $id = $this->iniciar(['modo' => 'cartera', 'origen' => 'GeoPagos', 'carga_prueba_id' => $carga]);
+        Http::fake(['*' => Http::response($this->pagina([
+            ['CM' => 999, 'NUMERO_COBRO' => 55, 'FECHA_COBRO' => '2026-10-25', 'IMPORTE_TOTAL' => '10.00'],
+        ]))]);
+        $this->ejecutar($id, 0);
+        $this->assertDatabaseCount('cobros_informados', 0);
+        DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
+        app(EjecucionesCobros::class)->recuperarInterrumpidas();
+        $tareas = app(EjecucionesCobros::class)->obtener($id)['tareas'];
+        $this->assertSame(1, $tareas[0]['resumen']['rechazadas']);
+        $this->assertNull($tareas[1]['importacion_id']);
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'reintentar', 'ejecucion_id' => $id])
+            ->assertStatus(202)->assertJsonCount(2, 'ejecucion.tareas')
+            ->assertJsonPath('ejecucion.tareas.0.filtros.cm', '123')
+            ->assertJsonPath('ejecucion.tareas.1.filtros.cm', '456')
+            ->assertJsonPath('ejecucion.tareas.1.carga_prueba_id', $carga)
+            ->assertJsonPath('ejecucion.tareas.1.desde', '2020-12-30');
+    }
+
+    public function test_cobros_de_prueba_rechazan_cargas_completas_activas_y_antiguas_de_mil(): void
+    {
+        Queue::fake();
+        $carga = $this->cargaPrueba([]);
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $usuario->forceFill(['estado' => 'activo'])->save();
+        $this->actingAs($usuario);
+        foreach ([['limite_por_origen' => null, 'parcial' => false, 'estado' => 'ok'],
+            ['limite_por_origen' => 1000, 'parcial' => true, 'estado' => 'ok'],
+            ['limite_por_origen' => 10, 'parcial' => true, 'estado' => 'en_curso']] as $cambio) {
+            DB::table('ejecuciones_sincronizacion')->where('id', $carga)->update($cambio);
+            $this->postJson('/api/sincronizacion/cobros', ['modo' => 'cartera', 'origen' => 'ambos', 'carga_prueba_id' => $carga])
+                ->assertUnprocessable()->assertJsonValidationErrors('carga_prueba_id');
+            $this->getJson('/api/sincronizacion/cobros')->assertOk()->assertJsonPath('carga_prueba_id', null);
+        }
+        Http::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
     public function test_inicio_atomico_cola_real_progreso_privado_y_recuperacion_http(): void
     {
         Http::fake(['*' => Http::response($this->pagina())]);

@@ -46,6 +46,70 @@ class SincronizacionTiempoRealTest extends TestCase
         return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 1000, 'last_page' => 1, 'has_more' => false]];
     }
 
+    public function test_carga_local_consulta_solo_primera_pagina_de_cada_origen_y_persiste_limite(): void
+    {
+        $this->app->instance('env', 'local');
+        Queue::fake();
+        $id = $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 10])
+            ->assertStatus(202)->assertJsonPath('ejecucion.limite_por_origen', 10)
+            ->assertJsonPath('ejecucion.parcial', true)->json('ejecucion.id');
+        Http::fake(function ($solicitud) {
+            $this->assertEquals(1, $solicitud['page']);
+            $this->assertEquals(10, $solicitud['per_page']);
+
+            return Http::response(['data' => array_map(fn ($cm) => [
+                'CM' => $cm, 'DOCUMENTO' => '12345672', 'IMPORTE_DEUDA' => '10.25',
+                'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01',
+            ], range(1, 10)), 'meta' => [
+                'total' => 1001, 'current_page' => 1, 'per_page' => 10, 'last_page' => 101, 'has_more' => true,
+            ]]);
+        });
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertSentCount(2);
+        $this->assertDatabaseCount('deudas', 20);
+        $respuesta = $this->getJson('/api/sincronizacion/importaciones')->assertOk()
+            ->assertJsonPath('permite_carga_limitada', true)
+            ->assertJsonPath('historial.0.estado', 'ok')->assertJsonPath('historial.0.parcial', true)
+            ->assertJsonPath('historial.0.limite_por_origen', 10);
+        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+            $respuesta->assertJsonPath("historial.0.origenes.{$origen}.resumen.creadas", 10)
+                ->assertJsonPath("historial.0.origenes.{$origen}.total", 10);
+        }
+        $this->assertSame(2, DB::table('importaciones_institucionales')->where('ejecucion_id', $id)
+            ->where('parcial', true)->where('limite', 10)->count());
+        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['limite_por_origen'] === 10);
+    }
+
+    public function test_carga_limitada_admite_origenes_sin_pendientes(): void
+    {
+        $this->app->instance('env', 'local');
+        Queue::fake();
+        $id = $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 10])
+            ->assertStatus(202)->json('ejecucion.id');
+        $pagina = $this->pagina();
+        $pagina['meta']['per_page'] = 10;
+        Http::fake(['*' => Http::response($pagina)]);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertSentCount(2);
+        $this->getJson('/api/sincronizacion/importaciones')->assertOk()->assertJsonPath('historial.0.estado', 'ok')
+            ->assertJsonPath('historial.0.origenes.GeoPagos.total', 0)->assertJsonPath('historial.0.origenes.SUCIVE.total', 0);
+    }
+
+    public function test_carga_limitada_se_rechaza_en_produccion_y_valida_el_limite(): void
+    {
+        Queue::fake();
+        $this->app->instance('env', 'production');
+        $this->actingAs($this->operador())->getJson('/api/sincronizacion/importaciones')->assertOk()
+            ->assertJsonPath('permite_carga_limitada', false);
+        $this->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 10])->assertForbidden();
+        $this->app->instance('env', 'local');
+        $this->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 2000])->assertUnprocessable();
+        $this->assertDatabaseCount('ejecuciones_sincronizacion', 0);
+        Queue::assertNothingPushed();
+        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202)
+            ->assertJsonPath('ejecucion.parcial', false)->assertJsonPath('ejecucion.limite_por_origen', null);
+    }
+
     public function test_cancelar_en_cola_impide_consultas_y_permite_otra_ejecucion(): void
     {
         Queue::fake();

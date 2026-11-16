@@ -19,7 +19,7 @@ final class ImportadorCobros
     public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     /** Hasta es exclusivo. Cada día/origen queda registrado como un intento independiente. */
-    public function importar(string $desde, string $hasta, string $origen = 'ambos', int $porPagina = 100, ?int $usuarioId = null, ?int $ejecucionId = null, ?\Closure $progreso = null, ?\Closure $vigente = null): array
+    public function importar(string $desde, string $hasta, string $origen = 'ambos', int $porPagina = 100, ?int $usuarioId = null, ?int $ejecucionId = null, ?\Closure $progreso = null, ?\Closure $vigente = null, array $filtros = []): array
     {
         foreach ([$desde, $hasta] as $fecha) {
             if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $fecha, $p) || ! checkdate((int) $p[2], (int) $p[3], (int) $p[1])) {
@@ -32,6 +32,15 @@ final class ImportadorCobros
         if (! in_array($origen, ['ambos', 'GeoPagos', 'SUCIVE'], true) || $porPagina < 1 || $porPagina > 1000) {
             throw new InvalidArgumentException('Origen o cantidad por página inválidos.');
         }
+        if ($filtros !== []) {
+            if (array_diff(array_keys($filtros), ['cm', 'numero_padron'])
+                || CobroInstitucional::identificador($filtros['cm'] ?? null) === null
+                || $origen === 'ambos') {
+                throw new InvalidArgumentException('Los cobros de cartera requieren un CM válido y un origen específico.');
+            }
+
+            return [$this->importarDia($origen, $desde, $hasta, $porPagina, $usuarioId, $ejecucionId, $progreso, $vigente, $filtros)];
+        }
         $resultados = [];
         for ($dia = CarbonImmutable::parse($desde, 'America/Montevideo'); $dia->toDateString() < $hasta; $dia = $dia->addDay()) {
             foreach ($origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen] as $fuente) {
@@ -42,18 +51,18 @@ final class ImportadorCobros
         return $resultados;
     }
 
-    private function importarDia(string $origen, string $desde, string $hasta, int $cantidad, ?int $usuarioId, ?int $ejecucionId, ?\Closure $progreso, ?\Closure $vigente): array
+    private function importarDia(string $origen, string $desde, string $hasta, int $cantidad, ?int $usuarioId, ?int $ejecucionId, ?\Closure $progreso, ?\Closure $vigente, array $filtros = []): array
     {
         $fuente = Fuente::firstOrCreate(['nombre' => $origen], ['tipo' => 'externa', 'estado' => 'activo']);
         $inicio = now();
         $endpoint = $origen === 'GeoPagos' ? 'facturas/canceladas' : 'sucive/facturas/canceladas';
-        $provisional = $desde === CarbonImmutable::today('America/Montevideo')->toDateString();
+        $provisional = $hasta > CarbonImmutable::today('America/Montevideo')->toDateString();
         $id = DB::table('importaciones_cobros')->insertGetId([
             'fuente_id' => $fuente->id, 'usuario_id' => $usuarioId, 'endpoint' => $endpoint,
             'ejecucion_id' => $ejecucionId,
             'fecha_desde' => $desde, 'fecha_hasta' => $hasta, 'fecha_inicio' => $inicio,
             'provisional' => $provisional, 'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
-            'parametros' => json_encode(['fecha_desde' => $desde, 'fecha_hasta' => $hasta, 'per_page' => $cantidad, 'include_total' => true]),
+            'parametros' => json_encode([...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta, 'per_page' => $cantidad, 'include_total' => true]),
         ]);
         $resumen = ['paginas' => 0, 'recibidas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'rechazadas' => 0, 'con_incidencias' => 0];
         $error = null;
@@ -61,7 +70,8 @@ final class ImportadorCobros
             $vigente?->__invoke();
             $progreso?->__invoke($id, $resumen);
             // Primero conservar todas las páginas; no proyectar una respuesta incompleta.
-            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad) as $pagina => $filas) {
+            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros) as $pagina => $filas) {
+                $vigente?->__invoke();
                 DB::transaction(function () use ($id, $pagina, $filas) {
                     foreach ($filas as $posicion => $fila) {
                         DB::table('observaciones_cobros')->insert([
@@ -76,7 +86,7 @@ final class ImportadorCobros
                 DB::table('importaciones_cobros')->where('id', $id)->update(['resumen' => json_encode($resumen)]);
                 $progreso?->__invoke($id, $resumen);
             }
-            $resumen = DB::transaction(function () use ($id, $fuente, $desde, $hasta, $inicio, $resumen, $vigente) {
+            $resumen = DB::transaction(function () use ($id, $fuente, $desde, $hasta, $inicio, $resumen, $vigente, $filtros) {
                 $vigente?->__invoke();
                 DB::select('SELECT pg_advisory_xact_lock(271026, 5)');
                 // El contrato admite una sola fila por CM en la ventana: detectarlo entre páginas.
@@ -92,6 +102,9 @@ final class ImportadorCobros
                     $fila = json_decode($observacion->datos, true);
                     $incidencias = CobroInstitucional::validar($fila);
                     $cm = is_array($fila) ? CobroInstitucional::identificador($fila['CM'] ?? null) : null;
+                    if ($filtros !== [] && $cm !== CobroInstitucional::identificador($filtros['cm'])) {
+                        $incidencias[] = 'El CM del cobro no corresponde al padrón consultado.';
+                    }
                     if ($cm !== null && $cms[$cm] > 1) {
                         $incidencias[] = 'CM repetido en el período; no se eligió una fila arbitrariamente.';
                     }

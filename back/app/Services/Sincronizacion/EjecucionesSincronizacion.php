@@ -50,16 +50,19 @@ class EjecucionesSincronizacion
         return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
     }
 
-    public function iniciar(User $user): array
+    public function iniciar(User $user, ?int $limite = null): array
     {
-        $resultado = DB::transaction(function () use ($user) {
+        abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
+            'La carga limitada de pendientes está disponible solo en desarrollo local.');
+        $resultado = DB::transaction(function () use ($user, $limite) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
             $activa = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->first();
             if ($activa) {
                 return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
             }
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => false,
+                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
+                'limite_por_origen' => $limite,
                 'origenes' => json_encode(['GeoPagos' => ['estado' => 'pendiente'], 'SUCIVE' => ['estado' => 'pendiente']]),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
                 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
@@ -210,7 +213,8 @@ class EjecucionesSincronizacion
             'id' => $fila->id, 'version' => $fila->version, 'estado' => $fila->estado,
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
-            'parcial' => (bool) $fila->parcial, 'limite_por_origen' => $fila->parcial && $fila->estado !== 'cancelada' ? 100 : null,
+            'parcial' => (bool) $fila->parcial,
+            'limite_por_origen' => $fila->limite_por_origen ?? ($fila->parcial && $fila->estado !== 'cancelada' ? 100 : null),
         ];
     }
 

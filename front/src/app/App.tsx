@@ -4,6 +4,7 @@ import { AuthProvider } from '@/shared/auth/AuthContext'
 import { useAuth } from '@/shared/auth/useAuth'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { CambiarPasswordPage } from '@/features/auth/CambiarPasswordPage'
 import { CarteraPage } from '@/features/cartera/CarteraPage'
 import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
 import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
@@ -13,6 +14,8 @@ import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { MuestraPage } from '@/features/seguimiento/MuestraPage'
 import { SeguimientoPage } from '@/features/seguimiento/SeguimientoPage'
 import { PaginaNoEncontrada } from '@/app/PaginaNoEncontrada'
+import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
+import { destinoInicial, puedeAcceder } from '@/shared/auth/accesos'
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -48,24 +51,34 @@ function Rutas() {
     )
   }
 
+  if (usuario.debe_cambiar_password) {
+    return <Routes>
+      <Route path="/cambiar-contrasena" element={<CambiarPasswordPage />} />
+      <Route path="*" element={<Navigate to="/cambiar-contrasena" replace />} />
+    </Routes>
+  }
+
+  const inicio = destinoInicial(usuario)
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/cartera" replace />} />
-      <Route path="/ingresar" element={<Navigate to="/cartera" replace />} />
+      <Route path="/cambiar-contrasena" element={<Navigate to={inicio} replace />} />
+      <Route path="/" element={<Navigate to={inicio} replace />} />
+      <Route path="/ingresar" element={<Navigate to={inicio} replace />} />
       <Route element={<AppLayout />}>
-        <Route path="/cartera" element={<CarteraPage />} />
-        <Route path="/contribuyentes/:id" element={<ContribuyentePage />} />
+        <Route path="/sin-accesos" element={inicio === '/sin-accesos' ? <AccesoDenegado sinAccesos /> : <Navigate to={inicio} replace />} />
+        <Route path="/cartera" element={puedeAcceder(usuario, '/cartera') ? <CarteraPage /> : <AccesoDenegado />} />
+        <Route path="/contribuyentes/:id" element={puedeAcceder(usuario, '/contribuyentes') ? <ContribuyentePage /> : <AccesoDenegado />} />
         <Route
           path="/gestiones"
-          element={usuario.permisos.includes('ver_cartera')
+          element={puedeAcceder(usuario, '/gestiones')
             ? <HistorialGestionesPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/auditoria"
-          element={usuario.permisos.includes('ver_auditoria')
+          element={puedeAcceder(usuario, '/auditoria')
             ? <AuditoriaPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/seguimiento"
@@ -81,9 +94,9 @@ function Rutas() {
         />
         <Route
           path="/sincronizacion"
-          element={usuario.permisos.includes('ver_sincronizacion')
+          element={puedeAcceder(usuario, '/sincronizacion')
             ? <SincronizacionPage />
-            : <Navigate to="/cartera" replace />}
+            : <AccesoDenegado />}
         />
         <Route
           path="/configuracion/*"

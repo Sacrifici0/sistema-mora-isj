@@ -9,7 +9,7 @@ import { EstadoImportacion, ResumenOrigen } from './components/ResumenOrigen'
 import { DetalleImportacion, HistorialImportaciones } from './components/HistorialImportaciones'
 
 export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boolean }) {
-  const { historial, conectado, cargando, error, recibir, actualizar, reconectar } = useImportaciones()
+  const { historial, conectado, cargando, error, recibir, actualizar, reconectar, permiteCargaLimitada } = useImportaciones()
   const [enviando, setEnviando] = useState(false)
   const [deteniendo, setDeteniendo] = useState(false)
   const [errorAccion, setErrorAccion] = useState<string>()
@@ -19,14 +19,15 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
   const activa = historial.find(enCurso)
   const actual = activa ?? historial[0]
 
-  async function ejecutar(detener = false) {
+  async function ejecutar(detener = false, limitada = false) {
     if (envio.current || (detener && !activa)) return
     envio.current = true
     if (detener) setDeteniendo(true)
     else setEnviando(true)
     setErrorAccion(undefined)
     try {
-      const respuesta = await api.post<{ ejecucion: Ejecucion }>(detener ? `/sincronizacion/importaciones/${activa!.id}/detener` : '/sincronizacion/importaciones')
+      const respuesta = await api.post<{ ejecucion: Ejecucion }>(detener ? `/sincronizacion/importaciones/${activa!.id}/detener` : '/sincronizacion/importaciones',
+        limitada && !detener ? { limite_por_origen: 10 } : undefined)
       recibir([respuesta.ejecucion])
     } catch (e) {
       setErrorAccion(e instanceof Error ? e.message : detener ? 'No se pudo detener la importación.' : 'No se pudo iniciar la importación.')
@@ -57,6 +58,9 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
                 {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
                 {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
               </Button>
+              {permiteCargaLimitada && <Button variant="outline" disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void ejecutar(false, true)}>
+                Traer 10 c/u
+              </Button>}
               {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void ejecutar(true)}>
                 {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}
               </Button>}
@@ -66,6 +70,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
             {actual && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
               <div className="space-y-1"><p role="status" className="text-sm font-medium">{actual.mensaje}</p>
                 <p className="text-xs text-muted-foreground">{activa ? 'Ejecución' : 'Última ejecución'} #{actual.id} · {formatearFechaHora(actual.fecha_inicio)}</p></div>
+              {actual.limite_por_origen !== null && <p className="text-xs text-muted-foreground">Carga limitada: hasta {actual.limite_por_origen} pendientes por origen.</p>}
               <EstadoImportacion estado={actual.estado} />
             </div>}
             <div className="grid divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
