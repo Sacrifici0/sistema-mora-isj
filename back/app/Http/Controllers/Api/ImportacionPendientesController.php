@@ -61,9 +61,10 @@ class ImportacionPendientesController extends Controller
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
         $datos = $request->validate([
+            'origen' => ['sometimes', 'required', 'string', 'in:ambos,GeoPagos,SUCIVE'],
             'limite_por_origen' => ['sometimes', 'integer', 'in:10'],
         ]);
-        $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null);
+        $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null, $datos['origen'] ?? 'ambos');
 
         return response()->json([
             'message' => $resultado['nueva'] ? 'Importación de pendientes encolada.' : 'Ya hay una importación en curso.',

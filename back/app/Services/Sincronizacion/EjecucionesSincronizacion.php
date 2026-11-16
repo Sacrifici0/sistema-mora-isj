@@ -53,11 +53,12 @@ class EjecucionesSincronizacion
         return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
     }
 
-    public function iniciar(User $user, ?int $limite = null): array
+    public function iniciar(User $user, ?int $limite = null, string $origen = 'ambos'): array
     {
         abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
             'La carga limitada de pendientes está disponible solo en desarrollo local.');
-        $resultado = DB::transaction(function () use ($user, $limite) {
+        $origenes = $origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen];
+        $resultado = DB::transaction(function () use ($user, $limite, $origenes) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
             $activa = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->first();
             if ($activa) {
@@ -66,14 +67,14 @@ class EjecucionesSincronizacion
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
                 'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
                 'limite_por_origen' => $limite,
-                'origenes' => json_encode(['GeoPagos' => ['estado' => 'pendiente'], 'SUCIVE' => ['estado' => 'pendiente']]),
+                'origenes' => json_encode(array_fill_keys($origenes, ['estado' => 'pendiente'])),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
                 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
             ]);
             // Cola de base de datos: la tarea y la ejecución se confirman juntas.
             SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
             app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                null, ['alcance' => $limite === null ? 'completo' : 'limitado', 'limite_por_origen' => $limite], Auditor::EXITOSA, 'iniciar', $user->id);
+                null, ['alcance' => $limite === null ? 'completo' : 'limitado', 'limite_por_origen' => $limite, 'origenes' => $origenes], Auditor::EXITOSA, 'iniciar', $user->id);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });

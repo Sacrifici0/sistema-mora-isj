@@ -40,7 +40,8 @@ class SincronizarPendientes implements ShouldQueue
 
             return;
         }
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        $origenes = array_keys($ejecuciones->obtener($this->ejecucionId)['origenes']);
+        foreach ($origenes as $origen) {
             try {
                 $ejecuciones->comprobarActiva($this->ejecucionId);
             } catch (ImportacionCancelada) {

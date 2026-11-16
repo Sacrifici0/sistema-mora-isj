@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { ArrowClockwise, ClockCounterClockwise, CircleNotch, PlugsConnected } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/shared/api/http'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { enCurso, type Ejecucion } from './ejecuciones'
@@ -11,6 +13,7 @@ import { DetalleImportacion, HistorialImportaciones } from './components/Histori
 export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boolean }) {
   const { historial, conectado, cargando, error, recibir, actualizar, reconectar, permiteCargaLimitada } = useImportaciones()
   const [enviando, setEnviando] = useState(false)
+  const [origen, setOrigen] = useState('ambos')
   const [deteniendo, setDeteniendo] = useState(false)
   const [errorAccion, setErrorAccion] = useState<string>()
   const [verHistorial, setVerHistorial] = useState(false)
@@ -27,7 +30,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
     setErrorAccion(undefined)
     try {
       const respuesta = await api.post<{ ejecucion: Ejecucion }>(detener ? `/sincronizacion/importaciones/${activa!.id}/detener` : '/sincronizacion/importaciones',
-        limitada && !detener ? { limite_por_origen: 10 } : undefined)
+        detener ? undefined : { origen, ...(limitada ? { limite_por_origen: 10 } : {}) })
       recibir([respuesta.ejecucion])
     } catch (e) {
       setErrorAccion(e instanceof Error ? e.message : detener ? 'No se pudo detener la importación.' : 'No se pudo iniciar la importación.')
@@ -51,15 +54,26 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
           <header className="flex flex-wrap items-start justify-between gap-5 border-b border-marca/20 bg-marca/10 p-5 sm:p-6">
             <div className="max-w-xl space-y-2">
               <div className="flex items-center gap-2 text-marca-texto"><ArrowClockwise className="size-5" aria-hidden /><h3 className="font-semibold">{activa ? 'Actualizando la cartera' : 'Sincronización de pendientes'}</h3></div>
-              <p className="text-sm text-muted-foreground">{activa ? 'Podés seguir trabajando. Los avances se actualizan automáticamente.' : 'Se revisan los pendientes de ambos orígenes y se incorporan sus cambios, sin duplicar las deudas existentes.'}</p>
+              <p className="text-sm text-muted-foreground">{activa ? 'Podés seguir trabajando. Los avances se actualizan automáticamente.' : 'Elegí qué origen sincronizar. Si seleccionás ambos, se procesa primero GeoPagos y luego SUCIVE.'}</p>
             </div>
-            {puedeSincronizar && <div className="flex flex-wrap gap-2">
+            {puedeSincronizar && <div className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="pendientes-origen">Origen</Label>
+                <Select value={origen} onValueChange={setOrigen} disabled={cargando || enviando || deteniendo || Boolean(activa)}>
+                  <SelectTrigger id="pendientes-origen" className="w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ambos">Ambos</SelectItem>
+                    <SelectItem value="GeoPagos">Solo GeoPagos</SelectItem>
+                    <SelectItem value="SUCIVE">Solo SUCIVE</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Button disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void ejecutar()}>
                 {(enviando || activa) && <CircleNotch className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
                 {enviando ? 'Encolando…' : activa ? 'Sincronización en curso' : 'Sincronizar pendientes'}
               </Button>
               {permiteCargaLimitada && <Button variant="outline" disabled={cargando || enviando || deteniendo || Boolean(activa)} onClick={() => void ejecutar(false, true)}>
-                Traer 10 c/u
+                {origen === 'ambos' ? 'Traer 10 c/u' : 'Traer 10'}
               </Button>}
               {activa && <Button variant="outline" disabled={deteniendo || activa.estado === 'deteniendo'} onClick={() => void ejecutar(true)}>
                 {deteniendo || activa.estado === 'deteniendo' ? 'Deteniendo…' : 'Detener'}

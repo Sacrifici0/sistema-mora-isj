@@ -46,6 +46,53 @@ class SincronizacionTiempoRealTest extends TestCase
         return ['data' => [], 'meta' => ['total' => 0, 'current_page' => 1, 'per_page' => 1000, 'last_page' => 1, 'has_more' => false]];
     }
 
+    public function test_origen_elegido_se_persiste_y_el_worker_solo_consulta_ese_origen(): void
+    {
+        Queue::fake();
+        $this->actingAs($this->operador());
+        foreach (['SUCIVE', 'GeoPagos'] as $origen) {
+            Http::fake(['*' => Http::response($this->pagina())]);
+            $id = $this->postJson('/api/sincronizacion/importaciones', ['origen' => $origen])
+                ->assertStatus(202)->assertJsonCount(1, 'ejecucion.origenes')
+                ->assertJsonPath("ejecucion.origenes.{$origen}.estado", 'pendiente')->json('ejecucion.id');
+            (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+            Http::assertSentCount(1);
+            Http::assertSent(fn ($r) => str_contains($r->url(), '/sucive/') === ($origen === 'SUCIVE'));
+            $this->assertSame('ok', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
+            $this->assertSame(1, DB::table('importaciones_institucionales')->where('ejecucion_id', $id)->count());
+        }
+    }
+
+    public function test_solo_sucive_no_marca_ausencias_en_geopagos(): void
+    {
+        Queue::fake();
+        $pagina = $this->pagina();
+        $pagina['data'] = [['CM' => 123, 'IMPORTE_DEUDA' => '10.25', 'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        $pagina['meta']['total'] = 1;
+        Http::fakeSequence()->push($pagina)->push($pagina)->push($this->pagina());
+        $importador = app(ImportadorPendientes::class);
+        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+            $importador->importarOrigen($origen);
+        }
+        $id = $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones', ['origen' => 'SUCIVE'])
+            ->assertStatus(202)->json('ejecucion.id');
+        (new SincronizarPendientes($id))->handle($importador, app(EjecucionesSincronizacion::class));
+        $geo = Fuente::where('nombre', 'GeoPagos')->value('id');
+        $sucive = Fuente::where('nombre', 'SUCIVE')->value('id');
+        $this->assertNull(DB::table('deudas')->where('fuente_id', $geo)->value('ausencia_detectada_en'));
+        $this->assertNotNull(DB::table('deudas')->where('fuente_id', $sucive)->value('ausencia_detectada_en'));
+        $this->assertDatabaseCount('revisiones_pendientes', 1);
+    }
+
+    public function test_origen_invalido_no_encola_sincronizacion(): void
+    {
+        Queue::fake();
+        $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones', ['origen' => 'otro'])
+            ->assertUnprocessable()->assertJsonValidationErrors('origen');
+        $this->assertDatabaseCount('ejecuciones_sincronizacion', 0);
+        Queue::assertNothingPushed();
+    }
+
     public function test_carga_local_consulta_solo_primera_pagina_de_cada_origen_y_persiste_limite(): void
     {
         $this->app->instance('env', 'local');
