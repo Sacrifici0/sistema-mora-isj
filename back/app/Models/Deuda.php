@@ -18,6 +18,8 @@ class Deuda extends Model
     protected $hidden = ['evaluaciones_mora'];
 
     protected $casts = [
+        'ultima_presencia_en' => 'datetime',
+        'ausencia_detectada_en' => 'datetime',
         'estado_campos_institucionales' => 'array',
         'deuda_facturas' => 'decimal:2',
         'saldo_a_favor' => 'decimal:2',
@@ -73,5 +75,10 @@ class Deuda extends Model
     public function historialMora(): HasMany
     {
         return $this->hasMany(HistorialMora::class);
+    }
+
+    public function revisionesPendientes(): HasMany
+    {
+        return $this->hasMany(RevisionPendiente::class);
     }
 }

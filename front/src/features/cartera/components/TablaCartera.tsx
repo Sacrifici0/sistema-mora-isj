@@ -84,6 +84,7 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
               <tr key={fila.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
                 <td className="whitespace-nowrap px-2.5 py-2.5">
                   <span className="block font-mono text-xs">CM {fila.cm}</span>
+                  {fila.revision_pendientes_abierta && <span className="block text-xs font-medium text-amber-800 dark:text-amber-300">{fila.ausencia_detectada_en ? 'Requiere revisión: no informado' : 'Requiere revisión por reaparición'}</span>}
                   <span className="block text-xs text-muted-foreground">{fila.numero_padron ? `Padrón ${fila.numero_padron}` : fila.matricula ?? SIN_DATO}</span>
                   <span className="block text-xs text-muted-foreground">{fila.institucional ? fila.pad_tipo ?? SIN_DATO : etiquetaTipoPadron(fila.pad_tipo)}</span>
                 </td>

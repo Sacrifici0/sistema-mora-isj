@@ -112,6 +112,24 @@ final class ImportadorPendientes
                 }
             }
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
+            DB::transaction(function () use ($id, $ejecucionId, $estado, $resumen) {
+                if ($ejecucionId !== null) {
+                    $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
+                    if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
+                        throw new ImportacionCancelada;
+                    }
+                }
+                DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+                $importacion = DB::table('importaciones_institucionales')->where('id', $id)->lockForUpdate()->first();
+                if ($importacion->estado !== 'en_curso') {
+                    throw new ImportacionCancelada;
+                }
+                $evaluacion = app(AusenciasPendientes::class)->evaluar($importacion);
+                DB::table('importaciones_institucionales')->where('id', $id)->update([
+                    'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
+                    'evaluacion_ausencias' => $evaluacion, 'fecha_fin' => now(),
+                ]);
+            });
         } catch (ImportacionCancelada) {
             $estado = 'cancelada';
         } catch (Throwable $e) {
@@ -130,7 +148,8 @@ final class ImportadorPendientes
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $limite !== null || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $limite !== null || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error,
+            'evaluacion_ausencias' => DB::table('importaciones_institucionales')->where('id', $id)->value('evaluacion_ausencias')];
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array

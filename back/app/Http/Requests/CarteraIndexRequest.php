@@ -28,6 +28,7 @@ class CarteraIndexRequest extends FormRequest
             'con_convenio' => 'nullable|boolean',
             'sin_vincular' => 'nullable|boolean',
             'sin_clasificar' => 'nullable|boolean',
+            'revision_pendientes' => 'nullable|in:abierta,reaparecida',
             'convenio_informado' => 'nullable|in:SI,NO',
             'orden' => 'nullable|string|in:mora,importe,contribuyente',
             'direccion' => 'nullable|string|in:asc,desc',

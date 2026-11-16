@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Integrations\Institucional\CamposPendiente;
 use App\Services\Cartera\MoraActual;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,7 +11,7 @@ class CarteraResource extends JsonResource
     public function toArray($request)
     {
         return [
-            ...$this->resource->only([...array_keys(\App\Integrations\Institucional\CamposPendiente::DEUDA), 'estado_campos_institucionales']),
+            ...$this->resource->only([...array_keys(CamposPendiente::DEUDA), 'estado_campos_institucionales']),
             ...app(MoraActual::class)->presentar($this->resource, $this->padron->pad_tipo ?? null),
             'id' => $this->id,
             'cm' => $this->padron->cm ?? null,
@@ -47,6 +48,9 @@ class CarteraResource extends JsonResource
             'facturas' => $this->facturas_count,
             'ultima_gestion' => $this->ultima_gestion,
             'estado' => $this->estado,
+            'revision_pendientes_abierta' => (bool) $this->revision_pendientes_abierta,
+            'ultima_presencia_en' => $this->ultima_presencia_en,
+            'ausencia_detectada_en' => $this->ausencia_detectada_en,
         ];
     }
 }

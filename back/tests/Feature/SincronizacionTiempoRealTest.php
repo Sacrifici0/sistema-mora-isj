@@ -357,6 +357,7 @@ class SincronizacionTiempoRealTest extends TestCase
         $resultado = $ejecuciones->obtener($id);
         $this->assertSame('error', $resultado['estado']);
         $this->assertSame('ok', $resultado['origenes']['GeoPagos']['estado']);
+        $this->assertSame('aplicada', $resultado['origenes']['GeoPagos']['evaluacion_ausencias']);
         $this->assertSame(1, $resultado['origenes']['GeoPagos']['resumen']['recibidas']);
         $this->assertSame('error', $resultado['origenes']['SUCIVE']['estado']);
         $this->assertDatabaseCount('deudas', 1);

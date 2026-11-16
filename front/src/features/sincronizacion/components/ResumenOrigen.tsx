@@ -50,5 +50,13 @@ export function ResumenOrigen({ nombre, origen, detenida = false }: { nombre: st
       </div>)}
     </dl>}
     {origen.error && <p className="text-sm text-destructive">{origen.error}</p>}
+    {origen.evaluacion_ausencias && <p className="text-xs text-muted-foreground">{({
+      aplicada: 'Presencias, ausencias y reapariciones evaluadas para este origen.',
+      bloqueada_identidad: 'No se detectaron nuevas ausencias: hay registros sin CM válido. Se conservaron las presencias identificables.',
+      bloqueada_duplicados: 'No se detectaron nuevas ausencias: hay CM repetidos y no se puede acreditar la integridad de la descarga.',
+      omitida_parcial: 'La carga limitada no evalúa ausencias ni reapariciones.',
+      omitida_obsoleta: 'No se evaluaron ausencias: existe una consulta posterior de este origen.',
+      no_evaluada: 'No se evaluaron ausencias en esta importación.',
+    } as Record<string, string>)[origen.evaluacion_ausencias] ?? 'Evaluación de ausencias no disponible.'}</p>}
   </section>
 }

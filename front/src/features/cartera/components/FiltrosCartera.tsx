@@ -47,6 +47,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
   const [importeTexto, setImporteTexto] = useState(filtros.importe_min?.toString() ?? '')
 
   const activos = [
+    filtros.revision_pendientes !== undefined,
     filtros.clasificacion_deudor !== undefined,
     filtros.segmento_nivel !== undefined,
     filtros.con_contacto !== undefined,
@@ -68,6 +69,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
 
   const limpiarFiltros = () => {
     onAplicar({
+      revision_pendientes: undefined,
       clasificacion_deudor: undefined,
       rango_mora_id: undefined,
       segmento_nivel: undefined,
@@ -103,6 +105,13 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-[75svh] w-96 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto rounded-sm p-4">
+        <div className="grid gap-1.5">
+          <Label htmlFor="filtro-revision-pendientes">Revisión de pendientes</Label>
+          <Select value={filtros.revision_pendientes ?? 'todas'} onValueChange={valor => onAplicar({ revision_pendientes: valor === 'todas' ? undefined : valor as 'abierta' | 'reaparecida' })}>
+            <SelectTrigger id="filtro-revision-pendientes" className="h-8 w-full rounded-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="todas">Todas</SelectItem><SelectItem value="abierta">Requiere revisión</SelectItem><SelectItem value="reaparecida">Con reapariciones registradas</SelectItem></SelectContent>
+          </Select>
+        </div>
         <div className="grid gap-1.5">
           <Label htmlFor="filtro-clasificacion">Clasificación del deudor</Label>
           <Select value={filtros.clasificacion_deudor ?? 'todas'} onValueChange={valor => onAplicar({ clasificacion_deudor: valor === 'todas' ? undefined : valor })}>

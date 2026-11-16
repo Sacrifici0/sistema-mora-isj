@@ -1,4 +1,5 @@
 export type ResultadoOrigen = {
+  evaluacion_ausencias?: string
   estado: string
   recibidas?: number
   total?: number | null

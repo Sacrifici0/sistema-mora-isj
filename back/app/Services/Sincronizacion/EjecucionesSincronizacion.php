@@ -139,6 +139,7 @@ class EjecucionesSincronizacion
                         ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
                     if ($guardada) {
                         $origen = [...$origen, 'estado' => $guardada->estado === 'en_curso' ? 'cancelada' : $guardada->estado,
+                            'evaluacion_ausencias' => $guardada->evaluacion_ausencias,
                             'resumen' => $guardada->resumen ? json_decode($guardada->resumen, true) : null, 'error' => $guardada->error];
                     } else {
                         $origen['estado'] = 'cancelada';
@@ -164,7 +165,8 @@ class EjecucionesSincronizacion
                         $guardada = DB::table('importaciones_institucionales as i')->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
                             ->where('i.ejecucion_id', $fila['id'])->where('f.nombre', $nombre)->orderByDesc('i.id')->select('i.*')->first();
                         $origen = $guardada && $guardada->estado !== 'en_curso'
-                            ? ['estado' => $guardada->estado, 'resumen' => json_decode($guardada->resumen, true), 'error' => $guardada->error]
+                            ? ['estado' => $guardada->estado, 'resumen' => json_decode($guardada->resumen, true), 'error' => $guardada->error,
+                                'evaluacion_ausencias' => $guardada->evaluacion_ausencias]
                             : ['estado' => 'error', 'error' => $error,
                                 'resumen' => $guardada?->resumen ? json_decode($guardada->resumen, true) : null];
                     }

@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 y 2 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1, 2 y 3 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
 
 Objetivos:
 
@@ -34,7 +34,7 @@ El flujo completo iniciado desde «Sincronizar pendientes»:
 - Clasifica resultados e incidencias y confirma la persistencia por página. Una falla posterior conserva las páginas previamente confirmadas.
 - Al iniciar otra ejecución, vuelve a consultar desde el principio; no existe una reanudación automática por página en este flujo.
 - Guarda una observación por cada registro recibido. Desde la iteración 2, referencia una versión del JSON y reutiliza el contenido idéntico dentro del mismo origen, endpoint y CM.
-- Conserva la última deuda conocida si deja de aparecer. Actualmente no hay un circuito de revisión de ausencias implementado en este flujo.
+- Conserva la última deuda conocida si deja de aparecer. Desde la iteración 3, una descarga completa válida abre una revisión por ausencia sin modificar saldo ni estado local.
 - Importa cobros por un circuito separado; estos no descuentan automáticamente el saldo de la deuda.
 
 El respaldo JSON se incorporó en el commit `6181d2a` («Iteracion 2», 27/10/2026), mediante `observaciones_institucionales.datos`. Se conserva la información recibida, las incidencias y el resultado de procesamiento.
@@ -135,6 +135,21 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 - La migración del historial preserva los vínculos y los resultados anteriores.
 
 ## Iteración 3 — Detectar pendientes que dejaron de aparecer
+
+### Entrega implementada
+
+- `AusenciasPendientes` evalúa cada origen al finalizar la descarga, dentro de la misma transacción que confirma su estado final y bajo el bloqueo de escritura del importador. Se vuelve a comprobar la cancelación antes de evaluar. Un error revierte las marcas y casos de esa evaluación, conservando las páginas previamente importadas.
+- `deudas` conserva `ultima_presencia_en`, `ultima_presencia_importacion_id` y `ausencia_detectada_en`. La presencia se identifica por fuente y CM, aunque el registro tenga incidencias o no se haya podido actualizar la deuda.
+- Una fila sin CM válido bloquea las nuevas ausencias únicamente de su origen. Los CM duplicados también bloquean la inferencia de ausencias, ya que pueden ocultar registros omitidos por la paginación. Las presencias identificables se conservan en ambos casos.
+- Las cargas limitadas, canceladas, fallidas o incompletas no evalúan ausencias ni reapariciones. Si existe una importación posterior del mismo origen y endpoint, se omite la evaluación anterior para no aplicar una foto desactualizada.
+- Solo participan deudas institucionales vistas en alguna carga completa. Una deuda conocida únicamente por una carga de prueba no se marca ausente. La migración recupera las últimas presencias de cargas completas históricas, sin generar casos retrospectivos; las ausencias se detectan a partir de la próxima carga completa válida.
+- `revisiones_pendientes` conserva la importación que detectó el caso, última presencia previa, importe informado, estado, motivo y caso anterior. Un índice único impide más de una revisión abierta por deuda. La ausencia persistente conserva el mismo caso y la fecha inicial.
+- Una reaparición finaliza una revisión abierta por ausencia como «Finalizada por reaparición», registra fecha/importación y conserva el historial. Una desaparición posterior abre otro caso vinculado. Si el caso anterior está resuelto, se conserva y se abre una revisión por reaparición tras resolución; no se modifica el estado local de la deuda. La resolución humana y sus permisos siguen siendo parte de la iteración 4.
+- Cartera muestra una marca de revisión y ofrece filtros «Requiere revisión» y «Con reapariciones registradas». La ficha muestra fechas y los últimos 20 casos, indicando el total conservado. Listado, resumen y detalle usan el permiso existente `ver_cartera`.
+- `evaluacion_ausencias` registra si se aplicó la evaluación o si fue bloqueada/omitida. El resultado se muestra en el resumen de cada origen en sincronización.
+- Pruebas con respuestas simuladas: ausencias persistentes, reapariciones con datos inválidos, nuevos ciclos, separación por origen, CM desconocidos y duplicados, cargas limitadas/canceladas/fallidas/incompletas, importaciones desactualizadas, conservación de resoluciones, permisos/filtros, recuperación de presencia histórica y reversión transaccional ante fallos.
+
+**Activación:** aplicar `2026_11_16_130000_detectar_ausencias_de_pendientes.php` con los procesos de importación detenidos y reiniciar los workers después. La migración se probó en la base de pruebas; no se aplicó a la base de uso durante esta implementación. La consulta automática de canceladas corresponde a la iteración 4.
 
 ### Trabajo
 
@@ -263,7 +278,7 @@ Cada iteración incluirá migraciones cuando correspondan, pruebas de comportami
 
 - Definir estabilidad, unicidad, significado y eventual destino estructurado de `COD_CONTRIBUYENTE` por origen. Su presencia con valores nulos está confirmada en el ejemplo de facturas pendientes de SUCIVE; no bloquea el versionado.
 - Política definitiva de conservación histórica. La iteración 2 resuelve versiones, referencias y registros inválidos sin eliminar historial.
-- Identificación de revisiones, reapertura y tratamiento de deudas que reaparecen tras una resolución.
+- Las reglas de identificación, ausencia persistente y reaparición quedaron adoptadas en la iteración 3; falta conectar las resoluciones humanas de la iteración 4 con ese historial.
 - Resoluciones disponibles, permisos y efectos sobre estado y saldo de la deuda.
 - Límites y reintentos de las consultas automáticas de canceladas.
 - Identidad del proceso automático, recuperación de períodos omitidos y notificación de errores.

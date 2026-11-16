@@ -115,6 +115,25 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada informada por la API. La fuente no informa moneda, detalle de facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
               <DatosPendientes datos={detalle} />
+              <Seccion titulo="Presencia en pendientes">
+                {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}
+                <Datos>
+                  <Dato etiqueta="Última presencia en carga completa" valor={formatearFechaHora(detalle.ultima_presencia_en)} />
+                  <Dato etiqueta="Ausencia detectada" valor={formatearFechaHora(detalle.ausencia_detectada_en)} />
+                </Datos>
+                <p className="mt-2 text-xs text-muted-foreground">Una ausencia no confirma un pago. Se conserva el último saldo institucional y el estado local.</p>
+                {detalle.revisiones_pendientes.length > 0 && <details className="mt-3">
+                  <summary className="cursor-pointer text-sm">Historial de revisiones ({detalle.total_revisiones_pendientes})</summary>
+                  {detalle.total_revisiones_pendientes > 20 && <p className="text-xs text-muted-foreground">Se muestran las 20 revisiones más recientes.</p>}
+                  <ul className="divide-y divide-border">{detalle.revisiones_pendientes.map(revision => <li key={revision.id} className="space-y-1 py-3 text-xs">
+                    <p className="font-medium">Caso n.º {revision.id} · {revision.estado === 'abierta' ? 'Requiere revisión' : revision.estado === 'finalizada_reaparicion' ? 'Finalizada por reaparición' : 'Resuelta'}</p>
+                    <p>{revision.motivo === 'ausencia' ? 'Ausencia detectada' : 'Reaparición tras resolución'}: {formatearFechaHora(revision.detectada_en)} · Importación n.º {revision.importacion_apertura_id}</p>
+                    <p>Última presencia previa: {formatearFechaHora(revision.ultima_presencia_en)} · Importe informado: {formatearImporte(revision.importe_institucional)}</p>
+                    {revision.reaparecida_en && <p>Reaparición: {formatearFechaHora(revision.reaparecida_en)} · Importación n.º {revision.importacion_reaparicion_id}</p>}
+                    {revision.anterior_id !== null && <p>Vinculada al caso anterior n.º {revision.anterior_id}.</p>}
+                  </li>)}</ul>
+                </details>}
+              </Seccion>
               <HistorialPendientes key={detalle.padron.id} padronId={detalle.padron.id} />
 
               <Seccion titulo="Clasificación y mora actual">

@@ -29,6 +29,7 @@ class CarteraService
                 'rangoMora',
             ])
             ->withCount('facturas')
+            ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
             ->withMax('acciones as ultima_gestion', 'fecha_hora');
 
         $this->filtrar($query, $filtros);
@@ -107,6 +108,9 @@ class CarteraService
     public function ficha(Deuda $deuda): Deuda
     {
         $deuda = $this->mora->proyectar(Deuda::query())->findOrFail($deuda->id);
+        $deuda->loadExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')]);
+        $deuda->setAttribute('revisiones_pendientes', $deuda->revisionesPendientes()->orderByDesc('id')->limit(20)->get());
+        $deuda->setAttribute('total_revisiones_pendientes', $deuda->revisionesPendientes()->count());
         $deuda->load([
             'padron.contribuyente.contactos',
             'padron.contribuyente.convenios',
@@ -142,6 +146,10 @@ class CarteraService
 
     private function filtrar(Builder $query, array $filtros): Builder
     {
+        if (! empty($filtros['revision_pendientes'])) {
+            $query->whereHas('revisionesPendientes', fn ($q) => $filtros['revision_pendientes'] === 'abierta'
+                ? $q->where('estado', 'abierta') : $q->whereNotNull('reaparecida_en'));
+        }
         if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }

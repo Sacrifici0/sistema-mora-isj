@@ -29,6 +29,8 @@ export type Segmento = Referencia & {
 };
 
 export type FilaCartera = {
+  revision_pendientes_abierta?: boolean;
+  ausencia_detectada_en?: string | null;
   segmentos_mora: SegmentoCalculado[];
   clasificacion_explicacion: ExplicacionClasificacion;
   clasificaciones_deudor: ClasificacionDeudor[];
@@ -95,6 +97,7 @@ export type ResumenCartera = {
 };
 
 export type FiltrosCartera = {
+  revision_pendientes?: 'abierta' | 'reaparecida';
   clasificacion_deudor?: string;
   fuente_id?: number;
   sin_vincular?: boolean;
@@ -152,6 +155,16 @@ export type AccionDeuda = {
 
 
 export type DetalleDeuda = DatosDeudaInformada & {
+  revision_pendientes_abierta: boolean
+  ultima_presencia_en: string | null
+  ausencia_detectada_en: string | null
+  total_revisiones_pendientes: number
+  revisiones_pendientes: {
+    id: number; anterior_id: number | null; estado: string; motivo: string
+    detectada_en: string; ultima_presencia_en: string | null; reaparecida_en: string | null
+    importacion_apertura_id: number; importacion_reaparicion_id: number | null
+    importe_institucional: string | null
+  }[]
   segmentos_mora: SegmentoCalculado[]
   clasificacion_explicacion: ExplicacionClasificacion
   mora_explicacion: ExplicacionMora
