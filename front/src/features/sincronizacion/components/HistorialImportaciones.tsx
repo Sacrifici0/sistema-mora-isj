@@ -44,7 +44,7 @@ export function DetalleImportacion({ ejecucion, onCerrar }: { ejecucion: Ejecuci
   </PanelLateral>
 }
 
-type Incidencia = { id: number; cm: string | null; origen: string; resultado: string; incidencias: string[] }
+type Incidencia = { id: number; cm: string | null; origen: string; resultado: string; incidencias: string[]; version_id: number; datos_json: string }
 type Pagina = { data: Incidencia[]; meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null } }
 
 function IncidenciasPaginadas({ id }: { id: number }) {
@@ -88,6 +88,10 @@ function IncidenciasPaginadas({ id }: { id: number }) {
         <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">CM {fila.cm ?? 'no informado'}</span><span className="text-xs text-muted-foreground">{fila.origen}</span></div>
         <p className="text-xs font-medium text-amber-800 dark:text-amber-300">{fila.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Guardado con observaciones'}</p>
         <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">{fila.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul>
+        <details>
+          <summary className="cursor-pointer text-xs underline underline-offset-2">Ver evidencia · Versión n.º {fila.version_id}</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-sm bg-muted p-3 text-xs" tabIndex={0} aria-label={`JSON del registro ${fila.id}`}>{fila.datos_json}</pre>
+        </details>
       </li>)}</ul>
       {datos.meta.last_page > 1 && <nav aria-label="Páginas de incidencias al pie" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">{controles}</nav>}
     </>}

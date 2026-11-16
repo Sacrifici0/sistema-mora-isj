@@ -27,10 +27,11 @@ class ImportacionPendientesController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $filas = DB::table('observaciones_institucionales as o')
+            ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')
             ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
             ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
             ->where('i.ejecucion_id', $ejecucion)->whereRaw('json_array_length(o.incidencias::json) > 0')
-            ->orderBy('o.id')->paginate($filtros['per_page'] ?? 50, ['o.id', 'o.cm', 'o.resultado', 'o.incidencias', 'f.nombre as origen'])
+            ->orderBy('o.id')->paginate($filtros['per_page'] ?? 50, ['o.id', 'o.cm', 'o.resultado', 'o.incidencias', 'o.version_id', 'v.datos as datos_json', 'f.nombre as origen'])
             ->through(function ($fila) {
                 $fila->incidencias = json_decode($fila->incidencias, true);
 

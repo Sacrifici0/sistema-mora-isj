@@ -74,7 +74,9 @@ class CircuitoInstitucionalTest extends TestCase
             ->assertJsonPath('fecha_primera_vencida', '2025-01-01')
             ->assertJsonCount(2, 'clasificaciones_deudor');
         $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(1, 'data');
-        $this->getJson("/api/sincronizacion/importaciones/{$primera}/incidencias")->assertOk()->assertJsonCount(1, 'data');
+        $incidencias = $this->getJson("/api/sincronizacion/importaciones/{$primera}/incidencias")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonStructure(['data' => [['version_id', 'datos_json']]]);
+        $this->assertSame('PRUEBA', json_decode($incidencias->json('data.0.datos_json'), true)['MATRICULA']);
 
         $segunda = $this->ejecutar();
         $this->assertSame($ids, Deuda::orderBy('id')->pluck('id')->all());

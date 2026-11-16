@@ -9,6 +9,7 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 import { CobrosInformados } from './CobrosInformados'
+import { HistorialPendientes } from './HistorialPendientes'
 import { DatosPendientes, DireccionPadron } from './DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -114,6 +115,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada informada por la API. La fuente no informa moneda, detalle de facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
               <DatosPendientes datos={detalle} />
+              <HistorialPendientes key={detalle.padron.id} padronId={detalle.padron.id} />
 
               <Seccion titulo="Clasificación y mora actual">
                 <p className="text-xs text-muted-foreground">El importe es conjunto; no hay desglose del saldo por clasificación. La mora se calcula al consultar desde el primer vencimiento informado.</p>

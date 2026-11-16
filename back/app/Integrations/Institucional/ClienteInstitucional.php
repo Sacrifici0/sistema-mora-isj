@@ -31,7 +31,7 @@ class ClienteInstitucional
     }
 
     /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
-    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null): \Generator
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, bool $conEvidencia = false): \Generator
     {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
@@ -72,7 +72,9 @@ class ClienteInstitucional
             }
             $totalEsperado = $total;
             $alConocerTotal?->__invoke($total);
-            yield $pagina => $datos['data'];
+            yield $pagina => $conEvidencia
+                ? ['filas' => $datos['data'], 'evidencias' => JsonInstitucional::filas($respuesta->body())]
+                : $datos['data'];
             if (! $meta['has_more']) {
                 return;
             }
@@ -88,7 +90,7 @@ class ClienteInstitucional
             'SUCIVE' => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal);
+        yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, conEvidencia: true);
     }
 
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */

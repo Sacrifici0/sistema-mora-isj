@@ -53,11 +53,12 @@ final class ImportadorPendientes
             $progreso?->__invoke('consultando', 0);
             foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total, $limite) {
                 $total = $limite === null ? $cantidad : min($cantidad, $limite);
-            }, $limite ?? 1000) as $filas) {
+            }, $limite ?? 1000) as $pagina) {
+                ['filas' => $filas, 'evidencias' => $evidencias] = $pagina;
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
                 $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen, $total);
-                $resumen = DB::transaction(function () use ($filas, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId) {
+                $resumen = DB::transaction(function () use ($filas, $evidencias, $endpoint, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId) {
                     if ($ejecucionId !== null) {
                         $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
                         if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
@@ -92,7 +93,7 @@ final class ImportadorPendientes
                         }
                         DB::table('observaciones_institucionales')->insert([
                             'importacion_id' => $id, 'posicion' => $desplazamiento + $indice + 1, 'cm' => $cm,
-                            'datos' => json_encode($fila, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                            'version_id' => VersionesPendiente::guardar($fuente->id, $endpoint, $cm, $evidencias[$indice]),
                             'incidencias' => json_encode($incidencias, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                             ...$resultado,
                         ]);

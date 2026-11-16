@@ -124,11 +124,14 @@ class CarteraService
         }
         // Última observación del CM, incluso si quedó pendiente por un conflicto.
         $observacion = DB::table('observaciones_institucionales as o')
+            ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')
             ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
             ->where('i.fuente_id', $deuda->fuente_id)->where('o.cm', $deuda->padron->cm)
-            ->orderByDesc('o.id')->select('o.*', 'i.fecha_inicio', 'i.endpoint', 'i.documentos_ficticios')->first();
+            ->whereIn('i.endpoint', ['facturas/pendientes', 'sucive/facturas/pendientes'])
+            ->orderByDesc('o.id')->select('o.*', 'v.datos', 'i.fecha_inicio', 'i.endpoint', 'i.documentos_ficticios')->first();
         $deuda->setAttribute('observacion_institucional', $observacion ? [
             'fecha' => $observacion->fecha_inicio, 'endpoint' => $observacion->endpoint,
+            'version_id' => $observacion->version_id,
             'resultado' => $observacion->resultado, 'documentos_ficticios' => $observacion->documentos_ficticios,
             'datos' => json_decode($observacion->datos, true),
             'incidencias' => json_decode($observacion->incidencias, true),

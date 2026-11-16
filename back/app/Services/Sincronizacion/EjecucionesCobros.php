@@ -122,13 +122,14 @@ class EjecucionesCobros
             }
             $hasta = CarbonImmutable::tomorrow('America/Montevideo')->toDateString();
             $registros = DB::table('observaciones_institucionales as o')
+                ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')
                 ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
                 ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
                 ->where('i.ejecucion_id', $carga->id)->where('i.limite', 10)->where('i.parcial', true)
                 ->whereNotNull('o.padron_id')->whereNotNull('o.deuda_id')
                 ->whereIn('o.resultado', ['creadas', 'actualizadas', 'sin_cambios'])
                 ->whereIn('f.nombre', $datos['origen'] === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$datos['origen']])
-                ->orderBy('o.id')->get(['o.datos', 'o.cm', 'f.nombre']);
+                ->orderBy('o.id')->get(['v.datos', 'o.cm', 'f.nombre']);
             $vistos = [];
             foreach ($registros as $registro) {
                 $fila = json_decode($registro->datos, true);

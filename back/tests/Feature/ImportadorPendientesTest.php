@@ -63,8 +63,8 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('ok', $this->importar()['estado']);
         $this->assertDatabaseHas('padrones', ['cm' => '1025', 'numero_padron' => '100020', 'pad_tipo' => 'CIU']);
         $this->assertDatabaseHas('deudas', ['fecha_primera_vencida' => '2020-12-30', 'importe_vencido' => '52688.71']);
-        $guardada = json_decode(DB::table('observaciones_institucionales')->value('datos'), true);
-        $this->assertSame('136', $guardada['CANT_FACT_VENC']);
+        $guardada = json_decode(DB::table('versiones_pendientes_institucionales')->value('datos'), true);
+        $this->assertSame(136, $guardada['CANT_FACT_VENC']);
         $this->assertSame('0.00', $guardada['CREDITO_DESCONTADO']);
     }
 
@@ -225,8 +225,9 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame(1, $resultado['resumen']['con_incidencias']);
         $this->assertNull(Deuda::orderBy('id')->first()->importe_vencido);
         $this->assertSame('999999999999.99', Deuda::orderByDesc('id')->first()->importe_vencido);
-        $observacion = json_decode(DB::table('observaciones_institucionales')->where('posicion', 3)->value('datos'), true);
-        $this->assertSame('123456789.123456789', $observacion['IMPORTE_DEUDA']);
+        $observacion = DB::table('observaciones_institucionales as o')
+            ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')->where('o.posicion', 3)->value('v.datos');
+        $this->assertStringContainsString('"IMPORTE_DEUDA":123456789.123456789', $observacion);
     }
 
     public function test_filas_invalidas_se_registran_sin_inventar_valores(): void
@@ -373,7 +374,7 @@ class ImportadorPendientesTest extends TestCase
             $this->assertSame(2, $resultado['resumen']['recibidas']);
             $this->assertSame(0, $resultado['resumen']['procesadas']);
             $this->assertStringNotContainsString('dato-privado', json_encode($resultado));
-            foreach (['deudas', 'padrones', 'contribuyentes', 'observaciones_institucionales'] as $tabla) {
+            foreach (['deudas', 'padrones', 'contribuyentes', 'observaciones_institucionales', 'versiones_pendientes_institucionales'] as $tabla) {
                 $this->assertDatabaseCount($tabla, 0);
             }
         } finally {
@@ -400,7 +401,7 @@ class ImportadorPendientesTest extends TestCase
             'NUEVO_CAMPO' => 'valor original',
         ])]))]);
         $this->assertSame('ok', $this->importar('SUCIVE')['estado']);
-        $datos = json_decode(DB::table('observaciones_institucionales')->value('datos'), true);
+        $datos = json_decode(DB::table('versiones_pendientes_institucionales')->value('datos'), true);
         $this->assertSame('', $datos['BLOCK']);
         $this->assertNull($datos['UNIDAD']);
         $this->assertArrayNotHasKey('LOCALIDAD', $datos);

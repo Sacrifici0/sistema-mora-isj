@@ -94,7 +94,8 @@ class IteracionUnoPendientesTest extends TestCase
         $this->assertSame('invalido', $deuda->estado_campos_institucionales['credito_descontado']);
         $this->assertDatabaseHas('padrones', ['direccion' => 'Calle de prueba', 'numero_puerta' => '0012 bis']);
         $this->assertDatabaseCount('contactos', 2);
-        $datos = json_decode(DB::table('observaciones_institucionales')->orderByDesc('id')->value('datos'), true);
+        $datos = json_decode(DB::table('observaciones_institucionales as o')
+            ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')->orderByDesc('o.id')->value('v.datos'), true);
         $this->assertSame('', $datos['DEUDA_FACTURAS']);
         $this->assertNull($datos['ANIO_DESDE']);
     }

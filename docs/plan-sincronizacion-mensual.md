@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. La iteración 1 está implementada en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 y 2 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
 
 Objetivos:
 
@@ -33,7 +33,7 @@ El flujo completo iniciado desde «Sincronizar pendientes»:
 - Identifica padrones por origen y CM, y crea o actualiza su deuda asociada.
 - Clasifica resultados e incidencias y confirma la persistencia por página. Una falla posterior conserva las páginas previamente confirmadas.
 - Al iniciar otra ejecución, vuelve a consultar desde el principio; no existe una reanudación automática por página en este flujo.
-- Guarda una observación con el JSON de cada registro recibido, incluso cuando no cambió.
+- Guarda una observación por cada registro recibido. Desde la iteración 2, referencia una versión del JSON y reutiliza el contenido idéntico dentro del mismo origen, endpoint y CM.
 - Conserva la última deuda conocida si deja de aparecer. Actualmente no hay un circuito de revisión de ausencias implementado en este flujo.
 - Importa cobros por un circuito separado; estos no descuentan automáticamente el saldo de la deuda.
 
@@ -69,7 +69,7 @@ La infraestructura ya incluye Laravel Scheduler (`scheduler`), una cola y `worke
 | `CANT_FACT_VENC`, `CANT_FACT_CON_DEUDA` | Cantidades informadas en la deuda. |
 | `ANIO_DESDE`, `ANIO_HASTA`, `CANT_ANIOS_DEUDA` | Resumen de años informado en la deuda. |
 | `DEUDA_FACTURAS`, `SALDO_A_FAVOR`, `CREDITO_DESCONTADO` | Desglose monetario de la deuda, en columnas decimales. |
-| `COD_CONTRIBUYENTE` | Pendiente de verificar mediante consultas a los endpoints de pendientes de GeoPagos y SUCIVE. No definir todavía su destino definitivo ni asumir equivalencia entre orígenes. |
+| `COD_CONTRIBUYENTE` | Confirmado en el ejemplo de facturas pendientes de SUCIVE, incluidos valores nulos. Se conserva en el JSON; no se asume equivalencia entre orígenes ni se usa para identificar personas. |
 | `TELEFONO`, `EMAIL` | Incorporar y mostrar como contactos informados por la API, identificando el origen, evitando duplicados y sin sobrescribir contactos cargados o verificados por usuarios. Los valores vacíos no borran contactos existentes. |
 | `DIRECCION`, `NUMERO_PUERTA` | Guardar en `padrones` y mostrar como «Dirección del padrón», indicando que es información proveniente de la API. |
 
@@ -85,8 +85,8 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 - **Cambios de contactos en la API:** un teléfono o correo nuevo se incorporará sin duplicados, conservando los anteriores y su procedencia y respetando las bajas y correcciones manuales. Los contactos importados no se marcarán automáticamente como principales ni verificados. Los valores vacíos no borrarán contactos existentes.
 - **Campos nuevos ausentes, vacíos o inválidos:** cero es un valor válido y se distingue de «sin información». Si una consulta posterior omite un campo o lo informa nulo o vacío, se conservará el último valor válido y se indicará que no fue informado en la última consulta. Si informa un valor inválido, se registrará la incidencia sin sobrescribir el valor válido. Sin un valor válido anterior, no se inventará uno ni se sustituirá por cero. El JSON conservará la diferencia exacta entre campo ausente, nulo y vacío.
 - **Base de datos actual:** el usuario informó que todavía no realizó ninguna sincronización y no tiene datos importados. No se requiere completar los nuevos campos desde JSON históricos para esta instalación; se cargarán desde la primera sincronización. Las migraciones deben conservar cualquier dato existente.
-- **Código de contribuyente pendiente de investigación:** las respuestas de contribuyentes revisadas no incluyen este código. El usuario hará consultas de **pendientes de GeoPagos y de SUCIVE** para verificar si ambos endpoints envían `COD_CONTRIBUYENTE`, incluyendo su formato y posibles valores nulos o ausentes. La ausencia del campo en contribuyentes no demuestra que esté ausente en pendientes. Hasta cerrar esta verificación, se conserva el dato recibido en el JSON y no se utiliza para fusionar personas ni se presupone que un mismo código identifica a la misma persona entre orígenes. El destino estructurado y las reglas de identidad se definirán con los resultados.
-- **Verificación de código postergada:** las consultas anteriores todavía no se realizaron. Para esta iteración, `COD_CONTRIBUYENTE` se conserva únicamente en el JSON de pendientes, sin columna propia ni uso para identificar o fusionar personas. Esta investigación no bloquea la implementación del resto de la iteración 1.
+- **Código de contribuyente:** el ejemplo aportado por el usuario el 16/11/2026 confirma `COD_CONTRIBUYENTE` en `/sucive/facturas/pendientes`, con números y valores nulos. El usuario confirmó que no se debe equiparar el código entre peticiones de distintos orígenes. Su estabilidad, unicidad y destino estructurado siguen pendientes; se conserva en el JSON y no se utiliza para identificar o fusionar personas.
+- **Alcance confirmado:** el ejemplo inicial de `/sucive/convenios/pendientes` fue corregido por el usuario. Esa petición y sus campos específicos no se integran en estas iteraciones. El ejemplo correcto de facturas pendientes no requiere agregar nuevos campos funcionales a la iteración 1.
 
 ### Criterios de aceptación
 
@@ -100,6 +100,20 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 - `COD_CONTRIBUYENTE` permanece en el JSON y no interviene en las reglas de identidad de esta iteración.
 
 ## Iteración 2 — Versionar el JSON sin repetirlo
+
+### Entrega implementada
+
+- `versiones_pendientes_institucionales` conserva el JSON canónico y su SHA-256, separado por fuente, endpoint y CM. `observaciones_institucionales.version_id` referencia esa evidencia y mantiene importación, posición, resultado, incidencias y vínculos a padrón/deuda. Se elimina la copia de `datos` de cada observación.
+- Una consulta idéntica reutiliza la versión; A → B → A conserva tres consultas y dos contenidos. La fecha de consulta procede de la importación, y los registros procesados siguen actualizando su fecha institucional aunque no cambien.
+- Se comparan todos los campos: se ordenan las claves de objetos de forma estable y se normalizan sus escapes y espacios de formato. Se conservan el orden de las listas, objetos vacíos frente a listas vacías, tipos, nulos, vacíos, campos ausentes y claves repetidas. La representación numérica recibida se conserva sin pasar por `float`: `1`, `1.0` y `1e0` se consideran representaciones distintas.
+- El cliente mantiene la proyección numérica textual para importar con precisión, pero obtiene la evidencia desde la respuesta original. Por tanto, número y cadena numérica generan versiones distintas. Los metadatos de paginación no forman parte de la versión de una fila.
+- Sin CM válido se crea evidencia independiente por observación; no se agrupan registros bajo una identidad desconocida. Los rechazos con CM válido también conservan su JSON y resultado, sin depender de que exista un padrón.
+- La ficha de deuda ofrece historial paginado mediante `/api/padrones/{padron}/historial-pendientes`, con permiso `ver_cartera`. Las incidencias de sincronización permiten consultar el JSON incluso para registros sin identidad. El JSON histórico se entrega como texto para evitar redondeos en PHP/JavaScript.
+- Las lecturas de última observación y la selección de canceladas de una carga de prueba utilizan la versión referenciada.
+- La migración `2026_11_16_120000_versionar_json_de_pendientes.php` recorre el historial en lotes de 500, conserva las consultas y permite restaurar su JSON con `down()`. No elimina historial. Los números que el importador anterior ya había convertido a cadenas se conservan así: sus tipos originales no pueden recuperarse; una primera reconsulta puede generar una nueva versión por esta diferencia.
+- Verificación: pruebas de importación, iteraciones 1 y 2, circuito institucional, cartera, padrones/contribuyentes y cobros; incluye repetición, reaparición, rechazo, tipos, precisión, permisos, paginación y migración/reversión con más de 500 observaciones. Compilación TypeScript/Vite correcta y lint del frontend sin errores (advertencias preexistentes).
+
+**Activación:** detener los procesos que importan pendientes antes de cambiar el esquema, aplicar las migraciones con `docker compose exec -T api php artisan migrate` y reiniciar los workers con el código actualizado. La migración se verificó en la base de pruebas; no se aplicó a la base de uso de la aplicación durante esta implementación.
 
 ### Trabajo
 
@@ -247,8 +261,8 @@ Cada iteración incluirá migraciones cuando correspondan, pruebas de comportami
 
 ## Definiciones pendientes antes de implementar cada parte
 
-- Verificar con consultas del usuario si los endpoints de pendientes de GeoPagos y SUCIVE informan `COD_CONTRIBUYENTE`; después definir su destino estructurado, significado y unicidad por origen. Esta definición permanece abierta.
-- Diseño concreto de versiones y referencias, incluidos registros inválidos y política de conservación histórica.
+- Definir estabilidad, unicidad, significado y eventual destino estructurado de `COD_CONTRIBUYENTE` por origen. Su presencia con valores nulos está confirmada en el ejemplo de facturas pendientes de SUCIVE; no bloquea el versionado.
+- Política definitiva de conservación histórica. La iteración 2 resuelve versiones, referencias y registros inválidos sin eliminar historial.
 - Identificación de revisiones, reapertura y tratamiento de deudas que reaparecen tras una resolución.
 - Resoluciones disponibles, permisos y efectos sobre estado y saldo de la deuda.
 - Límites y reintentos de las consultas automáticas de canceladas.

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\AvanceCobros;
 use App\Integrations\Institucional\ImportadorCobros;
+use App\Integrations\Institucional\VersionesPendiente;
 use App\Jobs\SincronizarDiaCobros;
 use App\Models\Deuda;
 use App\Models\Fuente;
@@ -73,10 +74,11 @@ class SincronizacionCobrosTest extends TestCase
             DB::table('observaciones_institucionales')->insert([
                 'importacion_id' => $importaciones[$fuente], 'posicion' => $posiciones[$fuente],
                 'cm' => $deuda->padron->cm, 'padron_id' => $deuda->padron_id, 'deuda_id' => $deuda->id,
-                'resultado' => 'creadas', 'incidencias' => '[]', 'datos' => json_encode([
+                'resultado' => 'creadas', 'incidencias' => '[]',
+                'version_id' => VersionesPendiente::guardar($fuente, 'facturas/pendientes', $deuda->padron->cm, json_encode([
                     'CM' => $deuda->padron->cm, 'NUMERO_PADRON' => $deuda->padron->numero_padron,
                     'DEUDA_DESDE' => $deuda->fecha_primera_vencida->toDateString(),
-                ]),
+                ])),
             ]);
         }
 

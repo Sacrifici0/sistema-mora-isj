@@ -76,6 +76,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/padrones', [PadronController::class, 'index']);
         Route::get('/padrones/{padron}', [PadronController::class, 'show']);
         Route::get('/padrones/{padron}/cobros', \App\Http\Controllers\Api\CobrosPadronController::class)->whereNumber('padron');
+        Route::get('/padrones/{padron}/historial-pendientes', \App\Http\Controllers\Api\HistorialPendientesController::class)->whereNumber('padron');
         Route::get('/deudas/{deuda}/acciones-disponibles', AccionesDisponiblesController::class);
         Route::get('/gestiones/filtros', [GestionController::class, 'filtros']);
         Route::get('/gestiones', [GestionController::class, 'index']);
