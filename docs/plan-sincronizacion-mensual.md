@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 6 están implementadas en el código; su entrega y verificación se detallan debajo. La iteración 7 describe trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 6 están implementadas en el código; su entrega y verificación se detallan debajo. La iteración 7 incorpora la validación integral de pendientes; por acuerdo posterior, la validación de canceladas queda para otra entrega.
 
 Objetivos:
 
@@ -290,15 +290,36 @@ Ubicación implementada: **Configuración → Sincronización**.
 - Desactivar impide nuevas ejecuciones programadas; se define por separado el comportamiento de una ejecución ya iniciada.
 - Los textos y errores son claros, en español, y la interfaz sigue los componentes compartidos del proyecto.
 
-## Iteración 7 — Separación de desarrollo y validación para producción
+## Iteración 7 — Validación integral durante el desarrollo
 
-### Herramientas de prueba
+### Entrega de pendientes
 
-- Excluir de la interfaz de producción «Traer 10 c/u» y «Consultar cobros de la carga de prueba».
-- Rechazar ambas operaciones desde el backend fuera del entorno de desarrollo local.
+- Se incorporan un generador sintético por página, pruebas de regresión multipágina y un ejecutor de volumen/recuperación con API HTTP local, PostgreSQL y workers en procesos independientes.
+- La referencia de volumen adoptada es 120.000 pendientes por origen, configurable. El ciclo comprende carga inicial, repetición mensual, cambios en el 1 %, ausencias y reapariciones, con comprobaciones de versiones, observaciones, entidades y saldos.
+- La recuperación utiliza interrupciones reales mediante `SIGKILL` tras confirmar páginas, errores HTTP, JSON inválido y reintentos desde la primera página. Incluye exclusión de trabajadores y programación mensual concurrente.
+- Se conserva evidencia de tiempos, memoria, sentencias SQL, peticiones HTTP y crecimiento físico del historial. Los escenarios se ejecutan en bases exclusivas de validación; las consultas de canceladas encoladas no se consumen.
+- Las herramientas temporales permanecen disponibles. La validación integral de canceladas se posterga por decisión del usuario; no se modifica su circuito operativo.
+- Instrucciones, alcance y resultados: [Validación de pendientes — Iteración 7](validacion-pendientes-iteracion-7.md).
+- Verificación: **304 pruebas de backend y 6.838 aserciones**, 26 pruebas de frontend, compilación y formato PHP correctos; lint sin errores (siete advertencias preexistentes). La corrida real con 120.000 registros por origen aprobó las cinco etapas en 75 minutos y 22 segundos, conservando 242.400 versiones y 1.197.600 observaciones. Las interrupciones con workers independientes también fueron aprobadas.
+- El pico de memoria PHP de 196 MiB motivó configurar el worker institucional con un límite de 512 MiB y reciclado entre trabajos a partir de 256 MiB en ambos archivos Compose.
+
+**Activación:** no hay migraciones nuevas. Con las importaciones detenidas, recrear `worker-institucional` para aplicar su nuevo límite de memoria (`docker compose up -d --force-recreate worker-institucional` en desarrollo). Las mediciones se realizaron en bases exclusivas; no se recreó el worker de uso de la aplicación durante esta implementación.
+
+### Acuerdo actualizado sobre las herramientas de prueba
+
+- Conservar durante el desarrollo los botones «Traer 10» / «Traer 10 c/u» y «Consultar cobros de la carga de prueba». Permiten probar desde la aplicación sin esperar una sincronización completa de aproximadamente 120.000 registros.
+- La iteración 7 no retira estas herramientas: su alcance inmediato es validar volumen, interrupciones, recuperación y el circuito completo con datos simulados.
 - Mantener la consulta de prueba vinculada únicamente a sus registros: hasta diez por origen, veinte si se cargaron ambos.
 - Impedir que esas ejecuciones generen ausencias o acrediten la sincronización mensual completa.
-- Revisar los reintentos y otros accesos indirectos para que no reactiven herramientas de prueba en producción.
+- Las restricciones de entorno que ya existen se mantienen durante el desarrollo. La estrategia final para producción será retirar las herramientas temporales, no conservarlas indefinidamente detrás de `APP_ENV=local`.
+
+### Cierre de desarrollo — Requisito previo a producción
+
+- Retirar los botones, endpoints y lógica exclusivos de las cargas limitadas y de la consulta de cobros de prueba. Esta tarea se realizará al cerrar el desarrollo, no en la implementación inmediata de la iteración 7.
+- Revisar trabajos encolados, reintentos y accesos indirectos para que no permitan ejecutar las herramientas retiradas.
+- Conservar el historial existente y las pruebas automatizadas; retirar las herramientas no implica borrar los datos históricos.
+- Mantener la sincronización completa manual con selección de origen, la programación mensual, el progreso, el historial y los reintentos operativos.
+- No incorporar por ahora un botón de «probar sincronización» en producción.
 
 La consulta automática de canceladas para casos ausentes sí será una función de producción. Su finalidad y selección de registros son distintas de la herramienta de prueba.
 
@@ -308,13 +329,13 @@ La consulta automática de canceladas para casos ausentes sí será una función
 - Verificar una primera carga, una repetición sin cambios, una carga con cambios, ausencias y reapariciones.
 - Simular interrupciones, fallos por origen, respuestas inválidas y recuperación del servicio.
 - Verificar límites de concurrencia en las consultas de canceladas y el cumplimiento del contrato de la API.
-- Comprobar permisos, configuración, registro de decisiones y exclusión efectiva de herramientas de desarrollo.
+- Comprobar permisos, configuración y registro de decisiones. La verificación de la retirada efectiva de las herramientas temporales corresponde al cierre de desarrollo previo a producción.
 
 ## Dependencias y forma de entrega
 
 Orden propuesto: **1 → 2 → 3 → 4 → 5 → 6 → 7**.
 
-Cada iteración incluirá migraciones cuando correspondan, pruebas de comportamiento y revisión del resultado antes de avanzar. La restricción de herramientas de desarrollo es un requisito previo a cualquier publicación en producción, aunque la validación integral figure al final del plan.
+Cada iteración incluirá migraciones cuando correspondan, pruebas de comportamiento y revisión del resultado antes de avanzar. Los botones de prueba permanecen disponibles durante la iteración 7 y el resto del desarrollo. Su retirada es una tarea explícita de cierre y un requisito previo a cualquier publicación en producción.
 
 ## Definiciones pendientes antes de implementar cada parte
 

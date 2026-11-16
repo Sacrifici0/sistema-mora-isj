@@ -52,7 +52,7 @@ services:
 
   worker-institucional:
     <<: *laravel
-    command: php artisan queue:work institucional --queue=institucional --tries=1 --timeout=600
+    command: php -d memory_limit=512M artisan queue:work institucional --queue=institucional --tries=1 --timeout=600 --memory=256
     stop_grace_period: 21630s
 
   scheduler:
