@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Este documento define el trabajo futuro; no implica que las iteraciones estén implementadas.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. La iteración 1 está implementada en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
 
 Objetivos:
 
@@ -43,12 +43,26 @@ La infraestructura ya incluye Laravel Scheduler (`scheduler`), una cola y `worke
 
 ## Iteración 1 — Aprovechar los datos de pendientes
 
+### Entrega implementada
+
+- Migración `2026_11_13_120000_ampliar_datos_pendientes_y_contactos.php`: agrega los campos de deuda, dirección por padrón, estado de los campos de la última consulta y contactos sin contribuyente identificado, conservando los registros existentes.
+- Los importes nuevos usan `decimal(14,2)` y se exponen como cadenas decimales. No modifican `importe_total` ni recalculan `IMPORTE_DEUDA`.
+- Cada campo opcional distingue información válida, no informada e inválida. Los dos últimos estados conservan el último valor válido y se muestran en las fichas; los errores de campos opcionales no bloquean los demás datos válidos.
+- Los contactos se pueden consultar, agregar, editar y eliminar desde las fichas de deuda y contribuyente, incluyendo los contactos del padrón sin titular identificado. Se reutiliza el permiso `editar_contactos`, junto con `ver_cartera`, y las escrituras quedan auditadas. Eliminar da de baja el registro.
+- `contactos_institucionales` conserva referencias por origen y padrón mediante una clave normalizada inmutable del dato recibido. Esto evita recrear contactos corregidos o eliminados, incluso cuando la API coincide con un contacto local preexistente. La procedencia se muestra sin sobrescribir el contacto local. La deduplicación se realiza dentro del ámbito del padrón y, con identidad segura, frente a contactos locales del contribuyente.
+- Se muestran el origen y la persona informada sin atribuir contactos de identidad discrepante al titular. Se mantienen las reglas anteriores que dejan pendiente la actualización de una deuda ante un conflicto de identidad.
+- Las cantidades, años, importes y dirección se consultan desde sus columnas. `COD_CONTRIBUYENTE` continúa exclusivamente en el JSON.
+- Verificación: 59 pruebas de backend y 447 aserciones aprobadas en importación de pendientes, iteración 1, cartera, contribuyentes/padrones, circuito institucional y gestiones. Compilación TypeScript/Vite correcta; lint del frontend sin errores, con advertencias preexistentes.
+
+**Activación:** aplicar las migraciones con `php artisan migrate` en el contenedor del backend y reiniciar los workers para cargar el código actualizado. La migración se verificó en la base de pruebas; no se aplicó a la base de uso de la aplicación durante esta implementación. No requiere completar datos desde JSON históricos.
+
 ### Trabajo
 
 - Revisar la semántica de los campos por origen y definir su destino en el modelo.
 - Agregar las columnas y relaciones necesarias, con migraciones que conserven los datos existentes.
 - Actualizar validación, importación, consultas y fichas para utilizar los campos nuevos.
 - Preservar decimales exactos y distinguir valores nulos, vacíos y cero.
+- Incluir el CRUD de teléfonos y correos, también para contactos importados, con baja lógica y protección de modificaciones manuales frente a nuevas sincronizaciones.
 
 | Campos de la API | Destino propuesto / tratamiento |
 | --- | --- |
@@ -66,9 +80,13 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 ### Aclaraciones acordadas para esta iteración
 
 - **Dirección:** cada padrón conserva su propia dirección y número de puerta. Las deudas acceden a esos datos mediante su relación con el padrón; no se repiten en cada deuda ni se asignan como domicilio único del contribuyente. Asociarlos al padrón es una decisión del proyecto; el significado exacto de los campos todavía no fue confirmado por el proveedor.
-- **Contactos:** se mostrará de dónde provienen el teléfono y el correo. Los datos de una persona informada en GeoPagos no se asumirán automáticamente como datos del titular cuando existan diferencias de identidad.
+- **Contactos y procedencia:** los teléfonos y correos informados se guardarán y mostrarán vinculados al padrón, incluso cuando no sea posible identificar con seguridad a la persona o su identidad difiera de la del titular. Se mostrarán como «Contacto informado por GeoPagos/SUCIVE para este padrón», indicando el origen concreto y la persona informada cuando esté disponible. No se atribuirán automáticamente al titular; también podrán vincularse al contribuyente cuando la identidad coincida de forma segura.
+- **CRUD de contactos:** el usuario podrá agregar, consultar, editar y eliminar teléfonos y correos, incluidos los importados. La eliminación será una baja lógica para conservar trazabilidad. Una sincronización posterior no restaurará contactos eliminados ni sobrescribirá correcciones manuales. Estas operaciones forman parte del alcance de la iteración 1.
+- **Cambios de contactos en la API:** un teléfono o correo nuevo se incorporará sin duplicados, conservando los anteriores y su procedencia y respetando las bajas y correcciones manuales. Los contactos importados no se marcarán automáticamente como principales ni verificados. Los valores vacíos no borrarán contactos existentes.
+- **Campos nuevos ausentes, vacíos o inválidos:** cero es un valor válido y se distingue de «sin información». Si una consulta posterior omite un campo o lo informa nulo o vacío, se conservará el último valor válido y se indicará que no fue informado en la última consulta. Si informa un valor inválido, se registrará la incidencia sin sobrescribir el valor válido. Sin un valor válido anterior, no se inventará uno ni se sustituirá por cero. El JSON conservará la diferencia exacta entre campo ausente, nulo y vacío.
 - **Base de datos actual:** el usuario informó que todavía no realizó ninguna sincronización y no tiene datos importados. No se requiere completar los nuevos campos desde JSON históricos para esta instalación; se cargarán desde la primera sincronización. Las migraciones deben conservar cualquier dato existente.
 - **Código de contribuyente pendiente de investigación:** las respuestas de contribuyentes revisadas no incluyen este código. El usuario hará consultas de **pendientes de GeoPagos y de SUCIVE** para verificar si ambos endpoints envían `COD_CONTRIBUYENTE`, incluyendo su formato y posibles valores nulos o ausentes. La ausencia del campo en contribuyentes no demuestra que esté ausente en pendientes. Hasta cerrar esta verificación, se conserva el dato recibido en el JSON y no se utiliza para fusionar personas ni se presupone que un mismo código identifica a la misma persona entre orígenes. El destino estructurado y las reglas de identidad se definirán con los resultados.
+- **Verificación de código postergada:** las consultas anteriores todavía no se realizaron. Para esta iteración, `COD_CONTRIBUYENTE` se conserva únicamente en el JSON de pendientes, sin columna propia ni uso para identificar o fusionar personas. Esta investigación no bloquea la implementación del resto de la iteración 1.
 
 ### Criterios de aceptación
 
@@ -76,6 +94,10 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 - La reimportación no duplica personas, padrones, deudas o contactos.
 - Se preservan los datos locales según reglas explícitas de actualización y procedencia.
 - Las fichas muestran los datos incorporados y los importes mantienen precisión decimal.
+- El usuario puede crear, consultar, editar y dar de baja teléfonos y correos locales o importados; una reimportación respeta las correcciones manuales y no reactiva los eliminados.
+- Los contactos informados para un padrón son visibles aunque la identidad sea desconocida o discrepante, sin atribuirlos indebidamente al titular.
+- Los campos nuevos conservan el último valor válido ante respuestas ausentes, nulas, vacías o inválidas, con el estado o la incidencia correspondiente visible y sin confundir cero con falta de información.
+- `COD_CONTRIBUYENTE` permanece en el JSON y no interviene en las reglas de identidad de esta iteración.
 
 ## Iteración 2 — Versionar el JSON sin repetirlo
 

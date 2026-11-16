@@ -139,8 +139,9 @@ final class ImportadorPendientes
         $deuda = $padron ? Deuda::where('padron_id', $padron->id)->where('fuente_id', $fuenteId)->first() : null;
         if ($padron && (! $deuda || $deuda->actualizado_institucional_en === null)) {
             $incidencias[] = 'El padrón coincide con un registro local; requiere revisión antes de importar.';
+            app(ContactosPendiente::class)->guardar($padron, $fila, null, $incidencias);
 
-            return $pendiente;
+            return [...$pendiente, 'padron_id' => $padron->id, 'deuda_id' => $deuda?->id];
         }
         if ($deuda?->actualizado_institucional_en?->greaterThan($fecha)) {
             $incidencias[] = 'Existe una actualización institucional posterior a esta consulta.';
@@ -152,8 +153,9 @@ final class ImportadorPendientes
         $cedula = CedulaUruguaya::normalizar($documento, $validarVerificador);
         if ($padron?->contribuyente_id && ($cedula === null || $padron->contribuyente->cedula_normalizada !== $cedula)) {
             $incidencias[] = 'La identidad informada no coincide con el titular vinculado.';
+            app(ContactosPendiente::class)->guardar($padron, $fila, null, $incidencias);
 
-            return $pendiente;
+            return [...$pendiente, 'padron_id' => $padron->id, 'deuda_id' => $deuda?->id];
         }
         $persona = null;
         $cambioPersona = false;
@@ -191,17 +193,22 @@ final class ImportadorPendientes
         }
         $padron ??= new Padron(['fuente_id' => $fuenteId, 'cm' => PendienteInstitucional::cm($fila)]);
         $padron->fill([...PendienteInstitucional::padron($fila), 'contribuyente_id' => $persona?->id]);
+        CamposPendiente::aplicar($padron, $fila, CamposPendiente::PADRON, $incidencias);
         $cambioPadron = $padron->isDirty();
         if ($cambioPadron || ! $padron->exists) {
             $padron->save();
         }
+        $nombreInformado = $fila['PERSONA'] ?? null;
+        $identidadSegura = $persona && ($nombreInformado === null || trim($nombreInformado) === '' || $persona->nombre === $nombreInformado);
+        $cambioContactos = app(ContactosPendiente::class)->guardar($padron, $fila, $identidadSegura ? $persona->id : null, $incidencias);
         $nueva = $deuda === null;
         $deuda ??= new Deuda([
             'padron_id' => $padron->id, 'fuente_id' => $fuenteId,
             'estado' => 'pendiente', 'importe_total' => null, 'dias_mora' => null,
         ]);
         $deuda->fill(PendienteInstitucional::deuda($fila));
-        $resultado = $nueva ? 'creadas' : (($cambioPersona || $cambioPadron || $deuda->isDirty()) ? 'actualizadas' : 'sin_cambios');
+        CamposPendiente::aplicar($deuda, $fila, CamposPendiente::DEUDA, $incidencias);
+        $resultado = $nueva ? 'creadas' : (($cambioPersona || $cambioPadron || $cambioContactos || $deuda->isDirty()) ? 'actualizadas' : 'sin_cambios');
         $deuda->actualizado_institucional_en = $fecha;
         $deuda->save();
 

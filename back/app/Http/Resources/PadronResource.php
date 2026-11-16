@@ -17,6 +17,9 @@ class PadronResource extends JsonResource
             'matricula' => $this->matricula,
             'pad_tipo' => $this->pad_tipo,
             'estado' => $this->estado,
+            'direccion' => $this->direccion,
+            'numero_puerta' => $this->numero_puerta,
+            'estado_campos_institucionales' => $this->estado_campos_institucionales,
 
             'contribuyente' => $this->whenLoaded(
                 'contribuyente',
@@ -32,6 +35,7 @@ class PadronResource extends JsonResource
             'deudas' => $this->whenLoaded(
                 'deudas',
                 fn () => $this->deudas->map(fn ($deuda) => [
+                    ...$deuda->only([...array_keys(\App\Integrations\Institucional\CamposPendiente::DEUDA), 'estado_campos_institucionales']),
                     ...app(MoraActual::class)->presentar($deuda, $this->pad_tipo),
                     'id' => $deuda->id,
                     'estado' => $deuda->estado,

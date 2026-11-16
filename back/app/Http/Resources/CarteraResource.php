@@ -10,6 +10,7 @@ class CarteraResource extends JsonResource
     public function toArray($request)
     {
         return [
+            ...$this->resource->only([...array_keys(\App\Integrations\Institucional\CamposPendiente::DEUDA), 'estado_campos_institucionales']),
             ...app(MoraActual::class)->presentar($this->resource, $this->padron->pad_tipo ?? null),
             'id' => $this->id,
             'cm' => $this->padron->cm ?? null,
@@ -25,7 +26,7 @@ class CarteraResource extends JsonResource
             'institucional' => $this->actualizado_institucional_en !== null,
             'tributos_informados' => $this->tributos_informados,
             'convenio_informado' => $this->convenio_informado,
-            'tiene_contacto' => (bool) ($this->padron->contribuyente->contactos_activos ?? 0),
+            'tiene_contacto' => (bool) (($this->padron->contactos_activos ?? 0) || ($this->padron->contribuyente->contactos_activos ?? 0)),
             'tiene_convenio' => (bool) ($this->padron->contribuyente->convenios_vigentes ?? 0),
             'tributo' => $this->tributo ? [
                 'id' => $this->tributo->id,

@@ -19,6 +19,7 @@ class CarteraService
     {
         $query = $this->mora->proyectar(Deuda::query())
             ->with([
+                'padron' => fn ($q) => $q->withCount(['contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo')]),
                 'padron.contribuyente' => fn ($q) => $q->withCount([
                     'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
                     'convenios as convenios_vigentes' => fn ($c) => $c->where('estado', 'vigente'),
@@ -190,10 +191,12 @@ class CarteraService
 
         if (isset($filtros['con_contacto'])) {
             if ($filtros['con_contacto']) {
-                $query->whereHas('padron.contribuyente.contactos', function ($q) {
-                    $q->where('estado', 'activo');
+                $query->where(function ($q) {
+                    $q->whereHas('padron.contactos', fn ($c) => $c->where('estado', 'activo'))
+                        ->orWhereHas('padron.contribuyente.contactos', fn ($c) => $c->where('estado', 'activo'));
                 });
             } else {
+                $query->whereDoesntHave('padron.contactos', fn ($c) => $c->where('estado', 'activo'));
                 $query->whereDoesntHave('padron.contribuyente.contactos', function ($q) {
                     $q->where('estado', 'activo');
                 });

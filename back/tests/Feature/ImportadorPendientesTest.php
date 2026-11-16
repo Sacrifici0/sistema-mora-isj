@@ -440,6 +440,7 @@ class ImportadorPendientesTest extends TestCase
             ->assertJsonPath('data.2.importe_vencido', null);
         $this->getJson('/api/padrones/'.Deuda::find($id)->padron_id)->assertOk()
             ->assertJsonPath('data.deudas.0.importe_total', null);
-        $this->assertDatabaseCount('contactos', 0);
+        $this->assertDatabaseCount('contactos', 1);
+        $this->assertDatabaseHas('contactos', ['valor' => 'informado@example.test', 'contribuyente_id' => null]);
     }
 }

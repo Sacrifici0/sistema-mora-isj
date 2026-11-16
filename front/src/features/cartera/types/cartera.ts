@@ -1,3 +1,5 @@
+import type { DatosDeudaInformada, DireccionInformada } from '../components/DatosPendientes'
+
 export type Referencia = {
   id: number;
   nombre: string;
@@ -149,7 +151,7 @@ export type AccionDeuda = {
 }
 
 
-export type DetalleDeuda = {
+export type DetalleDeuda = DatosDeudaInformada & {
   segmentos_mora: SegmentoCalculado[]
   clasificacion_explicacion: ExplicacionClasificacion
   mora_explicacion: ExplicacionMora
@@ -175,7 +177,7 @@ export type DetalleDeuda = {
   fecha_primera_vencida: string | null
   dias_mora: number | null
 
-  padron: {
+  padron: DireccionInformada & {
     id: number
     cm: string
     pad_tipo: string | null

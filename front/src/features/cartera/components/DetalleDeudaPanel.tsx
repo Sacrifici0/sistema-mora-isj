@@ -9,6 +9,8 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 import { CobrosInformados } from './CobrosInformados'
+import { DatosPendientes, DireccionPadron } from './DatosPendientes'
+import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 
@@ -109,8 +111,9 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : SIN_DATO} />
                   <Dato etiqueta="Última consulta de pendientes" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
                 </Datos>
-                {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada de una muestra parcial. La fuente no informa moneda, facturas ni condiciones del convenio en este registro.</p>}
+                {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada informada por la API. La fuente no informa moneda, detalle de facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
+              <DatosPendientes datos={detalle} />
 
               <Seccion titulo="Clasificación y mora actual">
                 <p className="text-xs text-muted-foreground">El importe es conjunto; no hay desglose del saldo por clasificación. La mora se calcula al consultar desde el primer vencimiento informado.</p>
@@ -191,23 +194,9 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                 />
               </Seccion>
 
-              <Seccion titulo={`Contactos operativos (${persona?.contactos.length ?? 0})`}>
-                <Lista
-                  items={persona?.contactos ?? []}
-                  vacio="Sin contactos registrados."
-                  render={(item) => (
-                    <>
-                      <div>
-                        <div>{item.valor}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {etiquetaEstado(item.tipo)}{item.principal ? ' · Principal' : ''}
-                        </div>
-                      </div>
-                      <div className="text-xs text-muted-foreground">{etiquetaEstado(item.estado)}</div>
-                    </>
-                  )}
-                />
-              </Seccion>
+              <DireccionPadron datos={detalle.padron} />
+              <ContactosPanel key={`padron-${detalle.padron.id}`} ambito="padrones" entidadId={detalle.padron.id} />
+              {persona && <ContactosPanel key={`persona-${persona.id}`} ambito="contribuyentes" entidadId={persona.id} />}
 
               <Seccion titulo={`Gestiones (${detalle.acciones.length})`}>
                 <Lista

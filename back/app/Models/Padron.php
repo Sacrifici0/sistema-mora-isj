@@ -15,6 +15,13 @@ class Padron extends Model
 
     protected $guarded = [];
 
+    protected $casts = ['estado_campos_institucionales' => 'array'];
+
+    public function contactos(): HasMany
+    {
+        return $this->hasMany(Contacto::class);
+    }
+
     public function contribuyente(): BelongsTo
     {
         return $this->belongsTo(Contribuyente::class);

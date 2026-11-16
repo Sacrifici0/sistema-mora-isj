@@ -26,7 +26,10 @@ final class PendienteInstitucional
         if (self::cm($fila) === null) {
             $errores[] = 'CM ausente o inválido.';
         }
-        foreach ($fila as $valor) {
+        foreach ($fila as $campo => $valor) {
+            if (in_array($campo, [...array_values(CamposPendiente::DEUDA), ...array_values(CamposPendiente::PADRON), 'TELEFONO', 'EMAIL'], true)) {
+                continue;
+            }
             if (! is_scalar($valor) && $valor !== null) {
                 $errores[] = 'El registro contiene campos no escalares.';
                 break;

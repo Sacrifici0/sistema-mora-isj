@@ -59,6 +59,14 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
     Route::put('/me/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:6,1')->name('auth.password');
 
     // /cartera/resumen antes de /cartera/{deuda}, si no la ruta con parametro la captura.
+    Route::get('/{ambito}/{entidad}/contactos', [\App\Http\Controllers\Api\ContactoController::class, 'index'])
+        ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad')->middleware('can:ver_cartera');
+    Route::middleware(['can:ver_cartera', 'can:editar_contactos'])->group(function () {
+        Route::post('/{ambito}/{entidad}/contactos', [\App\Http\Controllers\Api\ContactoController::class, 'store'])
+            ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad');
+        Route::put('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'update'])->whereNumber('contacto');
+        Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
+    });
     Route::middleware('can:ver_cartera')->group(function () {
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);

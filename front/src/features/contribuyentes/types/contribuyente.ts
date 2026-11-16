@@ -1,4 +1,5 @@
 import type { ClasificacionDeudor, SegmentoCalculado } from '@/features/cartera/types/cartera'
+import type { DatosDeudaInformada, DireccionInformada } from '@/features/cartera/components/DatosPendientes'
 
 export type PadronContribuyente = {
   id: number
@@ -17,7 +18,7 @@ export type ContribuyenteDetalle = {
   padrones: PadronContribuyente[]
 }
 
-export type DeudaPadron = {
+export type DeudaPadron = DatosDeudaInformada & {
   segmentos_mora: SegmentoCalculado[]
   id: number
   estado: string | null
@@ -34,7 +35,7 @@ export type DeudaPadron = {
   rango_mora: string | null
 }
 
-export type PadronDetalle = {
+export type PadronDetalle = DireccionInformada & {
   numero_padron: string | null
   matricula: string | null
   id: number

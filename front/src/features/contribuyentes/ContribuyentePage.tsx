@@ -5,6 +5,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
+import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
+import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
@@ -101,6 +103,7 @@ export function ContribuyentePage() {
               <Dato etiqueta="Estado" valor={etiquetaEstado(contribuyente.estado)} />
             </dl>
           </header>
+          <ContactosPanel key={contribuyente.id} ambito="contribuyentes" entidadId={contribuyente.id} />
 
           <section
             aria-label="Resumen de deuda"
@@ -192,6 +195,14 @@ export function ContribuyentePage() {
                         ))}
                         <tr className="border-b border-border last:border-b-0">
                           <td colSpan={COLUMNAS.length} className="px-4 py-3">
+                            <details className="mb-4">
+                              <summary className="cursor-pointer font-medium">Ver datos de pendientes y contactos del padrón</summary>
+                              <div className="mt-4 max-w-3xl space-y-6">
+                                <DireccionPadron datos={padron} />
+                                <ContactosPanel ambito="padrones" entidadId={padron.id} />
+                                {padron.deudas.map(deuda => <DatosPendientes key={deuda.id} datos={deuda} />)}
+                              </div>
+                            </details>
                             <CobrosPadronDesplegable padronId={padron.id} />
                           </td>
                         </tr>
