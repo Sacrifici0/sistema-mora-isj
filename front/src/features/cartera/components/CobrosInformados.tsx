@@ -5,7 +5,7 @@ import { formatearImporteInformado } from '@/shared/lib/decimal'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { fechaVisible } from '@/shared/lib/fecha'
 
-type Cobro = { id: number; numero_cobro: string; fecha_cobro: string; hora_cobro: string | null; importe_informado: string | null; ultima_consulta_en: string; incidencias: string[]; otros_padrones: number; vinculacion_pendiente: boolean }
+type Cobro = { id: number; numero_cobro: string; fecha_cobro: string; hora_cobro: string | null; importe_informado: string | null; motivo_anulacion: string | null; ultima_consulta_en: string; incidencias: string[]; otros_padrones: number; vinculacion_pendiente: boolean }
 type Respuesta = {
   data: Cobro[]; current_page: number; last_page: number; total: number
   fuente: { id: number; nombre: string } | null
@@ -57,6 +57,7 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
           <p className="font-medium tabular-nums">{formatearImporteInformado(cobro.importe_informado)}</p>
         </div>
         <p className="text-xs text-muted-foreground">Consultado: {formatearFechaHora(cobro.ultima_consulta_en)} · {datos.fuente?.nombre}</p>
+        <p className="text-xs text-muted-foreground">Motivo informado: {cobro.motivo_anulacion ?? 'No informado'}</p>
         {cobro.otros_padrones > 0 && <p className="text-xs text-muted-foreground">Misma referencia informada en otros {cobro.otros_padrones} padrones. El importe no está distribuido por padrón.</p>}
         {cobro.vinculacion_pendiente && <p className="text-xs text-muted-foreground">Identificado por origen y CM. La vinculación guardada se actualizará al reimportar.</p>}
         {cobro.incidencias.length > 0 && <details><summary className="cursor-pointer text-xs underline underline-offset-2">Incidencias de este cobro</summary><ul className="mt-1 list-disc pl-4 text-xs">{cobro.incidencias.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}

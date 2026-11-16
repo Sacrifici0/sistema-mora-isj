@@ -31,6 +31,9 @@ class CarteraService
             ->withCount('facturas')
             ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
             ->withMax('acciones as ultima_gestion', 'fecha_hora');
+        $query->selectSub(DB::table('confirmaciones_pago')->whereColumn('id', 'deudas.confirmacion_pago_id')->select('confirmada_en'), 'pago_confirmado_en');
+        $query->selectSub(DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
+            ->whereColumn('c.id', 'deudas.confirmacion_pago_id')->select('u.name'), 'pago_confirmado_por');
 
         $this->filtrar($query, $filtros);
 
@@ -111,6 +114,31 @@ class CarteraService
         $deuda->loadExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')]);
         $deuda->setAttribute('revisiones_pendientes', $deuda->revisionesPendientes()->orderByDesc('id')->limit(20)->get());
         $deuda->setAttribute('total_revisiones_pendientes', $deuda->revisionesPendientes()->count());
+        $revisiones = $deuda->getAttribute('revisiones_pendientes');
+        $consultas = DB::table('consultas_revision')->whereIn('revision_id', $revisiones->pluck('id'))->orderByDesc('id')->get();
+        $intentos = DB::table('intentos_consulta_revision')->whereIn('consulta_id', $consultas->pluck('id'))->orderByDesc('id')->get();
+        $evidencias = DB::table('observaciones_cobros')->whereIn('importacion_id', $intentos->pluck('importacion_cobros_id')->filter())->orderBy('id')->get();
+        foreach ($revisiones as $revision) {
+            $revision->consultas_cobros = $consultas->where('revision_id', $revision->id)->values()->map(function ($consulta) use ($intentos, $evidencias) {
+                $consulta->intentos_detalle = $intentos->where('consulta_id', $consulta->id)->values()->map(function ($intento) use ($evidencias) {
+                    $intento->evidencias = $evidencias->where('importacion_id', $intento->importacion_cobros_id)->values()->map(function ($evidencia) {
+                        $datos = json_decode($evidencia->datos, true);
+                        $campos = is_array($datos) ? array_map(fn ($valor) => is_scalar($valor) ? (string) $valor : null, $datos) : [];
+
+                        return ['id' => $evidencia->id, 'resultado' => $evidencia->resultado,
+                            'datos' => (object) $campos, 'datos_json' => $evidencia->datos,
+                            'incidencias' => json_decode($evidencia->incidencias, true)];
+                    });
+
+                    return $intento;
+                });
+
+                return $consulta;
+            });
+        }
+        $deuda->setAttribute('confirmaciones_pago', DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
+            ->leftJoin('users as rev', 'rev.id', '=', 'c.revertida_por')->join('observaciones_cobros as o', 'o.id', '=', 'c.observacion_cobro_id')
+            ->where('c.deuda_id', $deuda->id)->orderByDesc('c.id')->get(['c.*', 'u.name as usuario_nombre', 'rev.name as reversion_usuario_nombre', 'o.datos as evidencia_json']));
         $deuda->load([
             'padron.contribuyente.contactos',
             'padron.contribuyente.convenios',
@@ -146,6 +174,7 @@ class CarteraService
 
     private function filtrar(Builder $query, array $filtros): Builder
     {
+        $query->where('deudas.estado', ($filtros['seccion'] ?? 'activas') === 'pagadas' ? '=' : '!=', 'pagada');
         if (! empty($filtros['revision_pendientes'])) {
             $query->whereHas('revisionesPendientes', fn ($q) => $filtros['revision_pendientes'] === 'abierta'
                 ? $q->where('estado', 'abierta') : $q->whereNotNull('reaparecida_en'));

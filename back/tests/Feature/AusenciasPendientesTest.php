@@ -165,8 +165,11 @@ class AusenciasPendientesTest extends TestCase
     {
         $carga = $this->importar([$this->fila()]);
         $migracion = require database_path('migrations/2026_11_16_130000_detectar_ausencias_de_pendientes.php');
+        $pagos = require database_path('migrations/2026_11_16_140000_resolver_pendientes_con_cobros.php');
+        $pagos->down();
         $migracion->down();
         $migracion->up();
+        $pagos->up();
         $this->assertSame($carga['id'], Deuda::first()->ultima_presencia_importacion_id);
         $this->assertDatabaseCount('revisiones_pendientes', 0);
         $this->importar([]);

@@ -20,25 +20,29 @@ use RuntimeException;
 class ClienteInstitucional
 {
     /** Lectura exacta y paginada para persistir cobros; no usa el JSON convertido a float. */
-    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = []): \Generator
+    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = [], bool $reintentarHttp = true): \Generator
     {
         $endpoint = match ($origen) {
             'GeoPagos' => 'facturas/canceladas',
             'SUCIVE' => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
+        yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad, reintentarHttp: $reintentarHttp);
     }
 
     /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
-    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, bool $conEvidencia = false): \Generator
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, bool $conEvidencia = false, bool $reintentarHttp = true): \Generator
     {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
         }
         $totalEsperado = null;
         for ($pagina = 1; $pagina <= self::MAXIMO_PAGINAS; $pagina++) {
-            $respuesta = $this->http()->withoutRedirecting()->get($endpoint, [
+            $peticion = $this->http()->withoutRedirecting();
+            if (! $reintentarHttp) {
+                $peticion->retry(1, 0);
+            }
+            $respuesta = $peticion->get($endpoint, [
                 ...$query,
                 'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
             ])->throw();

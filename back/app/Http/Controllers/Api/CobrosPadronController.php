@@ -19,7 +19,7 @@ class CobrosPadronController extends Controller
         $fuente = $padron->fuente_id ? DB::table('fuentes')->find($padron->fuente_id, ['id', 'nombre']) : null;
         $query = DB::table('cobros_informados as c')->where('c.fuente_id', $padron->fuente_id)
             ->where('c.cm', $padron->cm)->select(['c.id', 'c.numero_cobro', 'c.fecha_cobro', 'c.hora_cobro',
-                'c.importe_informado', 'c.ultima_consulta_en', 'c.padron_id'])
+                'c.importe_informado', 'c.ultima_consulta_en', 'c.padron_id', 'c.motivo_anulacion'])
             ->selectSub(DB::table('observaciones_cobros as o')->whereColumn('o.cobro_informado_id', 'c.id')
                 ->orderByDesc('o.id')->select('o.incidencias')->limit(1), 'incidencias')
             ->selectSub(DB::table('cobros_informados as otros')->whereColumn('otros.fuente_id', 'c.fuente_id')

@@ -44,7 +44,7 @@ class RolesPermisosTest extends TestCase
         $this->getJson(self::URL)->assertForbidden();
         $this->putJson(self::URL, [])->assertForbidden();
         $admin = $this->admin();
-        $this->getJson(self::URL)->assertOk()->assertJsonCount(4, 'data.roles')->assertJsonCount(13, 'data.permisos');
+        $this->getJson(self::URL)->assertOk()->assertJsonCount(4, 'data.roles')->assertJsonCount(14, 'data.permisos');
         $admin->forceFill(['debe_cambiar_password' => true])->save();
         $this->getJson(self::URL)->assertForbidden();
     }

@@ -19,7 +19,7 @@ final class ImportadorCobros
     public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     /** Hasta es exclusivo. Cada día/origen queda registrado como un intento independiente. */
-    public function importar(string $desde, string $hasta, string $origen = 'ambos', int $porPagina = 100, ?int $usuarioId = null, ?int $ejecucionId = null, ?\Closure $progreso = null, ?\Closure $vigente = null, array $filtros = []): array
+    public function importar(string $desde, string $hasta, string $origen = 'ambos', int $porPagina = 100, ?int $usuarioId = null, ?int $ejecucionId = null, ?\Closure $progreso = null, ?\Closure $vigente = null, array $filtros = [], bool $reintentarHttp = true): array
     {
         foreach ([$desde, $hasta] as $fecha) {
             if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $fecha, $p) || ! checkdate((int) $p[2], (int) $p[3], (int) $p[1])) {
@@ -39,7 +39,7 @@ final class ImportadorCobros
                 throw new InvalidArgumentException('Los cobros de cartera requieren un CM válido y un origen específico.');
             }
 
-            return [$this->importarDia($origen, $desde, $hasta, $porPagina, $usuarioId, $ejecucionId, $progreso, $vigente, $filtros)];
+            return [$this->importarDia($origen, $desde, $hasta, $porPagina, $usuarioId, $ejecucionId, $progreso, $vigente, $filtros, $reintentarHttp)];
         }
         $resultados = [];
         for ($dia = CarbonImmutable::parse($desde, 'America/Montevideo'); $dia->toDateString() < $hasta; $dia = $dia->addDay()) {
@@ -51,7 +51,7 @@ final class ImportadorCobros
         return $resultados;
     }
 
-    private function importarDia(string $origen, string $desde, string $hasta, int $cantidad, ?int $usuarioId, ?int $ejecucionId, ?\Closure $progreso, ?\Closure $vigente, array $filtros = []): array
+    private function importarDia(string $origen, string $desde, string $hasta, int $cantidad, ?int $usuarioId, ?int $ejecucionId, ?\Closure $progreso, ?\Closure $vigente, array $filtros = [], bool $reintentarHttp = true): array
     {
         $fuente = Fuente::firstOrCreate(['nombre' => $origen], ['tipo' => 'externa', 'estado' => 'activo']);
         $inicio = now();
@@ -66,11 +66,12 @@ final class ImportadorCobros
         ]);
         $resumen = ['paginas' => 0, 'recibidas' => 0, 'creadas' => 0, 'actualizadas' => 0, 'sin_cambios' => 0, 'rechazadas' => 0, 'con_incidencias' => 0];
         $error = null;
+        $transitorio = false;
         try {
             $vigente?->__invoke();
             $progreso?->__invoke($id, $resumen);
             // Primero conservar todas las páginas; no proyectar una respuesta incompleta.
-            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros) as $pagina => $filas) {
+            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros, $reintentarHttp) as $pagina => $filas) {
                 $vigente?->__invoke();
                 DB::transaction(function () use ($id, $pagina, $filas) {
                     foreach ($filas as $posicion => $fila) {
@@ -105,6 +106,9 @@ final class ImportadorCobros
                     if ($filtros !== [] && $cm !== CobroInstitucional::identificador($filtros['cm'])) {
                         $incidencias[] = 'El CM del cobro no corresponde al padrón consultado.';
                     }
+                    if (isset($filtros['numero_padron']) && self::padron($fila['NUMERO_PADRON'] ?? null) !== self::padron($filtros['numero_padron'])) {
+                        $incidencias[] = 'El número de padrón del cobro no corresponde al consultado.';
+                    }
                     if ($cm !== null && $cms[$cm] > 1) {
                         $incidencias[] = 'CM repetido en el período; no se eligió una fila arbitrariamente.';
                     }
@@ -130,6 +134,7 @@ final class ImportadorCobros
             });
             $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
         } catch (Throwable $e) {
+            $transitorio = $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [408, 429, 500, 502, 503, 504], true));
             $estado = 'error';
             $error = match (true) {
                 $e instanceof RequestException => 'El servicio institucional respondió con error (HTTP '.$e->response->status().').',
@@ -142,7 +147,17 @@ final class ImportadorCobros
             'estado' => $estado, 'resumen' => json_encode($resumen), 'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return compact('id', 'origen', 'desde', 'hasta', 'estado', 'provisional', 'resumen', 'error');
+        return compact('id', 'origen', 'desde', 'hasta', 'estado', 'provisional', 'resumen', 'error', 'transitorio');
+    }
+
+    public static function padron(mixed $valor): ?string
+    {
+        if ((! is_string($valor) && ! is_int($valor)) || trim((string) $valor) === '') {
+            return null;
+        }
+        $valor = trim((string) $valor);
+
+        return ctype_digit($valor) ? (ltrim($valor, '0') ?: '0') : $valor;
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $inicio, array &$incidencias): array
@@ -164,6 +179,7 @@ final class ImportadorCobros
             $incidencias[] = 'Padrón todavía no importado; cobro pendiente de vinculación.';
         }
         $valores = ['hora_cobro' => $datos['hora_cobro'], 'importe_informado' => $datos['importe_informado'],
+            'motivo_anulacion' => $datos['motivo_anulacion'],
             'padron_id' => $padronId, 'ultima_consulta_en' => $inicio];
         if (! $existente) {
             $id = DB::table('cobros_informados')->insertGetId([...$clave, ...$valores, 'primera_consulta_en' => $inicio]);
@@ -173,7 +189,8 @@ final class ImportadorCobros
         $igualImporte = $existente->importe_informado === null || $datos['importe_informado'] === null
             ? $existente->importe_informado === $datos['importe_informado']
             : bccomp($existente->importe_informado, $datos['importe_informado'], 2) === 0;
-        $igual = $igualImporte && $existente->hora_cobro === $datos['hora_cobro'] && $existente->padron_id === $padronId;
+        $igual = $igualImporte && $existente->hora_cobro === $datos['hora_cobro'] && $existente->padron_id === $padronId
+            && $existente->motivo_anulacion === $datos['motivo_anulacion'];
         DB::table('cobros_informados')->where('id', $existente->id)->update($valores);
 
         return [$igual ? 'sin_cambios' : 'actualizadas', $existente->id];

@@ -14,17 +14,20 @@ import { DatosPendientes, DireccionPadron } from './DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
+import { RevisionPagoPanel } from './RevisionPagoPanel'
 
 type Props = {
   deudaId: number | null
   onCerrar: () => void
+  onActualizada?: () => void
 }
 
 export function DetalleDeudaPanel(props: Props) {
   return <PresenciaPanel>{props.deudaId !== null && <ContenidoDetalleDeuda {...props} />}</PresenciaPanel>
 }
 
-function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
+function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
+  const [recarga, setRecarga] = useState(0)
   const [resultado, setResultado] = useState<{ id: number; detalle?: DetalleDeuda; error?: string } | null>(null)
   const cargando = deudaId !== null && resultado?.id !== deudaId
   const botonCerrarRef = useRef<HTMLButtonElement>(null)
@@ -50,7 +53,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
     return () => {
       vigente = false
     }
-  }, [deudaId])
+  }, [deudaId, recarga])
 
   const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
   const error = resultado?.id === deudaId ? resultado.error : undefined
@@ -115,6 +118,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                 {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada informada por la API. La fuente no informa moneda, detalle de facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
               <DatosPendientes datos={detalle} />
+              <RevisionPagoPanel key={`${detalle.id}-${recarga}`} detalle={detalle} onActualizar={() => { setRecarga(v => v + 1); onActualizada?.() }} />
               <Seccion titulo="Presencia en pendientes">
                 {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}
                 <Datos>

@@ -24,6 +24,9 @@ final class CobroInstitucional
             return ['Registro de cobro con formato inválido.'];
         }
         $errores = [];
+        if (isset($fila['MOTIVO_ANULACION']) && (! is_string($fila['MOTIVO_ANULACION']) || mb_strlen($fila['MOTIVO_ANULACION']) > 1000)) {
+            $errores[] = 'El motivo de anulación tiene un formato inválido.';
+        }
         foreach (['CM', 'NUMERO_COBRO'] as $campo) {
             if (self::identificador($fila[$campo] ?? null) === null) {
                 $errores[] = "El campo {$campo} está ausente o es inválido.";
@@ -67,6 +70,7 @@ final class CobroInstitucional
             'fecha_cobro' => substr($fila['FECHA_COBRO'], 0, 10),
             'hora_cobro' => strlen($fila['FECHA_COBRO']) === 19 ? substr($fila['FECHA_COBRO'], 11) : null,
             'importe_informado' => $fila['IMPORTE_TOTAL'] === null ? null : (string) $fila['IMPORTE_TOTAL'],
+            'motivo_anulacion' => $fila['MOTIVO_ANULACION'] ?? null,
         ];
     }
 }

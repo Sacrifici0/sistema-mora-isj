@@ -109,7 +109,7 @@ class SincronizacionCobrosTest extends TestCase
             $this->assertSame('2026-10-28', $r['fecha_hasta']);
 
             return Http::response($this->pagina([
-                ['CM' => 1025, 'NUMERO_COBRO' => 55, 'FECHA_COBRO' => '2026-10-27', 'IMPORTE_TOTAL' => '10.25'],
+                ['CM' => 1025, 'NUMERO_PADRON' => '100020', 'NUMERO_COBRO' => 55, 'FECHA_COBRO' => '2026-10-27', 'IMPORTE_TOTAL' => '10.25'],
             ]));
         });
         for ($intento = 0; $intento < 2; $intento++) {

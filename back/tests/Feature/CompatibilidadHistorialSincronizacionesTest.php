@@ -14,6 +14,8 @@ class CompatibilidadHistorialSincronizacionesTest extends TestCase
 
     public function test_reutiliza_los_campos_de_padrones_anteriores_y_copia_el_bloque(): void
     {
+        $pagos = require database_path('migrations/2026_11_16_140000_resolver_pendientes_con_cobros.php');
+        $pagos->down();
         $ausencias = require database_path('migrations/2026_11_16_130000_detectar_ausencias_de_pendientes.php');
         $ausencias->down();
         $migracion = require database_path('migrations/2026_10_27_120000_preparar_importacion_parcial_institucional.php');

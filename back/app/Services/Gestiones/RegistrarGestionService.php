@@ -22,7 +22,10 @@ class RegistrarGestionService
         return DB::transaction(function () use ($datos, $usuarioId) {
 
             // 1. Obtener la deuda.
-            $deuda = Deuda::findOrFail($datos['deuda_id']);
+            $deuda = Deuda::lockForUpdate()->findOrFail($datos['deuda_id']);
+            if ($deuda->estado === 'pagada') {
+                throw ValidationException::withMessages(['deuda_id' => 'No se pueden registrar nuevas gestiones sobre una deuda pagada.']);
+            }
 
             // 2. Consultar las acciones habilitadas según el segmento de mora.
             $disponibilidad = $this->disponibles->para($deuda);

@@ -68,6 +68,12 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
     });
     Route::middleware('can:ver_cartera')->group(function () {
+        Route::middleware('can:confirmar_pagos')->group(function () {
+            $revision = \App\Http\Controllers\Api\RevisionPendienteController::class;
+            Route::post('/revisiones-pendientes/{revision}/consultar-cobros', [$revision, 'consultar'])->whereNumber('revision')->middleware('throttle:6,1');
+            Route::post('/revisiones-pendientes/{revision}/confirmar-pago', [$revision, 'confirmar'])->whereNumber('revision');
+            Route::post('/confirmaciones-pago/{confirmacion}/revertir', [$revision, 'revertir'])->whereNumber('confirmacion');
+        });
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);
         Route::get('/cartera', [CarteraController::class, 'index']);

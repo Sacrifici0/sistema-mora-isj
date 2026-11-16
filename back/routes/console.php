@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Sincronizacion\EjecucionesCobros;
+use App\Services\Sincronizacion\EjecucionesSincronizacion;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,12 +15,13 @@ Artisan::command('inspire', function () {
 Schedule::command('auditoria:particiones')->monthly();
 
 Artisan::command('sincronizacion:recuperar', function () {
-    $cantidad = app(\App\Services\Sincronizacion\EjecucionesSincronizacion::class)->recuperarInterrumpidas();
-    $cantidad += app(\App\Services\Sincronizacion\EjecucionesCobros::class)->recuperarInterrumpidas();
+    $cantidad = app(EjecucionesSincronizacion::class)->recuperarInterrumpidas();
+    $cantidad += app(EjecucionesCobros::class)->recuperarInterrumpidas();
     $this->info("Ejecuciones interrumpidas recuperadas: {$cantidad}.");
 })->purpose('Cierra importaciones interrumpidas para permitir una nueva ejecución.');
 
 Schedule::command('sincronizacion:recuperar')->everyMinute()->withoutOverlapping();
+Schedule::command('revisiones:encolar-cobros')->everyMinute()->withoutOverlapping();
 
 // GM-44: sincronización diaria (INT-03). Hora y activación en config/sincronizacion.php.
 Schedule::command('sincronizacion:ejecutar')

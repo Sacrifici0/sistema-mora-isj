@@ -61,7 +61,7 @@ export const etiquetaTipoPersona = (valor: string | null | undefined) =>
   valor ? (tiposPersona[valor] ?? capitalizar(valor)) : SIN_DATO
 
 export const etiquetaEstado = (valor: string | null | undefined) =>
-  valor ? capitalizar(valor.replaceAll('_', ' ')) : SIN_DATO
+   valor === 'en_revision' ? 'En revisión' : valor ? capitalizar(valor.replaceAll('_', ' ')) : SIN_DATO
 
 export const etiquetaEstadoSincronizacion = (valor: string) =>
   estadosSincronizacion[valor] ?? etiquetaEstado(valor)

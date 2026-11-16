@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1, 2 y 3 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 4 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
 
 Objetivos:
 
@@ -170,6 +170,20 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 
 ## Iteración 4 — Consultar canceladas automáticamente y confirmar la resolución
 
+### Entrega implementada
+
+- La migración `2026_11_16_140000_resolver_pendientes_con_cobros.php` agrega consultas, intentos, confirmaciones, referencias de ausencia y el motivo informado del cobro. Conserva la evidencia y recupera el motivo desde la última observación válida histórica.
+- Cada nueva ausencia encola una consulta por origen, CM y padrón, desde `DEUDA_DESDE` hasta mañana como límite exclusivo en `America/Montevideo`. `revisiones:encolar-cobros`, programado cada minuto, incorpora los casos ausentes abiertos anteriores que todavía no tienen consultas.
+- Las consultas de revisión se ejecutan secuencialmente mediante un bloqueo global de PostgreSQL. Los errores transitorios tienen hasta tres intentos persistidos, separados por un minuto; los permanentes no se reintentan automáticamente. Se puede volver a consultar manualmente y se conservan todos los resultados.
+- Una coincidencia válida con `MOTIVO_ANULACION = PAGO` habilita la confirmación humana. Se exige verificar explícitamente en el sistema institucional que toda la deuda esté saldada y registrar observaciones. Una nueva consulta en cola, fallida o sin coincidencias impide reutilizar evidencia anterior.
+- El permiso `confirmar_pagos`, junto con `ver_cartera`, protege consulta manual, confirmación y reversión. Se asigna inicialmente a Administrador y Aprobador, conservando los cuatro roles existentes.
+- Cartera ofrece **Activas** y **Pagadas**. La confirmación excluye la deuda de los totales activos y de nuevas gestiones, conserva los importes institucionales y muestra usuario, fecha y evidencia. Los importes de Pagadas se identifican como históricos.
+- La reversión exige motivo, restaura el estado anterior y reabre la revisión. Si una deuda pagada reaparece, vuelve a Activas con estado `en_revision`, manteniendo la confirmación anterior y su vínculo con la importación de reaparición. Las decisiones quedan auditadas.
+- La ficha permite actualizar el estado de las consultas y consultar sus intentos, incidencias, cobros y confirmaciones históricas. Ningún cobro parcial o histórico cierra automáticamente una deuda.
+- Verificación: **109 pruebas de backend y 5.471 aserciones aprobadas**, incluidas 15 pruebas específicas de resolución, cola real, exclusión concurrente, permisos, reversión, reaparición y evidencia desactualizada. Compilación del frontend correcta; lint sin errores y con siete advertencias preexistentes. Las respuestas institucionales utilizadas en pruebas fueron simuladas.
+
+**Activación:** detener los procesos de importación y el scheduler antes de modificar el esquema, aplicar `docker compose exec -T api php artisan migrate` y reiniciar los workers y el scheduler con el código actualizado. La migración se verificó en la base de pruebas; no se aplicó a la base de uso durante esta implementación. El scheduler encolará los casos anteriores sin consulta; también puede ejecutarse `php artisan revisiones:encolar-cobros` manualmente. La programación mensual corresponde a la iteración 5.
+
 ### Flujo acordado: opción B
 
 1. Una carga completa válida detecta un pendiente ausente.
@@ -197,7 +211,7 @@ No se asumirá que `DEUDA_FACTURAS` equivale al campo local `importe_total` sin 
 
 Un cobro puede ser anterior o parcial. Que un pendiente desaparezca y exista un `PAGO` no demuestra por sí solo que toda la deuda esté saldada. Además, el contrato documentado informa el último cobro por padrón del período; no debe presentarse como un historial exhaustivo de pagos sin confirmar un cambio de contrato.
 
-Hasta la confirmación del usuario se conserva el saldo anterior y no se cancela automáticamente la deuda. El efecto de una resolución confirmada sobre estado, saldo y visibilidad debe definirse expresamente, manteniendo la procedencia del último saldo institucional.
+Hasta la confirmación del usuario se conserva el saldo anterior y no se cancela automáticamente la deuda. La confirmación cambia el estado a `pagada` y la visibilidad a Pagadas, conservando el último importe institucional como información histórica.
 
 ### Criterios de aceptación
 
@@ -278,9 +292,9 @@ Cada iteración incluirá migraciones cuando correspondan, pruebas de comportami
 
 - Definir estabilidad, unicidad, significado y eventual destino estructurado de `COD_CONTRIBUYENTE` por origen. Su presencia con valores nulos está confirmada en el ejemplo de facturas pendientes de SUCIVE; no bloquea el versionado.
 - Política definitiva de conservación histórica. La iteración 2 resuelve versiones, referencias y registros inválidos sin eliminar historial.
-- Las reglas de identificación, ausencia persistente y reaparición quedaron adoptadas en la iteración 3; falta conectar las resoluciones humanas de la iteración 4 con ese historial.
-- Resoluciones disponibles, permisos y efectos sobre estado y saldo de la deuda.
-- Límites y reintentos de las consultas automáticas de canceladas.
+- Las reglas de identificación y ausencia quedaron adoptadas en la iteración 3; la iteración 4 conecta confirmaciones, reversión y reapariciones con ese historial.
+- Resoluciones, permisos y efectos adoptados en la iteración 4: confirmación humana, importes conservados y separación Activas/Pagadas.
+- Límites adoptados en la iteración 4: consultas de revisión secuenciales y hasta tres intentos por error transitorio.
 - Identidad del proceso automático, recuperación de períodos omitidos y notificación de errores.
 - Comportamiento de días 29, 30 y 31, cambios de programación y desactivación durante una ejecución.
 

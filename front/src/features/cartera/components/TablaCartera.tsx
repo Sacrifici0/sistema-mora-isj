@@ -28,13 +28,14 @@ const colorSegmento: Record<number, string> = {
 }
 
 type Props = {
+  pagadas?: boolean
   filas: FilaCartera[]
   cargando: boolean
   onVerDetalle: (id: number) => void
   onGestionar: (id: number) => void
 }
 
-export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Props) {
+export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, onGestionar }: Props) {
   const { puede } = useAuth()
   return (
     <div className="cartera-tabla overflow-auto border-t border-border bg-card">
@@ -50,7 +51,7 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                   derecha && 'text-right',
                 )}
               >
-                {oculto ? <span className="sr-only">{titulo}</span> : titulo}
+                {oculto ? <span className="sr-only">{titulo}</span> : pagadas && titulo === 'Deuda vencida' ? 'Último importe informado' : titulo}
               </th>
             ))}
           </tr>
@@ -142,6 +143,7 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
+                  {fila.estado === 'pagada' && <span className="block font-medium text-emerald-700 dark:text-emerald-400">Pagada · {formatearFecha(fila.pago_confirmado_en ?? null)}<span className="block font-normal">{fila.pago_confirmado_por ?? 'Sin confirmación registrada'}</span></span>}
                   <span className={cn('block', !fila.tiene_contacto && 'text-muted-foreground')}>
                     {fila.tiene_contacto ? 'Con contacto operativo' : 'Sin contacto operativo'}
                   </span>
@@ -162,7 +164,7 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                       Ver detalle
                     </Button>
 
-                    {puede('registrar_acciones') && <Button
+                    {fila.estado !== 'pagada' && puede('registrar_acciones') && <Button
                       variant="outline"
                       size="sm"
                       className="h-7 rounded-sm text-xs"

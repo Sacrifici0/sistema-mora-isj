@@ -3,6 +3,7 @@ import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { formatearEntero } from '@/shared/lib/formato'
@@ -47,9 +48,14 @@ export function CarteraPage() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <Tabs value={filtros.seccion ?? 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas', revision_pendientes: undefined }); setDeudaSeleccionada(null); setDeudaAGestionar(null) }} className="flex min-h-0 flex-1 flex-col">
+      <TabsList aria-label="Secciones de cartera" className="self-start">
+        <TabsTrigger value="activas">Activas</TabsTrigger>
+        <TabsTrigger value="pagadas">Pagadas</TabsTrigger>
+      </TabsList>
+      <TabsContent value={filtros.seccion ?? 'activas'} className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="cartera-contenido">
-      <ResumenCartera resumen={resumen} cargando={cargando} />
+      <ResumenCartera resumen={resumen} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} />
 
       <div className="flex flex-wrap items-center gap-2">
         <form className="flex min-w-0 max-w-full items-center gap-2" onSubmit={buscar} role="search">
@@ -108,7 +114,7 @@ export function CarteraPage() {
         </p>
       )}
 
-      <TablaCartera filas={filas} cargando={cargando} onVerDetalle={setDeudaSeleccionada} onGestionar={setDeudaAGestionar} />
+      <TablaCartera filas={filas} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} onVerDetalle={setDeudaSeleccionada} onGestionar={setDeudaAGestionar} />
       </div>
 
       {meta && meta.total > 0 && (
@@ -161,7 +167,8 @@ export function CarteraPage() {
         </div>
       )}
 
-      <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} />
+      </TabsContent>
+      <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} onActualizada={() => setRevision(v => v + 1)} />
         {puede('registrar_acciones') && <NuevaGestionPanel
   deudaId={deudaAGestionar}
   onCerrar={() => setDeudaAGestionar(null)}
@@ -170,11 +177,11 @@ export function CarteraPage() {
     setRevision(valor => valor + 1)
   }}
 />}
-    </div>
+    </Tabs>
   )
 }
 
-function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean }) {
+function ResumenCartera({ resumen, cargando, pagadas }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean; pagadas: boolean }) {
   const segmentos = resumen?.segmentos ?? []
   const total = resumen?.deuda_vencida ?? null
 
@@ -183,7 +190,7 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
       {cargando ? <>
         <span role="status" className="sr-only">Cargando resumen de la cartera…</span>
         <div aria-hidden="true">
-          <h2 className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</h2>
+         <h2 className="text-sm text-muted-foreground">{pagadas ? 'Últimos importes institucionales de deudas pagadas' : 'Suma de importes vencidos disponibles'}</h2>
           <Skeleton className="mt-1 h-9 w-56" />
           <Skeleton className="mt-1 h-5 w-64" />
           <Skeleton className="mt-1 h-4 w-72 max-w-full" />
@@ -198,7 +205,8 @@ function ResumenCartera({ resumen, cargando }: { resumen: ReturnType<typeof useC
         </div>
       </> : <>
       <div>
-        <h2 className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</h2>
+        <h2 className="text-sm text-muted-foreground">{pagadas ? 'Últimos importes institucionales de deudas pagadas' : 'Suma de importes vencidos disponibles'}</h2>
+        {pagadas && <p className="mt-2 text-xs text-muted-foreground">Importes históricos conservados: no representan saldo activo ni la suma de cobros recibidos.</p>}
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total)}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {formatearEntero(resumen?.padrones ?? 0)} padrones y {formatearEntero(resumen?.facturas ?? 0)} facturas locales
