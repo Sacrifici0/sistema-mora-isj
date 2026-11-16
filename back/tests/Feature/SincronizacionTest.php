@@ -172,7 +172,7 @@ class SincronizacionTest extends TestCase
             ->assertJsonPath('errores.data.0.pagina', 4);
     }
 
-    public function test_la_ejecucion_automatica_esta_programada_a_la_hora_configurada(): void
+    public function test_la_programacion_diaria_anterior_no_se_reactiva_con_el_panel_mensual(): void
     {
         $evento = collect(app(Schedule::class)->events())
             ->first(fn (Event $e) => str_contains($e->command ?? '', 'sincronizacion:ejecutar'));
@@ -185,7 +185,7 @@ class SincronizacionTest extends TestCase
         $this->assertFalse($evento->filtersPass($this->app));
 
         config(['sincronizacion.automatica' => true]);
-        $this->assertTrue($evento->filtersPass($this->app));
+        $this->assertFalse($evento->filtersPass($this->app));
     }
 
     public function test_probar_registra_la_conexion_exitosa(): void

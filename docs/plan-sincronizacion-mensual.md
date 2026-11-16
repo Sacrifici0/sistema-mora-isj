@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 5 están implementadas en el código; su entrega y verificación se detallan debajo. Las iteraciones restantes describen trabajo futuro.
+Plan acordado para evolucionar la sincronización de pendientes de GeoPagos y SUCIVE. Las iteraciones 1 a 6 están implementadas en el código; su entrega y verificación se detallan debajo. La iteración 7 describe trabajo futuro.
 
 Objetivos:
 
@@ -258,7 +258,20 @@ Hasta la confirmación del usuario se conserva el saldo anterior y no se cancela
 
 ## Iteración 6 — Panel de configuración para administradores
 
-Ubicación propuesta: **Configuración → Sincronización**.
+### Entrega implementada
+
+- Nueva pestaña **Configuración → Sincronización**, visible únicamente para usuarios con rol Administrador. Los endpoints GET/PUT `/api/configuracion/sincronizacion` también exigen ese rol; disponer de permisos de sincronización o administración nominales sin el rol no concede acceso.
+- La migración `2026_11_16_160000_configurar_programacion_mensual.php` crea una configuración única en la base, con activación, día, hora, versión y autor/fecha del último cambio. Copia una sola vez la activación anterior de `SINCRONIZACION_MENSUAL` y utiliza día 1 a las 02:00 inicialmente. Después el entorno no sobrescribe la configuración guardada.
+- La misma función calcula el horario del scheduler y la próxima ejecución mostrada. La zona es `America/Montevideo`; los días 29, 30 o 31 inexistentes se ajustan al último día del mes, incluidos años bisiestos. El panel muestra explícitamente los períodos pendientes cuyo horario ya pasó y la espera por otra carga activa.
+- El panel informa la última ejecución mensual (incluidos reintentos), resultado, fechas, último cambio de configuración y acceso a la pantalla de sincronización e historial. El estado puede actualizarse manualmente; los datos mostrados corresponden a la configuración guardada.
+- Desactivar impide nuevas ejecuciones automáticas sin cancelar las encoladas o iniciadas. Un cambio de horario no vuelve a ejecutar un período ya registrado. Si el nuevo horario del mes actual ya pasó y el período no fue registrado, se encola en la siguiente comprobación, cuando no haya otra carga activa.
+- Lectura de configuración y encolado comparten el bloqueo transaccional con su edición y con las cargas manuales. Los cambios tienen control de versión para evitar que dos administradores sobrescriban sus ediciones y se auditan con valores anteriores/nuevos, usuario y fecha.
+- La programación diaria anterior queda inhibida mientras exista el panel mensual, aun cuando el administrador desactive la mensual, evitando que esa acción active otro circuito automático.
+- Verificación: suite completa de backend aprobada (**302 pruebas y 6.808 aserciones**), siete pruebas específicas del panel y 26 pruebas de frontend aprobadas. Compilación correcta, lint sin errores (siete advertencias preexistentes) y formato PHP verificado. Se comprobó el formulario y su guardado en navegador con respuestas simuladas, incluida la vista móvil. Las pruebas específicas se repitieron tras ajustar el orden de bloqueos de guardado.
+
+**Activación:** aplicar la nueva migración con importadores y scheduler detenidos y reiniciarlos con el código actualizado. Luego administrar la programación desde la aplicación, sin reinicios por cada cambio. La migración se verificó en la base de pruebas; no se aplicó a la base de uso durante esta implementación.
+
+Ubicación implementada: **Configuración → Sincronización**.
 
 ### Funcionalidad
 
@@ -311,6 +324,6 @@ Cada iteración incluirá migraciones cuando correspondan, pruebas de comportami
 - Resoluciones, permisos y efectos adoptados en la iteración 4: confirmación humana, importes conservados y separación Activas/Pagadas.
 - Límites adoptados en la iteración 4: consultas de revisión secuenciales y hasta tres intentos por error transitorio.
 - La iteración 5 adopta identidad de sistema, recuperación solo del mes actual y errores visibles en el historial. Cualquier notificación externa adicional queda pendiente de definición.
-- Comportamiento de días 29, 30 y 31, cambios de programación y desactivación durante una ejecución.
+- La iteración 6 adopta último día del mes cuando el día elegido no existe, cambios sin repetir períodos registrados y desactivación sin cancelar trabajos encolados o iniciados.
 
 Estas decisiones no cambian los acuerdos principales: importación mensual automática, evidencia versionada, revisión asistida con confirmación humana y herramientas de prueba excluidas de producción.

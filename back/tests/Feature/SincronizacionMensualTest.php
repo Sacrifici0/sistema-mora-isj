@@ -25,6 +25,7 @@ class SincronizacionMensualTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        DB::table('programacion_mensual')->where('id', 1)->update(['activa' => true]);
         config(['sincronizacion.mensual' => true, 'services.institucional.base_url' => 'https://institucional.test',
             'services.institucional.usuario' => 'prueba', 'services.institucional.password' => 'secreto']);
         $this->travelTo(CarbonImmutable::parse('2026-11-16 12:00:00', 'America/Montevideo'));
@@ -58,9 +59,11 @@ class SincronizacionMensualTest extends TestCase
         $this->assertDatabaseCount('ejecuciones_sincronizacion', 0);
         $this->travelTo(CarbonImmutable::parse('2026-11-01 05:00:00', 'UTC'));
         config(['sincronizacion.mensual' => false]);
+        DB::table('programacion_mensual')->where('id', 1)->update(['activa' => false]);
         $this->artisan('sincronizacion:mensual')->assertSuccessful();
         $this->assertDatabaseCount('ejecuciones_sincronizacion', 0);
         config(['sincronizacion.mensual' => true]);
+        DB::table('programacion_mensual')->where('id', 1)->update(['activa' => true]);
         $this->programar();
         $this->assertDatabaseHas('ejecuciones_sincronizacion', ['periodo' => '2026-11', 'programada_para' => '2026-11-01 05:00:00+00']);
     }
@@ -173,7 +176,7 @@ class SincronizacionMensualTest extends TestCase
         $this->artisan('sincronizacion:ejecutar')->assertSuccessful();
         Queue::assertNothingPushed();
         config(['sincronizacion.mensual' => false]);
-        $this->assertTrue($evento->filtersPass($this->app));
+        $this->assertFalse($evento->filtersPass($this->app));
     }
 
     public function test_worker_real_ejecuta_la_mensual_y_no_repite_trabajos_duplicados(): void

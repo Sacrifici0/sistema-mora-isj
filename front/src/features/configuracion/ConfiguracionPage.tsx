@@ -1,6 +1,6 @@
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Tabs } from 'radix-ui'
-import { ChartBar, ListChecks, Users, ShieldCheck } from '@phosphor-icons/react'
+import { ChartBar, ListChecks, Users, ShieldCheck, Clock } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { TiposAccionPage } from '@/features/acciones/TiposAccionPage'
 import { ClasificacionesMoraPage } from './mora/ClasificacionesMoraPage'
@@ -9,12 +9,14 @@ import { UsuariosPage } from './usuarios/UsuariosPage'
 import { RolesPermisosPage } from './roles/RolesPermisosPage'
 import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
 import { puedeAcceder } from '@/shared/auth/accesos'
+import { ProgramacionMensualPage } from './sincronizacion/ProgramacionMensualPage'
 
 const iconosPorPestana = {
   'clasificaciones-mora': ChartBar,
   'tipos-accion': ListChecks,
   usuarios: Users,
   'roles-permisos': ShieldCheck,
+  sincronizacion: Clock,
 }
 
 export function ConfiguracionPage() {
@@ -45,7 +47,7 @@ export function ConfiguracionPage() {
       </Tabs.List>
     </div>
     {pestanas.map(pestana => <Tabs.Content key={pestana.valor} value={pestana.valor} className={`${transicionContenido} outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
-      {pestana.valor === 'clasificaciones-mora' ? <ClasificacionesMoraPage /> : pestana.valor === 'usuarios' ? <UsuariosPage /> : pestana.valor === 'roles-permisos' ? <RolesPermisosPage /> : <TiposAccionPage />}
+      {pestana.valor === 'clasificaciones-mora' ? <ClasificacionesMoraPage /> : pestana.valor === 'usuarios' ? <UsuariosPage /> : pestana.valor === 'roles-permisos' ? <RolesPermisosPage /> : pestana.valor === 'sincronizacion' ? <ProgramacionMensualPage /> : <TiposAccionPage />}
     </Tabs.Content>)}
   </Tabs.Root>
 }

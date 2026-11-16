@@ -11,7 +11,7 @@ export function puedeAcceder(perfil: PerfilAcceso, ruta: string): boolean {
   if (seccion === 'configuracion') {
     const pestaña = segmentos[1]
     if (!pestaña) return perfil.roles.includes('ADMINISTRADOR') || Object.values(permisosConfiguracion).some(p => perfil.permisos.includes(p))
-    if (pestaña === 'usuarios' || pestaña === 'roles-permisos') return perfil.roles.includes('ADMINISTRADOR')
+    if (pestaña === 'usuarios' || pestaña === 'roles-permisos' || pestaña === 'sincronizacion') return perfil.roles.includes('ADMINISTRADOR')
     return Boolean(permisosConfiguracion[pestaña] && perfil.permisos.includes(permisosConfiguracion[pestaña]))
   }
   const permisos: Record<string, string> = {

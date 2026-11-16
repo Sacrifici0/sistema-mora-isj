@@ -131,6 +131,8 @@ Route::post(
         Route::put('/tipos-accion/{tipoAccion}/segmentos', [TipoAccionController::class, 'segmentos']);
     });
 
+    Route::get('/configuracion/sincronizacion', [\App\Http\Controllers\Api\ProgramacionMensualController::class, 'index']);
+    Route::put('/configuracion/sincronizacion', [\App\Http\Controllers\Api\ProgramacionMensualController::class, 'update']);
     Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
         ->middleware('can:ver_sincronizacion');
     Route::get('/sincronizacion/importaciones/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'incidencias'])

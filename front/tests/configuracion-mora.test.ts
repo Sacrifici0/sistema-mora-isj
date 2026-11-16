@@ -12,8 +12,8 @@ test('configuración admite cada permiso independiente y no expone pestañas aje
 
 test('usuarios exige el rol administrador, incluso si otro rol tiene el permiso nominal', () => {
   assert.deepEqual(configuracionesPermitidas(['administrar_usuarios'], ['ANALISTA']), [])
-  assert.deepEqual(configuracionesPermitidas([], ['ANALISTA', 'ADMINISTRADOR']).map(p => p.valor), ['usuarios', 'roles-permisos'])
-  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion'], ['ADMINISTRADOR']).map(p => p.valor), ['tipos-accion', 'usuarios', 'roles-permisos'])
+  assert.deepEqual(configuracionesPermitidas([], ['ANALISTA', 'ADMINISTRADOR']).map(p => p.valor), ['usuarios', 'roles-permisos', 'sincronizacion'])
+  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion'], ['ADMINISTRADOR']).map(p => p.valor), ['tipos-accion', 'usuarios', 'roles-permisos', 'sincronizacion'])
   assert.deepEqual(configuracionesPermitidas(['administrar_roles_permisos'], ['APROBADOR']), [])
 })
 

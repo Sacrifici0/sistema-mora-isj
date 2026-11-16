@@ -2,7 +2,7 @@
 
 return [
 
-    // La programación mensual sustituye a la diaria cuando está habilitada.
+    // Valor inicial de la migración; luego manda programacion_mensual en la base.
     'mensual' => (bool) env('SINCRONIZACION_MENSUAL', false),
 
     /*

@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Jobs\EjecutarSincronizacion as EjecutarSincronizacionJob;
 use App\Models\Sincronizacion;
 use App\Services\Sincronizacion\EjecutorSincronizacion;
+use App\Services\Sincronizacion\ProgramacionMensual;
 use App\Services\Sincronizacion\SincronizacionEnCurso;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -19,7 +20,7 @@ class EjecutarSincronizacion extends Command
 
     public function handle(EjecutorSincronizacion $ejecutor): int
     {
-        if (config('sincronizacion.mensual')) {
+        if (app(ProgramacionMensual::class)->reemplazaDiaria()) {
             $this->info('La programación mensual reemplaza la ejecución automática diaria.');
 
             return self::SUCCESS;

@@ -2,30 +2,19 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Sincronizacion\EjecucionesSincronizacion;
-use Carbon\CarbonImmutable;
+use App\Services\Sincronizacion\ProgramacionMensual;
 use Illuminate\Console\Command;
 
 class ProgramarSincronizacionMensual extends Command
 {
     protected $signature = 'sincronizacion:mensual';
 
-    protected $description = 'Encola una única sincronización de pendientes del mes actual desde el día 1 a las 02:00 de Uruguay.';
+    protected $description = 'Comprueba la programación mensual guardada y encola el período pendiente.';
 
-    public function handle(EjecucionesSincronizacion $ejecuciones): int
+    public function handle(ProgramacionMensual $programacion): int
     {
-        if (! config('sincronizacion.mensual')) {
-            $this->info('La sincronización mensual está desactivada.');
-
-            return self::SUCCESS;
-        }
-        $ahora = CarbonImmutable::now('America/Montevideo');
-        $programada = $ahora->startOfMonth()->setTime(2, 0);
-        if ($ahora->lessThan($programada)) {
-            return self::SUCCESS;
-        }
-        $resultado = $ejecuciones->iniciar(null, periodo: $ahora->format('Y-m'), programadaPara: $programada);
-        $this->info($resultado['nueva'] ? 'Sincronización mensual encolada.' : 'El período ya fue registrado o hay otra sincronización en curso.');
+        $resultado = $programacion->comprobar();
+        $this->info($resultado && $resultado['nueva'] ? 'Sincronización mensual encolada.' : 'No corresponde iniciar una nueva ejecución mensual.');
 
         return self::SUCCESS;
     }

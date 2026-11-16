@@ -273,18 +273,30 @@ filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
 
 #### Sincronización mensual de pendientes
 
-La carga completa de GeoPagos y luego SUCIVE puede programarse para el día **1 a las
-02:00 de America/Montevideo**. En `back/.env`:
+La carga completa de GeoPagos y luego SUCIVE se administra desde
+**Configuración → Sincronización**, exclusivamente por administradores. Permite
+activar o desactivar, elegir día (1–31) y hora de Uruguay, consultar la próxima
+ejecución y el último resultado. Cada cambio queda auditado.
+
+El horario inicial es el día **1 a las 02:00 de America/Montevideo**. La migración
+del panel toma una sola vez la activación anterior de `back/.env`:
 
 ```dotenv
-SINCRONIZACION_MENSUAL=true
+SINCRONIZACION_MENSUAL=false
 SINCRONIZACION_AUTOMATICA=false
 ```
 
 Aplicar las migraciones con los procesos de importación y el scheduler detenidos;
-después reiniciar `worker-institucional` y `scheduler` con la configuración actualizada
-(y regenerar la caché de configuración si se usa). La opción mensual está desactivada
-por defecto hasta realizar esta activación.
+después reiniciar `worker-institucional` y `scheduler` con el código actualizado.
+Los cambios posteriores se guardan en la base y se aplican desde el panel sin editar
+el entorno ni reiniciar procesos. Si la programación ya estaba habilitada antes de
+migrar, se conserva habilitada; en una instalación nueva comienza desactivada.
+
+Los días inexistentes se ajustan al último día del mes. Desactivar impide nuevas
+ejecuciones automáticas, pero las ya encoladas o iniciadas continúan. Cambiar el
+horario no repite un período registrado; si el nuevo horario del mes actual ya pasó
+y está pendiente, se recupera en la siguiente comprobación. El panel distingue esa
+espera de una próxima fecha futura y muestra la hora siempre en Uruguay.
 
 El scheduler comprueba cada minuto si corresponde iniciar el mes actual. Si el
 servicio estuvo apagado, recupera ese mes, no los anteriores. Si hay otra carga en
@@ -299,8 +311,8 @@ repite automáticamente, aunque haya fallado o se haya cancelado.
 
 `php artisan sincronizacion:mensual` realiza la misma comprobación del scheduler;
 respeta la activación, el horario, la exclusión de ejecuciones y la unicidad del período.
-Al activar la mensual, se omite la programación diaria anterior y sus trabajos
-automáticos todavía en cola.
+Al instalar el panel, se omite la programación diaria anterior y sus trabajos
+automáticos todavía en cola, incluso si se desactiva la mensual desde la aplicación.
 
 #### Ejecutor genérico e historial por endpoint
 

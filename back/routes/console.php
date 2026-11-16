@@ -2,6 +2,7 @@
 
 use App\Services\Sincronizacion\EjecucionesCobros;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
+use App\Services\Sincronizacion\ProgramacionMensual;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -28,5 +29,5 @@ Schedule::command('sincronizacion:mensual')->everyMinute()->withoutOverlapping(5
 Schedule::command('sincronizacion:ejecutar')
     ->dailyAt(config('sincronizacion.hora'))
     ->timezone(config('sincronizacion.zona_horaria'))
-    ->when(fn () => config('sincronizacion.automatica') && ! config('sincronizacion.mensual'))
+    ->when(fn () => config('sincronizacion.automatica') && ! app(ProgramacionMensual::class)->reemplazaDiaria())
     ->withoutOverlapping();

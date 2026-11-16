@@ -5,6 +5,7 @@ export const pestanasConfiguracion = [
   { valor: 'tipos-accion', nombre: 'Tipos de acción', permiso: 'administrar_tipos_accion' },
   { valor: 'usuarios', nombre: 'Usuarios', permiso: 'administrar_usuarios' },
   { valor: 'roles-permisos', nombre: 'Roles y permisos', permiso: 'administrar_roles_permisos' },
+  { valor: 'sincronizacion', nombre: 'Sincronización', permiso: 'administrar_usuarios' },
 ] as const
 
 export function configuracionesPermitidas(permisos: readonly string[], roles: readonly string[] = []) {
