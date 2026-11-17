@@ -58,7 +58,7 @@ class HistorialGestionesService
     private function filtrar(Builder $query, array $filtros): void
     {
         if (! empty($filtros['q'])) {
-            $patron = '%'.$filtros['q'].'%';
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $query->whereHas('deuda.padron', function (Builder $p) use ($patron) {
                 $p->where('cm', 'ILIKE', $patron)
                     ->orWhere('numero_padron', 'ILIKE', $patron)

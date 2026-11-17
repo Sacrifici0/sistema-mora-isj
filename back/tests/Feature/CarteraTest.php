@@ -76,6 +76,11 @@ class CarteraTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.cm', '48-000002');
 
+        // los comodines de LIKE se buscan como texto literal
+        $this->getJson('/api/cartera?q='.urlencode('%'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
         $this->getJson('/api/cartera?importe_min=100000')
             ->assertOk()
             ->assertJsonCount(1, 'data');

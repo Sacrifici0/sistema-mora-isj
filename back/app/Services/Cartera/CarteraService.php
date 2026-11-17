@@ -174,7 +174,7 @@ class CarteraService
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }
         if (! empty($filtros['q'])) {
-            $patron = '%'.$filtros['q'].'%';
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $documento = CedulaUruguaya::normalizar($filtros['q'], false);
             $query->where(function (Builder $q) use ($patron, $documento) {
                 $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron)

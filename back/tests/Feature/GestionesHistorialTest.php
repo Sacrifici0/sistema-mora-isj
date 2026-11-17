@@ -94,6 +94,16 @@ class GestionesHistorialTest extends TestCase
             ->assertJsonPath('data.0.id', $accion->id);
     }
 
+    public function test_la_busqueda_trata_los_comodines_como_texto(): void
+    {
+        Accion::factory()->count(2)->create();
+
+        $this->actingAs($this->usuarioCon('ver_cartera'))
+            ->getJson('/api/gestiones?q='.urlencode('%'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
     public function test_busca_por_numero_de_padron(): void
     {
         $accion = Accion::factory()->create();
