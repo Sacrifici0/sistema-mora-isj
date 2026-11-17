@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { MetaPaginacion } from '@/features/cartera/types/cartera'
 import type { FiltrosGestiones, Gestion, OpcionesFiltrosGestiones } from '../types/gestiones'
 import { listarGestiones, obtenerOpcionesFiltros } from './gestiones'
@@ -8,8 +8,11 @@ export function useGestiones(filtros: FiltrosGestiones) {
   const [meta, setMeta] = useState<MetaPaginacion | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string>()
+  const [version, setVersion] = useState(0)
 
   const clave = JSON.stringify(filtros)
+  /** Vuelve a pedir la página actual con los mismos filtros. */
+  const recargar = useCallback(() => setVersion(v => v + 1), [])
 
   useEffect(() => {
     let vigente = true
@@ -34,9 +37,9 @@ export function useGestiones(filtros: FiltrosGestiones) {
       vigente = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave])
+  }, [clave, version])
 
-  return { filas, meta, cargando, error }
+  return { filas, meta, cargando, error, recargar }
 }
 
 /** Las opciones no dependen de los filtros: se piden una sola vez. */

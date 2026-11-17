@@ -18,7 +18,7 @@ export function HistorialGestionesPage() {
   const { id } = useParams()
   const { search } = useLocation()
   const navigate = useNavigate()
-  const { filas, meta, cargando, error } = useGestiones(filtros)
+  const { filas, meta, cargando, error, recargar } = useGestiones(filtros)
   const opciones = useOpcionesFiltros()
 
   function buscar(evento: FormEvent<HTMLFormElement>) {
@@ -44,7 +44,7 @@ export function HistorialGestionesPage() {
       {meta && meta.total > 0 && (
         <Paginacion meta={meta} sustantivo="gestiones" cargando={cargando} onCambiar={page => actualizar({ page })} />
       )}
-      <DetalleGestionPanel gestionId={id ? Number(id) : null} onCerrar={() => navigate(`/gestiones${search}`)} />
+      <DetalleGestionPanel gestionId={id ? Number(id) : null} onCerrar={() => navigate(`/gestiones${search}`)} onActualizada={recargar} />
     </div>
   )
 }
