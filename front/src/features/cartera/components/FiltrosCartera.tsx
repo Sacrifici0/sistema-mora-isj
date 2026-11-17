@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, Check, Funnel, FunnelX } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -90,6 +90,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
           className="h-8 gap-1.5 rounded-sm"
           aria-label={activos === 0 ? 'Filtros' : activos === 1 ? 'Filtros, 1 activo' : `Filtros, ${activos} activos`}
         >
+          <Funnel aria-hidden />
           Filtros
           {activos > 0 && (
             <span className="rounded-sm bg-secondary px-1.5 text-xs tabular-nums text-foreground">
@@ -197,6 +198,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
               />
             </div>
             <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
+              <Check aria-hidden />
               Aplicar
             </Button>
           </div>
@@ -210,6 +212,7 @@ export function FiltrosCarteraMenu(props: FiltrosCarteraProps) {
             disabled={activos === 0}
             onClick={limpiarFiltros}
           >
+            <FunnelX aria-hidden />
             Limpiar filtros
           </Button>
         </div>

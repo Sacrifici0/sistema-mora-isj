@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { SIN_DATO, formatearDiasMora, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
 import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
@@ -110,14 +111,16 @@ export function ContribuyentePage() {
             className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-sm border border-border bg-card px-5 py-4"
           >
             <div>
-              <p className="text-sm text-muted-foreground">Suma de importes vencidos disponibles</p>
-              <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                Deuda vencida
+                {resumen.institucional && <Ayuda etiqueta="Sobre la deuda vencida"><p>Muestra parcial, sin moneda informada. Puede incluir deuda compartida por convenios.</p></Ayuda>}
+              </p>
+              <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
             </div>
             <Cifra etiqueta="Deuda total" valor={formatearImporte(resumen.total)} />
             <Cifra etiqueta="Padrones" valor={formatearEntero(padrones.length)} />
             <Cifra etiqueta="Deudas" valor={formatearEntero(resumen.deudas)} />
           </section>
-          {resumen.institucional && <p className="text-xs text-muted-foreground">Muestra parcial, con moneda no informada. La suma puede incluir deuda compartida por convenios y no constituye un total consolidado.</p>}
 
           <section className="space-y-3">
             <h3 className="text-base font-semibold">Deudas por padrón</h3>
@@ -129,13 +132,13 @@ export function ContribuyentePage() {
             ) : (
               <div className="overflow-x-auto border-y border-border bg-card">
                 <table className="w-full min-w-[44rem] border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
+                  <thead className="tabla-encabezado">
+                    <tr>
                       {COLUMNAS.map((columna, i) => (
                         <th
                           key={columna}
                           scope="col"
-                          className={cn('px-4 py-2.5 text-xs font-medium text-muted-foreground', i >= 4 ? 'text-right' : 'text-left')}
+                          className={cn('px-4 py-2.5', i >= 4 ? 'text-right' : 'text-left')}
                         >
                           {columna}
                         </th>
@@ -178,7 +181,7 @@ export function ContribuyentePage() {
                                 ? deuda.clasificaciones_deudor.map(clase => `${clase.nombre}: ${clase.segmento?.nombre ?? 'Sin segmento'}`).join(' · ')
                                 : deuda.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || SIN_DATO}</span>
                               <span className="block text-xs text-muted-foreground tabular-nums">
-                                {deuda.dias_mora === null ? SIN_DATO : `${formatearEntero(deuda.dias_mora)} días`}
+                                {deuda.dias_mora === null ? SIN_DATO : formatearDiasMora(deuda.dias_mora)}
                               </span>
                             </td>
                             <td className="px-4 py-2.5 tabular-nums text-muted-foreground">

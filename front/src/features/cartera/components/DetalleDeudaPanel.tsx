@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
@@ -94,7 +95,10 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
             </p>
           ) : detalle ? (
             <div className="space-y-7">
-              <Seccion titulo="Deuda">
+              <Seccion
+                titulo="Deuda"
+                ayuda={detalle.actualizado_institucional_en && <p>Deuda agregada informada por la API, sin moneda, detalle de facturas ni condiciones del convenio.</p>}
+              >
                 <Datos>
                   <Dato etiqueta="Estado local" valor={etiquetaEstado(detalle.estado)} />
                   <Dato etiqueta="Clasificación del deudor" valor={detalle.clasificaciones_deudor.map(clase => clase.nombre).join(' · ') || 'Sin clasificación'} />
@@ -103,7 +107,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Años informados" valor={detalle.anios_informados} />
                   <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
                   <Dato etiqueta="Segmentos actuales" valor={detalle.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || 'Sin segmento'} />
-                  <Dato etiqueta="Días de mora" valor={detalle.dias_mora === null ? 'Sin calcular' : `${detalle.dias_mora} días`} />
+                  <Dato etiqueta="Días de mora" valor={formatearDiasMora(detalle.dias_mora)} />
                   <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
                   <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />
                   <Dato etiqueta="Importe total" valor={formatearImporte(detalle.importe_total)} numerico />
@@ -111,13 +115,14 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                   <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : SIN_DATO} />
                   <Dato etiqueta="Última consulta de pendientes" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
                 </Datos>
-                {detalle.actualizado_institucional_en && <p className="mt-3 text-xs text-muted-foreground">Deuda agregada informada por la API. La fuente no informa moneda, detalle de facturas ni condiciones del convenio en este registro.</p>}
               </Seccion>
               <DatosPendientes datos={detalle} />
 
-              <Seccion titulo="Clasificación y mora actual">
-                <p className="text-xs text-muted-foreground">El importe es conjunto; no hay desglose del saldo por clasificación. La mora se calcula al consultar desde el primer vencimiento informado.</p>
-                {detalle.clasificacion_explicacion.motivo && <p className="mt-2 text-sm">{detalle.clasificacion_explicacion.motivo}</p>}
+              <Seccion
+                titulo="Clasificación y mora actual"
+                ayuda={<p>El importe es conjunto: no se desglosa por clasificación. La mora se cuenta desde el primer vencimiento informado.</p>}
+              >
+                {detalle.clasificacion_explicacion.motivo && <p className="text-sm">{detalle.clasificacion_explicacion.motivo}</p>}
                 {detalle.mora_explicacion.motivo && <p className="mt-2 text-sm">{detalle.mora_explicacion.motivo}</p>}
                 {detalle.mora_explicacion.usa_general_sin_clase && <p className="mt-2 text-xs text-muted-foreground">Se utiliza la configuración general de mora cuando está disponible.</p>}
                 <ul className="mt-3 space-y-3">
@@ -159,10 +164,9 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
                 </Datos>
               </Seccion>
 
-              {observacion && <Seccion titulo="Última información institucional">
+              {observacion && <Seccion titulo="Última información institucional" ayuda={<p>Los contactos informados no están verificados ni reemplazan a los operativos. Una observación pendiente puede diferir de lo guardado.</p>}>
                 <p className="mb-3 text-xs text-muted-foreground">{detalle.fuente?.nombre} · {formatearFechaHora(observacion.fecha)} · {observacion.endpoint}</p>
                 {observacion.documentos_ficticios && <p className="mb-3 text-sm">Modo de documentos ficticios: no se exige el dígito verificador para vincular una persona.</p>}
-                <p className="mb-3 text-xs text-muted-foreground">Datos recibidos para este CM. Los contactos informados no están verificados ni sustituyen los contactos operativos. Una observación pendiente puede diferir de los datos guardados.</p>
                 <Datos>
                   <Dato etiqueta="Resultado" valor={observacion.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Datos guardados'} />
                   {([
@@ -234,10 +238,13 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar }: Props) {
   )
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-3 text-sm font-semibold">{titulo}</h3>
+      <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
+        {titulo}
+        {ayuda && <Ayuda etiqueta={`Sobre ${titulo.toLowerCase()}`}>{ayuda}</Ayuda>}
+      </h3>
       {children}
     </section>
   )

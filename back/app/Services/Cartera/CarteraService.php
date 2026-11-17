@@ -17,21 +17,9 @@ class CarteraService
 
     public function listar(array $filtros): LengthAwarePaginator
     {
-        $query = $this->mora->proyectar(Deuda::query())
-            ->with([
-                'padron' => fn ($q) => $q->withCount(['contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo')]),
-                'padron.contribuyente' => fn ($q) => $q->withCount([
-                    'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
-                    'convenios as convenios_vigentes' => fn ($c) => $c->where('estado', 'vigente'),
-                ]),
-                'tributo',
-                'fuente',
-                'rangoMora',
-            ])
-            ->withCount('facturas')
-            ->withMax('acciones as ultima_gestion', 'fecha_hora');
-
-        $this->filtrar($query, $filtros);
+        // Se pagina sin la proyección de mora y se proyectan solo las filas de la página:
+        // proyectar todo el filtro evaluaba las reglas de cada deuda antes del LIMIT y en el COUNT.
+        $query = $this->filtrar(Deuda::query(), $filtros);
 
         $orden = $filtros['orden'] ?? 'mora';
         $direccion = $filtros['direccion'] ?? 'desc';
@@ -56,37 +44,68 @@ class CarteraService
                 $query->orderByRaw('('.$this->mora->diasSql().') '.$direccion.' NULLS LAST');
         }
 
-        return $query->orderBy('deudas.id')->paginate($perPage)->appends(request()->query());
+        $pagina = $query->orderBy('deudas.id')->paginate($perPage, ['deudas.id'])->appends(request()->query());
+        $ids = $pagina->getCollection()->pluck('id')->all();
+        $filas = $this->mora->proyectar(Deuda::query())
+            ->with([
+                'padron' => fn ($q) => $q->withCount(['contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo')]),
+                'padron.contribuyente' => fn ($q) => $q->withCount([
+                    'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
+                    'convenios as convenios_vigentes' => fn ($c) => $c->where('estado', 'vigente'),
+                ]),
+                'tributo',
+                'fuente',
+                'rangoMora',
+            ])
+            ->withCount('facturas')
+            ->withMax('acciones as ultima_gestion', 'fecha_hora')
+            ->whereIn('deudas.id', $ids)
+            ->get()
+            ->sortBy(fn (Deuda $deuda) => array_search($deuda->id, $ids, true))
+            ->values();
+
+        return $pagina->setCollection($filas);
     }
 
     public function resumen(array $filtros): array
     {
         $base = $this->filtrar(Deuda::query(), $filtros);
 
-        $totales = (clone $base)
-            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE '.$this->mora->sinSegmentoSql().') AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
-            ->first();
+        $clase = $filtros['clasificacion_deudor'] ?? null;
+        // Una sola pasada: cada deuda evalúa sus reglas una vez y da sus niveles
+        // (todos y los de la clase filtrada). Antes eran cuatro pasadas completas.
+        $niveles = 'SELECT array_agg(DISTINCT e.nivel) FILTER (WHERE e.nivel IS NOT NULL) AS todos,
+            array_agg(DISTINCT e.nivel) FILTER (WHERE e.nivel IS NOT NULL'.($clase !== null ? ' AND e.codigo = ?' : '').') AS de_clase
+            FROM ('.$this->mora->evaluacionesSql().') e';
+        $porNivel = fn (int $n) => "COUNT(DISTINCT deudas.padron_id) FILTER (WHERE $n = ANY(m.de_clase)) AS padrones_$n,
+            SUM(deudas.importe_vencido) FILTER (WHERE $n = ANY(m.de_clase)) AS deuda_$n, ".$this->mora->idRangoSql((string) $n)." AS rango_$n";
+
+        $consulta = (clone $base)
+            ->join(DB::raw("LATERAL ($niveles) AS m"), DB::raw('true'), '=', DB::raw('true'))
+            ->selectRaw('COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida,
+                COUNT(*) FILTER (WHERE deudas.importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE m.todos IS NULL) AS sin_clasificar,
+                COUNT(*) FILTER (WHERE deudas.actualizado_institucional_en IS NOT NULL) AS institucionales, '.implode(', ', array_map($porNivel, [1, 2, 3])));
+        if ($clase !== null) {
+            $consulta->addBinding($clase, 'join');
+        }
+        $totales = $consulta->first();
 
         $facturas = (clone $base)
             ->join('facturas', 'facturas.deuda_id', '=', 'deudas.id')
             ->count('facturas.id');
 
         $segmentos = [];
-        // Tres consultas acotadas, no una consulta por deuda o clasificación.
-        // EXISTS cuenta una deuda una sola vez dentro de cada segmento.
         foreach ([1, 2, 3] as $nivel) {
-            $porSegmento = clone $base;
-            $this->mora->filtrarSegmento($porSegmento, $nivel, $filtros['clasificacion_deudor'] ?? null);
-            $fila = $porSegmento->selectRaw('COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida, '.$this->mora->idRangoSql((string) $nivel).' AS rango_mora_id')->first();
-            if ((int) $fila->padrones === 0) {
+            if ((int) $totales->{"padrones_$nivel"} === 0) {
                 continue;
             }
+            $deuda = $totales->{"deuda_$nivel"};
             $segmentos[] = [
-                'rango_mora_id' => $fila->rango_mora_id === null ? null : (int) $fila->rango_mora_id,
+                'rango_mora_id' => $totales->{"rango_$nivel"} === null ? null : (int) $totales->{"rango_$nivel"},
                 'nombre' => MoraActual::nombreSegmento($nivel),
                 'nivel' => $nivel,
-                'padrones' => (int) $fila->padrones,
-                'deuda_vencida' => $fila->deuda_vencida === null ? null : (string) $fila->deuda_vencida,
+                'padrones' => (int) $totales->{"padrones_$nivel"},
+                'deuda_vencida' => $deuda === null ? null : (string) $deuda,
             ];
         }
 

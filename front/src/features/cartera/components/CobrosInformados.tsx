@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ArrowClockwise, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { api } from '@/shared/api/http'
 import { formatearImporteInformado } from '@/shared/lib/decimal'
 import { formatearFechaHora } from '@/shared/lib/formato'
@@ -32,10 +34,12 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
   const consulta = datos?.ultima_consulta_origen
   const observacion = datos?.ultima_observacion_padron
   return <section className="space-y-3 text-sm" aria-label="Cobros informados del padrón">
-    <h3 className="font-semibold">Cobros informados</h3>
-    <p className="max-w-3xl text-xs text-muted-foreground">La fuente devuelve el último cobro de cada padrón dentro de cada período consultado. Esta lista puede no contener todos los pagos. Los importes pueden corresponder a cobros asociados a varios padrones; no se descuentan del saldo informado por pendientes.</p>
+    <h3 className="flex items-center gap-1.5 font-semibold">
+      Cobros informados
+      <Ayuda etiqueta="Sobre los cobros informados"><p>La fuente devuelve el último cobro de cada padrón por período consultado: la lista puede no tener todos los pagos. Un cobro puede abarcar varios padrones y no se descuenta del saldo.</p></Ayuda>
+    </h3>
     {cargando && <p role="status">Cargando cobros informados…</p>}
-    {error && <div role="alert" className="text-destructive">{error} <Button variant="outline" size="sm" onClick={() => setIntento(i => i + 1)}>Reintentar cobros</Button></div>}
+    {error && <div role="alert" className="text-destructive">{error} <Button variant="outline" size="sm" onClick={() => setIntento(i => i + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></div>}
     {datos && <>
       <p className="text-xs text-muted-foreground">Origen: {datos.fuente?.nombre ?? 'Sin origen institucional'}</p>
       {consulta && <div className="space-y-1 text-xs text-muted-foreground">
@@ -49,7 +53,7 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
         <p className="mt-2 text-xs text-muted-foreground">{formatearFechaHora(observacion.consultado_en)}{observacion.resultado === 'rechazadas' ? ' · Registro rechazado; no incorporado a la lista.' : ''}</p>
         <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">{observacion.incidencias.map((s, i) => <li key={i}>{s}</li>)}</ul>
       </details>}
-      {datos.total === 0 && <p className="rounded-sm bg-muted px-3 py-3 text-sm">{!datos.fuente ? 'Este padrón no tiene un origen institucional asociado.' : !consulta ? 'Todavía no se consultaron cobros de este origen.' : 'No hay cobros incorporados para este padrón en los períodos consultados. Esto no significa que no haya realizado pagos.'}</p>}
+      {datos.total === 0 && <p className="rounded-sm bg-muted px-3 py-3 text-sm">{!datos.fuente ? 'Este padrón no tiene un origen institucional asociado.' : !consulta ? 'Todavía no se consultaron cobros de este origen.' : 'No hay cobros incorporados en los períodos consultados.'}</p>}
       <ul className="divide-y divide-border">{datos.data.map((cobro, indice) => <li key={cobro.id} className="space-y-2 py-3 first:pt-0">
         {pagina === 1 && indice === 0 && <p className="text-xs font-medium text-muted-foreground">Último cobro informado disponible</p>}
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -62,9 +66,9 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
         {cobro.incidencias.length > 0 && <details><summary className="cursor-pointer text-xs underline underline-offset-2">Incidencias de este cobro</summary><ul className="mt-1 list-disc pl-4 text-xs">{cobro.incidencias.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
       </li>)}</ul>
       {datos.last_page > 1 && <nav aria-label="Páginas de cobros informados" className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</Button>
+        <Button size="sm" variant="outline" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}><CaretLeft aria-hidden />Anterior</Button>
         <span className="text-xs">Página {datos.current_page} de {datos.last_page}</span>
-        <Button size="sm" variant="outline" disabled={pagina >= datos.last_page} onClick={() => setPagina(p => p + 1)}>Siguiente</Button>
+        <Button size="sm" variant="outline" disabled={pagina >= datos.last_page} onClick={() => setPagina(p => p + 1)}>Siguiente<CaretRight aria-hidden /></Button>
       </nav>}
     </>}
   </section>

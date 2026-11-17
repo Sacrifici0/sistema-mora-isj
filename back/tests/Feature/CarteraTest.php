@@ -94,6 +94,28 @@ class CarteraTest extends TestCase
             ->assertJsonPath('segmentos.1.padrones', 2);
     }
 
+    public function test_la_mora_se_evalua_solo_donde_hace_falta(): void
+    {
+        $this->cargarCartera();
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $evaluan = function (string $ruta): array {
+            \DB::flushQueryLog();
+            \DB::enableQueryLog();
+            $this->getJson($ruta)->assertOk();
+            $consultas = array_column(\DB::getQueryLog(), 'query');
+            \DB::disableQueryLog();
+
+            return array_values(array_filter($consultas, fn ($sql) => str_contains($sql, 'configuraciones_mora')));
+        };
+
+        // Listado: el COUNT y el orden no evalúan reglas; solo la página proyectada.
+        $listado = $evaluan('/api/cartera');
+        $this->assertCount(1, $listado);
+        $this->assertStringContainsString('"deudas"."id" in', $listado[0]);
+        // Resumen: una sola pasada para totales y segmentos.
+        $this->assertCount(1, $evaluan('/api/cartera/resumen'));
+    }
+
     public function test_la_fila_marca_contacto_y_convenio(): void
     {
         $this->cargarCartera();
