@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Importación de pendientes y cobros con avance por WebSocket, e historial del ejecutor genérico por endpoint. | `ver_sincronizacion` |
+| Sincronización | Importación de pendientes y cobros de Geo Tributo y SUCIVE, con origen, cantidad y fecha desde, y avance por WebSocket. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -58,7 +58,7 @@ docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml exec api php artisan migrate --force
 ```
 
-Para fijar una versión: `TAG=<sha> docker compose -f compose.prod.yaml up -d`.
+Para fijar una versión: `TAG=v1.0.0 docker compose -f compose.prod.yaml up -d` (también acepta el SHA de un commit).
 
 Las dependencias PHP se instalan en el volumen `php_vendor`, compartido por los servicios
 del backend. Así se evita leer miles de archivos de `vendor` mediante el montaje de
@@ -143,7 +143,7 @@ la copia temporal para diagnóstico. Requiere acceso a Internet y espacio para e
 
 ### API institucional
 
-La conexión con GeoPagos/SUCIVE se configura en `back/.env`. Las credenciales las provee la
+La conexión con Geo Tributo/SUCIVE se configura en `back/.env`. Las credenciales las provee la
 Intendencia y no se versionan. Swagger de pruebas del servicio:
 <https://servicios.sanjose.gub.uy/utec_geopagos_service/>.
 
@@ -165,7 +165,7 @@ Sin credenciales cargadas, el comando falla con un mensaje explícito. El detall
 #### Sincronización de pendientes en tiempo real
 
 En **Sincronización**, «Sincronizar pendientes» encola una importación de todos
-los pendientes de GeoPagos y SUCIVE, recorriendo páginas de 1000 registros. Exige una cuenta activa con permisos
+los pendientes de Geo Tributo y SUCIVE, recorriendo páginas de 1000 registros. Exige una cuenta activa con permisos
 `ver_sincronizacion` y `sincronizar`. Solo puede haber una ejecución activa.
 
 El progreso llega por un canal privado de **Laravel Reverb**. El estado se comparte
@@ -176,10 +176,10 @@ ofrece «Actualizar estado» para una lectura manual. El proceso continúa al na
 o cerrar la pestaña. Los contadores se acumulan por página; un fallo conserva los
 lotes confirmados y deja la ejecución en error, permitiendo una nueva importación.
 
-Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional` y `scheduler`,
+Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional`, `worker-cobros` y `scheduler`,
 además de frontend/proxy. `docker compose up -d` los levanta; si el entorno ya
 está preparado, aplicar las migraciones con `docker compose exec api php artisan migrate`.
-El trabajador dedicado utiliza la conexión/cola `institucional`. La tarea de pendientes
+Pendientes usa la cola `institucional` (`worker-institucional`) y cobros la cola `institucional-cobros` (`worker-cobros`), así una importación no frena a la otra. La tarea de pendientes
 tiene un timeout de 21600 s (seis horas) y un intento; la reserva de cola vence a los
 21660 s. Cada avance renueva la vigencia de la ejecución por 15 minutos. El reintento HTTP
 institucional ante 503 sigue siendo independiente.
@@ -205,7 +205,7 @@ El valor predeterminado es `false`: exige el dígito verificador de la CI. El mo
 ficticio conserva normalización, formato de 7 u 8 dígitos y controles de titularidad,
 pero omite el verificador. No acepta documentos ausentes, texto arbitrario ni ceros.
 Cada importación registra el modo utilizado. Después de cambiarlo, actualizar la
-configuración cacheada si corresponde y reiniciar `worker-institucional`.
+configuración cacheada si corresponde y reiniciar `worker-institucional` y `worker-cobros`.
 Los entornos con datos reales deben usar `false` y una base separada de las pruebas.
 
 Volver a sincronizar vincula los padrones pendientes y actualiza las mismas deudas.
@@ -281,17 +281,14 @@ presenta separadamente; los cobros informados no modifican el saldo.
 La [iteración 5](docs/modelado/cobros-informados-iteracion-5.md) registra la
 aceptación integrada y la carga real de treinta días: 14.885 asociaciones,
 cuatro coincidencias con padrones locales y reimportación sin duplicados ni
-cambios en las deudas. GeoPagos conserva 28 días pendientes de cobertura por
+cambios en las deudas. Geo Tributo conserva 28 días pendientes de cobertura por
 filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
 
 #### Ejecutor genérico e historial por endpoint
 
-**Sincronización** conserva los paneles de pendientes y cobros y agrega el estado por
-endpoint y el historial del ejecutor genérico. Este historial es independiente de las
-importaciones de esos paneles. El ejecutor genérico todavía no tiene importadores
-configurados y no se ofrece un segundo botón para ejecutarlo en la pantalla.
-Las corridas genéricas usan el servicio `worker`; su estado se consulta cada 5 segundos
-mientras están en curso.
+**Sincronización** tiene dos subopciones en el menú: Pendientes y Cobros. El ejecutor
+genérico no tiene importadores configurados y no se muestra en la interfaz; sus corridas
+usan el servicio `worker`.
 
 La ejecución automática es diaria y se configura en `back/.env`. La hora es de Montevideo y
 el servicio `scheduler` tiene que estar levantado:
@@ -388,7 +385,7 @@ provisionales adoptadas. Las propuestas del registro no son acuerdos del cliente
 - [Diagrama de arquitectura lógica (draw.io)](docs/modelado/arquitectura-logica.drawio)
 - [Modelo de dominio](docs/modelado/modelo-dominio.md) (exportación de `uml.drawio.xml`)
 - [Casos de uso](docs/modelado/casos-de-uso.md) (diagramas de secuencia en `dss.drawio.xml`)
-- [Referencia de la API institucional (GeoPagos y SUCIVE)](docs/modelado/api-institucional.md)
+- [Referencia de la API institucional (Geo Tributo y SUCIVE)](docs/modelado/api-institucional.md)
 
 ### Reuniones
 
