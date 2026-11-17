@@ -87,5 +87,15 @@ class ConsultaAuditoriaService
         if (! empty($filtros['resultado'])) {
             $consulta->where('resultado', $filtros['resultado']);
         }
+
+        if (! empty($filtros['q'])) {
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
+            $consulta->where(fn (Builder $q) => $q
+                ->where('accion', 'ilike', $patron)
+                ->orWhere('entidad', 'ilike', $patron)
+                ->orWhereRaw('entidad_id::text ilike ?', [$patron])
+                ->orWhereIn('user_id', User::query()->select('id')
+                    ->where(fn (Builder $u) => $u->where('name', 'ilike', $patron)->orWhere('email', 'ilike', $patron))));
+        }
     }
 }

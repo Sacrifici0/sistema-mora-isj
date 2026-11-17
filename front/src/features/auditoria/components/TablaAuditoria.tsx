@@ -1,9 +1,11 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Eye } from '@phosphor-icons/react'
 import { formatearFechaHora } from '@/shared/lib/formato'
+import { FechaHora } from '@/shared/ui/FechaHora'
 import { etiquetaEstado, etiquetaOperacionAuditoria, etiquetaEntidadAuditoria } from '@/shared/lib/etiquetas'
-import type { RegistroAuditoria, ResultadoAuditoria } from '../types/auditoria'
+import type { NivelAuditoria, RegistroAuditoria } from '../types/auditoria'
 
 const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
   { titulo: 'Fecha y hora' },
@@ -14,22 +16,20 @@ const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
   { titulo: 'Detalle', oculto: true }
 ]
 
-export function ResultadoBadge({ resultado }: { resultado: ResultadoAuditoria }) {
-  return (
-    <Badge variant={resultado === 'FALLIDA' ? 'destructive' : 'outline'} className="rounded-sm">
-      {resultado === 'FALLIDA' ? 'Fallida' : 'Exitosa'}
-    </Badge>
-  )
+const TEXTO_NIVEL: Record<NivelAuditoria, string> = { exito: 'Exitosa', advertencia: 'Con incidencias', peligro: 'Fallida' }
+
+export function ResultadoBadge({ nivel }: { nivel: NivelAuditoria }) {
+  return <Badge variant={nivel}>{TEXTO_NIVEL[nivel]}</Badge>
 }
 
 export function TablaAuditoria({ filas, cargando, onVerDetalle }: { filas: RegistroAuditoria[]; cargando: boolean; onVerDetalle: (id: number) => void }) {
   return (
     <div className="max-h-[calc(100svh-13rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[48rem] border-collapse text-sm">
-        <thead>
-          <tr className="sticky top-0 z-10 border-b border-border bg-card">
+        <thead className="tabla-encabezado">
+          <tr>
             {COLUMNAS.map(({ titulo, oculto }) => (
-              <th key={titulo} scope="col" className="whitespace-nowrap px-2.5 py-2.5 text-left text-xs font-medium text-muted-foreground">
+              <th key={titulo} scope="col" className="whitespace-nowrap px-2.5 py-2.5 text-left">
                 {oculto ? <span className="sr-only">{titulo}</span> : titulo}
               </th>
             ))}
@@ -48,18 +48,17 @@ export function TablaAuditoria({ filas, cargando, onVerDetalle }: { filas: Regis
           {!cargando && filas.length === 0 && (
             <tr>
               <td colSpan={COLUMNAS.length} className="px-3 py-12 text-center">
-                <p className="font-medium">No hay operaciones registradas con estos filtros.</p>
-                <p className="mt-1 text-sm text-muted-foreground">Probá con otro período o quitá alguno de los filtros aplicados.</p>
+                <p className="font-medium">No hay operaciones con estos filtros.</p>
               </td>
             </tr>
           )}
           {!cargando && filas.map(fila => (
             <tr key={fila.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
               <td className="px-2.5 py-2.5 align-top">
-                <span className="whitespace-nowrap tabular-nums">{formatearFechaHora(fila.fecha_hora)}</span>
+                <FechaHora valor={fila.fecha_hora} />
               </td>
               <td className="px-2.5 py-2.5 align-top">
-                {fila.usuario?.nombre ?? 'Sistema o sin usuario'}
+                {fila.usuario?.nombre ?? 'Sistema'}
               </td>
               <td className="px-2.5 py-2.5 align-top">
                 <div>{etiquetaOperacionAuditoria(fila.tipo_operacion)}</div>
@@ -70,10 +69,11 @@ export function TablaAuditoria({ filas, cargando, onVerDetalle }: { filas: Regis
                 {fila.entidad_id !== null && <div className="font-mono text-xs text-muted-foreground">#{fila.entidad_id}</div>}
               </td>
               <td className="px-2.5 py-2.5 align-top">
-                <ResultadoBadge resultado={fila.resultado} />
+                <ResultadoBadge nivel={fila.nivel} />
               </td>
               <td className="px-2.5 py-2 text-right align-top">
                 <Button variant="ghost" size="sm" className="h-7 rounded-sm" onClick={() => onVerDetalle(fila.id)} aria-label={`Ver detalle de la operación del ${formatearFechaHora(fila.fecha_hora)}`}>
+                  <Eye aria-hidden />
                   Ver detalle
                 </Button>
               </td>

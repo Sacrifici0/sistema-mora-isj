@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Auditoria\Auditor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,6 +18,24 @@ class AuditoriaResource extends JsonResource
         return $this;
     }
 
+    /**
+     * Color del resultado, sin columna propia: FALLIDA es peligro; EXITOSA es
+     * advertencia si lo registrado quedó parcial o con incidencias.
+     */
+    private function nivel(): string
+    {
+        if ($this->resultado === Auditor::FALLIDA) {
+            return 'peligro';
+        }
+
+        $despues = $this->valores_despues ?? [];
+        $estado = strtolower((string) ($despues['estado'] ?? ''));
+
+        return in_array($estado, ['parcial', 'con_incidencias'], true) || ! empty($despues['incidencias'])
+            ? 'advertencia'
+            : 'exito';
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -28,6 +47,7 @@ class AuditoriaResource extends JsonResource
             'entidad_id' => $this->entidad_id,
             'accion' => $this->accion,
             'resultado' => $this->resultado,
+            'nivel' => $this->nivel(),
             'fuente' => $this->fuente,
             $this->mergeWhen($this->detalle, function () {
                 return [

@@ -21,6 +21,7 @@ class AuditoriaIndexRequest extends FormRequest
             'entidad' => 'nullable|string|max:60',
             'tipo_operacion' => 'nullable|string|max:40',
             'resultado' => 'nullable|string|in:'.Auditor::EXITOSA.','.Auditor::FALLIDA,
+            'q' => 'nullable|string|max:100',
             'per_page' => 'nullable|integer|min:10|max:100',
         ];
     }

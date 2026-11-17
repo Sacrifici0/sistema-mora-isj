@@ -3,6 +3,9 @@ import type { Referencia } from '@/features/gestiones/types/gestiones'
 
 export type ResultadoAuditoria = 'EXITOSA' | 'FALLIDA'
 
+/** Lo calcula la API: advertencia es una operación exitosa pero parcial o con incidencias. */
+export type NivelAuditoria = 'exito' | 'advertencia' | 'peligro'
+
 export type RegistroAuditoria = {
   id: number
   fecha_hora: string
@@ -12,6 +15,7 @@ export type RegistroAuditoria = {
   entidad_id: number | null
   accion: string | null
   resultado: ResultadoAuditoria
+  nivel: NivelAuditoria
   fuente: string | null
 }
 
@@ -20,16 +24,16 @@ export type DetalleAuditoria = RegistroAuditoria & {
   valores_despues: Record<string, unknown> | null
 }
 
-/** Fechas en aaaa-mm-dd, como las espera la API. */
+/** Estado de la URL. Vacío es "todos"; fechas en aaaa-mm-dd, como las espera la API. */
 export type FiltrosAuditoria = {
-  desde?: string
-  hasta?: string
-  user_id?: number
-  entidad?: string
-  tipo_operacion?: string
-  resultado?: ResultadoAuditoria
-  page?: number
-  per_page?: number
+  q: string
+  desde: string
+  hasta: string
+  user_id: string
+  entidad: string
+  tipo_operacion: string
+  resultado: string
+  page: number
 }
 
 export type OpcionesFiltrosAuditoria = {
