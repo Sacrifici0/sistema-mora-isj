@@ -33,7 +33,7 @@ anexo), `AGENTS.md` y `front/AGENTS.md`.
 
 - Solo tocás los archivos de tu alcance. Para cambiar algo de otro agente, lo
   pedís en tu reporte.
-- No commiteás ni pusheás: Jehova integra.
+- No commiteás ni pusheás: Jehova integra. Prohibido `git stash`, `checkout`, `reset` o `restore`: el árbol es compartido con los demás agentes.
 - Tests de back contra tu base:
   `docker compose exec -T -e DB_DATABASE=mora_test_roberto api php artisan test --filter=<Clase>`.
 - Front: `npm --prefix front run build`, `npm --prefix front test` y

@@ -35,7 +35,7 @@ Ola 1. Archivos: `front/src/features/auditoria/`,
 
 - Solo tocás los archivos de tu alcance. Para cambiar algo de otro agente, lo
   pedís en tu reporte.
-- No commiteás ni pusheás: Jehova integra.
+- No commiteás ni pusheás: Jehova integra. Prohibido `git stash`, `checkout`, `reset` o `restore`: el árbol es compartido con los demás agentes.
 - Tests de back contra tu base:
   `docker compose exec -T -e DB_DATABASE=mora_test_matias api php artisan test --filter=Auditoria`.
 - Front: `npm --prefix front run build`, `npm --prefix front test` y
