@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 class ImportarCobros extends Command
 {
-    protected $signature = 'institucional:importar-cobros {desde : Fecha inicial incluida (AAAA-MM-DD)} {hasta : Fecha final excluida (AAAA-MM-DD)} {--origen=ambos : GeoPagos, SUCIVE o ambos} {--por-pagina=100 : Registros por página, entre 1 y 1000}';
+    protected $signature = 'institucional:importar-cobros {desde : Fecha inicial incluida (AAAA-MM-DD)} {hasta : Fecha final excluida (AAAA-MM-DD)} {--origen=ambos : Geo Tributo, SUCIVE o ambos} {--por-pagina=100 : Registros por página, entre 1 y 1000}';
 
     protected $description = 'Importar cobros informados por períodos diarios, conservando su procedencia.';
 

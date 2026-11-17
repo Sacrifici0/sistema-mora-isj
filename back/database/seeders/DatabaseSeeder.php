@@ -27,12 +27,12 @@ class DatabaseSeeder extends Seeder
 
         // Fuentes
         $fuentes = [
-            ['nombre' => 'SUCIVE', 'tipo' => 'externa'],
+            ['nombre' => Fuente::SUCIVE, 'tipo' => 'externa'],
             ['nombre' => 'Intendencia', 'tipo' => 'interna'],
             ['nombre' => 'App Padrones', 'tipo' => 'interna'],
             ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
             ['nombre' => 'Terceros', 'tipo' => 'externa'],
-            ['nombre' => 'GeoPagos', 'tipo' => 'externa'],
+            ['nombre' => Fuente::GEO_TRIBUTO, 'tipo' => 'externa'],
         ];
 
         foreach ($fuentes as $fuente) {

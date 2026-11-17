@@ -2,17 +2,29 @@ import {
   ArrowsClockwise,
   ChartBar,
   ChartLineUp,
+  ClipboardText,
   ClockCounterClockwise,
+  Coins,
   FileText,
   Gear,
   Handshake,
   House,
+  ListChecks,
   PaperPlaneTilt,
   PhoneCall,
   SealCheck,
+  ShieldCheck,
   Users,
   type Icon,
 } from '@phosphor-icons/react'
+import { pestanasConfiguracion } from '../../features/configuracion/permisos.ts'
+
+const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'], Icon> = {
+  'clasificaciones-mora': ChartBar,
+  'tipos-accion': ListChecks,
+  usuarios: Users,
+  'roles-permisos': ShieldCheck,
+}
 
 export type ItemNav = {
   clave: string
@@ -58,7 +70,18 @@ export const navegacion: ItemNav[] = [
   { clave: 'seguimiento', etiqueta: 'Seguimiento', icono: ChartLineUp, ruta: '/seguimiento', permiso: 'ver_seguimiento' },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
-  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
+  {
+    clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, permiso: 'ver_sincronizacion',
+    hijos: [
+      { clave: 'sincronizacion-pendientes', etiqueta: 'Pendientes', icono: ClipboardText, ruta: '/sincronizacion/pendientes' },
+      { clave: 'sincronizacion-cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/sincronizacion/cobros' },
+    ],
+  },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
-  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion', algunoDeLosPermisos: ['administrar_clasificaciones_mora', 'administrar_tipos_accion'] },
+  {
+    clave: 'configuracion', etiqueta: 'Configuración', icono: Gear,
+    hijos: pestanasConfiguracion.map(({ valor, nombre }) => ({
+      clave: `configuracion-${valor}`, etiqueta: nombre, icono: iconosConfiguracion[valor], ruta: `/configuracion/${valor}`,
+    })),
+  },
 ]

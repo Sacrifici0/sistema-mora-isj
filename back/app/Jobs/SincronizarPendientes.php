@@ -34,13 +34,8 @@ class SincronizarPendientes implements ShouldQueue
 
             return;
         }
-        $limite = DB::table('ejecuciones_sincronizacion')->where('id', $this->ejecucionId)->value('limite_por_origen');
-        if ($limite !== null && ! app()->environment('local')) {
-            $ejecuciones->finalizar($this->ejecucionId, 'La carga limitada de pendientes está disponible solo en desarrollo local.');
-
-            return;
-        }
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        $fila = DB::table('ejecuciones_sincronizacion')->where('id', $this->ejecucionId)->first(['limite_por_origen', 'fecha_desde', 'origenes']);
+        foreach (array_keys(json_decode($fila->origenes, true)) as $origen) {
             try {
                 $ejecuciones->comprobarActiva($this->ejecucionId);
             } catch (ImportacionCancelada) {
@@ -51,7 +46,7 @@ class SincronizarPendientes implements ShouldQueue
                     $ejecuciones->comprobarActiva($this->ejecucionId);
                     $ejecuciones->avance($this->ejecucionId, $origen, ['estado' => $fase, 'recibidas' => $recibidas, 'resumen' => $resumen, 'total' => $total]);
                 },
-                $this->ejecucionId, $limite);
+                $this->ejecucionId, $fila->limite_por_origen, $fila->fecha_desde);
             $ejecuciones->avance($this->ejecucionId, $origen, $resultado);
         }
         $ejecuciones->finalizar($this->ejecucionId);

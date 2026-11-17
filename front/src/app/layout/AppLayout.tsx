@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { Suspense, useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { puedeAcceder } from '@/shared/auth/accesos'
 import { CircleNotch, Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
@@ -45,7 +45,9 @@ export function AppLayout() {
           </h1>
           <MenuUsuario />
         </header>
-        <Outlet />
+        <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Cargando…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
     </ImportacionesProvider>

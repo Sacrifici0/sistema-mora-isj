@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Integrations\Institucional;
 
+use App\Models\Fuente;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Cliente de solo lectura de la API institucional (GeoPagos / SUCIVE), v2.0.0.
+ * Cliente de solo lectura de la API institucional (Geo Tributo / SUCIVE), v2.0.0.
  *
  * NUNCA se loguea ni se propaga el cuerpo de una respuesta de error: la API
  * institucional tiene APP_DEBUG activo y sus 404/405 devuelven trazas con
@@ -23,15 +25,19 @@ class ClienteInstitucional
     public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = []): \Generator
     {
         $endpoint = match ($origen) {
-            'GeoPagos' => 'facturas/canceladas',
-            'SUCIVE' => 'sucive/facturas/canceladas',
+            Fuente::GEO_TRIBUTO => 'facturas/canceladas',
+            Fuente::SUCIVE => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
         yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
     }
 
-    /** Conserva los decimales exactos y comprueba que la paginación esté completa. */
-    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null): \Generator
+    /**
+     * Conserva los decimales exactos y comprueba que la paginación esté completa.
+     * Con $alCambiarTotal, un `meta.total` distinto entre páginas se informa y se
+     * sigue hasta `has_more=false`; sin él, se aborta.
+     */
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, ?\Closure $alCambiarTotal = null): \Generator
     {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
@@ -63,12 +69,16 @@ class ClienteInstitucional
             $total = (int) $total;
             $ultima = (int) $ultima;
             $paginas = (int) ceil($total / $cantidad);
-            if (($totalEsperado !== null && $total !== $totalEsperado)
+            $cambioTotal = $totalEsperado !== null && $total !== $totalEsperado;
+            if (($cambioTotal && $alCambiarTotal === null)
                 || ($ultima !== $paginas && ! ($total === 0 && $ultima === 1))
                 || $ultima > self::MAXIMO_PAGINAS
                 || $meta['has_more'] !== ($pagina < $paginas)
                 || count($datos['data']) !== min($cantidad, max(0, $total - ($pagina - 1) * $cantidad))) {
                 throw new \UnexpectedValueException('La paginación institucional cambió o está incompleta.');
+            }
+            if ($cambioTotal) {
+                $alCambiarTotal($totalEsperado, $total, $pagina);
             }
             $totalEsperado = $total;
             $alConocerTotal?->__invoke($total);
@@ -81,14 +91,15 @@ class ClienteInstitucional
     }
 
     /** Todas las páginas de pendientes, sin acumular la respuesta completa en memoria. */
-    public function pendientesParaImportar(string $origen, ?\Closure $alConocerTotal = null, int $porPagina = 1000): \Generator
+    public function pendientesParaImportar(string $origen, ?\Closure $alConocerTotal = null, int $porPagina = 1000, ?\Closure $alCambiarTotal = null): \Generator
     {
         $endpoint = match ($origen) {
-            'GeoPagos' => 'facturas/pendientes',
-            'SUCIVE' => 'sucive/facturas/pendientes',
+            Fuente::GEO_TRIBUTO => 'facturas/pendientes',
+            Fuente::SUCIVE => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal);
+        // `facturas/pendientes` no admite filtro de fecha (OpenAPI): se filtra en el importador.
+        yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, $alCambiarTotal);
     }
 
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */
@@ -164,8 +175,10 @@ class ClienteInstitucional
             ->withBasicAuth($usuario, $password)
             ->connectTimeout(10)
             ->timeout(120)
-            // 503 es caida de la base del lado institucional: se reintenta una vez. 500 no.
-            ->retry(2, 500, fn ($e) => $e instanceof RequestException && $e->response->status() === 503, throw: true)
+            // Corte de red, timeout o 502/503/504: hasta 3 intentos con espera creciente (1 s, 2 s).
+            // 500 no: es un error de la aplicación institucional y repetirlo no lo resuelve.
+            ->retry(3, fn (int $intento) => 1000 * $intento, fn ($e) => $e instanceof ConnectionException
+                || ($e instanceof RequestException && in_array($e->response->status(), [502, 503, 504], true)), throw: true)
             ->acceptJson();
     }
 }

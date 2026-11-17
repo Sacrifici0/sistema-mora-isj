@@ -37,14 +37,14 @@ class ImportadorCobrosTest extends TestCase
             'total' => $total, 'last_page' => (int) ceil($total / $cantidad), 'has_more' => $pagina * $cantidad < $total]];
     }
 
-    private function importar(string $origen = 'GeoPagos', int $cantidad = 100): array
+    private function importar(string $origen = 'Geo Tributo', int $cantidad = 100): array
     {
         return app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', $origen, $cantidad);
     }
 
     public function test_todas_las_paginas_reimportacion_cambios_y_vinculacion_sin_tocar_deuda(): void
     {
-        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '123']);
         $deuda = Deuda::factory()->vencida()->create(['padron_id' => $padron->id]);
         $original = $deuda->fresh()->getRawOriginal();
@@ -171,7 +171,7 @@ class ImportadorCobrosTest extends TestCase
         DB::table('cobros_informados')->update(['ultima_consulta_en' => now()->addMinute()]);
         $this->assertSame(1, $this->importar()[0]['resumen']['rechazadas']);
         $this->assertSame('100.25', DB::table('cobros_informados')->value('importe_informado'));
-        $r = app(ImportadorCobros::class)->importar('2026-10-26', '2026-10-27', 'GeoPagos')[0];
+        $r = app(ImportadorCobros::class)->importar('2026-10-26', '2026-10-27', 'Geo Tributo')[0];
         $this->assertSame(1, $r['resumen']['creadas']);
         $this->assertSame('con_incidencias', $r['estado']);
         $this->assertDatabaseCount('cobros_informados', 2);

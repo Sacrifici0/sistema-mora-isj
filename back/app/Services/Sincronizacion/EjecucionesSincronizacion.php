@@ -7,6 +7,7 @@ namespace App\Services\Sincronizacion;
 use App\Events\AvanceSincronizacion;
 use App\Integrations\Institucional\ImportacionCancelada;
 use App\Jobs\SincronizarPendientes;
+use App\Models\Fuente;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -50,20 +51,22 @@ class EjecucionesSincronizacion
         return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
     }
 
-    public function iniciar(User $user, ?int $limite = null): array
+    public function iniciar(User $user, ?int $limite = null, ?string $fechaDesde = null, array $origenes = Fuente::INSTITUCIONALES): array
     {
-        abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
-            'La carga limitada de pendientes está disponible solo en desarrollo local.');
-        $resultado = DB::transaction(function () use ($user, $limite) {
+        // Mismo orden siempre: Geo Tributo primero.
+        $origenes = array_values(array_intersect(Fuente::INSTITUCIONALES, $origenes));
+        abort_if($origenes === [], 422, 'Seleccioná al menos un origen.');
+        $resultado = DB::transaction(function () use ($user, $limite, $fechaDesde, $origenes) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
             $activa = DB::table('ejecuciones_sincronizacion')->whereIn('estado', self::ACTIVOS)->first();
             if ($activa) {
                 return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
             }
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
-                'limite_por_origen' => $limite,
-                'origenes' => json_encode(['GeoPagos' => ['estado' => 'pendiente'], 'SUCIVE' => ['estado' => 'pendiente']]),
+                'user_id' => $user->id, 'estado' => 'en_cola', 'version' => 1,
+                'parcial' => $limite !== null || $fechaDesde !== null || count($origenes) < count(Fuente::INSTITUCIONALES),
+                'limite_por_origen' => $limite, 'fecha_desde' => $fechaDesde,
+                'origenes' => json_encode(array_fill_keys($origenes, ['estado' => 'pendiente'])),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
                 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
             ]);
@@ -214,7 +217,9 @@ class EjecucionesSincronizacion
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
             'parcial' => (bool) $fila->parcial,
-            'limite_por_origen' => $fila->limite_por_origen ?? ($fila->parcial && $fila->estado !== 'cancelada' ? 100 : null),
+            'limite_por_origen' => $fila->limite_por_origen ?? ($fila->parcial && $fila->estado !== 'cancelada' && ! $fila->fecha_desde
+                && count(json_decode($fila->origenes, true)) === count(Fuente::INSTITUCIONALES) ? 100 : null),
+            'fecha_desde' => $fila->fecha_desde,
         ];
     }
 

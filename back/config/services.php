@@ -37,7 +37,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | API institucional (GeoPagos / SUCIVE)
+    | API institucional (Geo Tributo / SUCIVE)
     |--------------------------------------------------------------------------
     |
     | Solo lectura, HTTP Basic en cada solicitud. Las credenciales no se

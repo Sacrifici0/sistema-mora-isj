@@ -26,3 +26,14 @@ test('el padre pertenece a la ruta de cualquiera de sus subopciones', () => {
   assert.equal(perteneceA(sinRuta, '/otra'), false)
   assert.equal(perteneceA(padre, '/padre/a/10'), true)
 })
+
+test('Sincronización y Configuración muestran sus subopciones según el acceso', async () => {
+  const { navegacion } = await import('../src/app/layout/navegacion.ts')
+  const { puedeAcceder } = await import('../src/shared/auth/accesos.ts')
+  const perfil = { roles: [], permisos: ['ver_sincronizacion', 'administrar_tipos_accion'] }
+  const visibles = itemsVisibles(navegacion, (ruta) => puedeAcceder(perfil, ruta))
+  assert.deepEqual(visibles.map((i) => [i.clave, i.hijos?.map((h) => h.ruta)]), [
+    ['sincronizacion', ['/sincronizacion/pendientes', '/sincronizacion/cobros']],
+    ['configuracion', ['/configuracion/tipos-accion']],
+  ])
+})

@@ -2,6 +2,7 @@
 
 namespace App\Services\Sincronizacion;
 
+use App\Models\Fuente;
 use App\Events\AvanceCobros;
 use App\Jobs\SincronizarDiaCobros;
 use App\Models\User;
@@ -52,7 +53,7 @@ class EjecucionesCobros
     {
         $hoy = CarbonImmutable::today('America/Montevideo');
         $salida = [];
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (Fuente::INSTITUCIONALES as $origen) {
             $dias = $this->diasIncorporados($origen);
             $desde = array_key_first($dias);
             $contigua = $desde;
@@ -124,7 +125,7 @@ class EjecucionesCobros
                 ->where('i.ejecucion_id', $carga->id)->where('i.limite', 10)->where('i.parcial', true)
                 ->whereNotNull('o.padron_id')->whereNotNull('o.deuda_id')
                 ->whereIn('o.resultado', ['creadas', 'actualizadas', 'sin_cambios'])
-                ->whereIn('f.nombre', $datos['origen'] === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$datos['origen']])
+                ->whereIn('f.nombre', $datos['origen'] === 'ambos' ? Fuente::INSTITUCIONALES : [$datos['origen']])
                 ->orderBy('o.id')->get(['o.datos', 'o.cm', 'f.nombre']);
             $vistos = [];
             foreach ($registros as $registro) {
@@ -165,7 +166,7 @@ class EjecucionesCobros
             return $tareas;
         }
         $hoy = CarbonImmutable::today('America/Montevideo');
-        foreach ($datos['origen'] === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$datos['origen']] as $origen) {
+        foreach ($datos['origen'] === 'ambos' ? Fuente::INSTITUCIONALES : [$datos['origen']] as $origen) {
             $dias = $this->diasIncorporados($origen);
             $desde = $datos['modo'] === 'manual' ? $datos['desde'] : (array_key_first($dias) ?? $hoy->subDays(30)->toDateString());
             $hasta = $datos['modo'] === 'manual' ? $datos['hasta'] : $hoy->addDay()->toDateString();

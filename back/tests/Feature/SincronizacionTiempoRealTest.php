@@ -68,10 +68,10 @@ class SincronizacionTiempoRealTest extends TestCase
         Http::assertSentCount(2);
         $this->assertDatabaseCount('deudas', 20);
         $respuesta = $this->getJson('/api/sincronizacion/importaciones')->assertOk()
-            ->assertJsonPath('permite_carga_limitada', true)
+            ->assertJsonPath('limite_maximo', ImportadorPendientes::LIMITE_MAXIMO)
             ->assertJsonPath('historial.0.estado', 'ok')->assertJsonPath('historial.0.parcial', true)
             ->assertJsonPath('historial.0.limite_por_origen', 10);
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (['Geo Tributo', 'SUCIVE'] as $origen) {
             $respuesta->assertJsonPath("historial.0.origenes.{$origen}.resumen.creadas", 10)
                 ->assertJsonPath("historial.0.origenes.{$origen}.total", 10);
         }
@@ -92,22 +92,41 @@ class SincronizacionTiempoRealTest extends TestCase
         (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
         Http::assertSentCount(2);
         $this->getJson('/api/sincronizacion/importaciones')->assertOk()->assertJsonPath('historial.0.estado', 'ok')
-            ->assertJsonPath('historial.0.origenes.GeoPagos.total', 0)->assertJsonPath('historial.0.origenes.SUCIVE.total', 0);
+            ->assertJsonPath('historial.0.origenes.Geo Tributo.total', 0)->assertJsonPath('historial.0.origenes.SUCIVE.total', 0);
     }
 
-    public function test_carga_limitada_se_rechaza_en_produccion_y_valida_el_limite(): void
+    public function test_parametros_de_carga_se_validan_y_valen_en_produccion(): void
     {
         Queue::fake();
         $this->app->instance('env', 'production');
-        $this->actingAs($this->operador())->getJson('/api/sincronizacion/importaciones')->assertOk()
-            ->assertJsonPath('permite_carga_limitada', false);
-        $this->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 10])->assertForbidden();
-        $this->app->instance('env', 'local');
-        $this->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 2000])->assertUnprocessable();
+        $this->actingAs($this->operador());
+        foreach ([['limite_por_origen' => 0], ['limite_por_origen' => ImportadorPendientes::LIMITE_MAXIMO + 1],
+            ['limite_por_origen' => 'diez'], ['fecha_desde' => now()->addDay()->toDateString()], ['fecha_desde' => '01/02/2026'],
+            ['origenes' => []], ['origenes' => ['GeoPagos']], ['origenes' => ['SUCIVE', 'SUCIVE']]] as $datos) {
+            $this->postJson('/api/sincronizacion/importaciones', $datos)->assertUnprocessable();
+        }
         $this->assertDatabaseCount('ejecuciones_sincronizacion', 0);
         Queue::assertNothingPushed();
-        $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202)
-            ->assertJsonPath('ejecucion.parcial', false)->assertJsonPath('ejecucion.limite_por_origen', null);
+        $this->postJson('/api/sincronizacion/importaciones', ['limite_por_origen' => 50, 'fecha_desde' => '2025-01-01', 'origenes' => ['SUCIVE']])
+            ->assertStatus(202)->assertJsonPath('ejecucion.parcial', true)->assertJsonPath('ejecucion.limite_por_origen', 50)
+            ->assertJsonPath('ejecucion.fecha_desde', '2025-01-01')->assertJsonPath('ejecucion.origenes', ['SUCIVE' => ['estado' => 'pendiente']]);
+    }
+
+    public function test_trabajo_importa_solo_los_origenes_elegidos_con_su_fecha(): void
+    {
+        Queue::fake();
+        $id = $this->actingAs($this->operador())->postJson('/api/sincronizacion/importaciones', ['origenes' => ['SUCIVE'], 'fecha_desde' => '2026-01-01'])
+            ->assertStatus(202)->json('ejecucion.id');
+        $pagina = $this->pagina();
+        $pagina['data'] = [['CM' => 7, 'DOCUMENTO' => '12345672', 'IMPORTE_DEUDA' => '1.00', 'DEUDA_DESDE' => '2025-12-31', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
+        $pagina['meta']['total'] = 1;
+        Http::fake(['*' => Http::response($pagina)]);
+        (new SincronizarPendientes($id))->handle(app(ImportadorPendientes::class), app(EjecucionesSincronizacion::class));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($solicitud) => str_contains($solicitud->url(), 'sucive/facturas/pendientes') && ! isset($solicitud['fecha_desde']));
+        $this->assertDatabaseCount('deudas', 0);
+        $this->getJson('/api/sincronizacion/importaciones')->assertJsonPath('historial.0.estado', 'ok')
+            ->assertJsonPath('historial.0.origenes.SUCIVE.resumen.revisadas', 1)->assertJsonMissingPath('historial.0.origenes.Geo Tributo');
     }
 
     public function test_cancelar_en_cola_impide_consultas_y_permite_otra_ejecucion(): void
@@ -153,9 +172,9 @@ class SincronizacionTiempoRealTest extends TestCase
         $this->getJson('/api/sincronizacion/importaciones')->assertOk()
             ->assertJsonPath('historial.0.estado', 'cancelada')->assertJsonPath('historial.0.parcial', true)
             ->assertJsonPath('historial.0.limite_por_origen', null)
-            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.procesadas', 1)
-            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.revisadas', 1000)
-            ->assertJsonPath('historial.0.origenes.GeoPagos.total', 1001)
+            ->assertJsonPath('historial.0.origenes.Geo Tributo.resumen.procesadas', 1)
+            ->assertJsonPath('historial.0.origenes.Geo Tributo.resumen.revisadas', 1000)
+            ->assertJsonPath('historial.0.origenes.Geo Tributo.total', 1001)
             ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'cancelada');
         $primera = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias")->assertOk()
             ->assertJsonCount(50, 'data')->assertJsonPath('meta.total', 999)->assertJsonPath('meta.last_page', 20)
@@ -163,8 +182,8 @@ class SincronizacionTiempoRealTest extends TestCase
         $ultima = $this->getJson("/api/sincronizacion/importaciones/{$id}/incidencias?page=20")->assertOk()
             ->assertJsonCount(49, 'data')->assertJsonPath('meta.from', 951)->json('data');
         $this->assertEmpty(array_intersect(array_column($primera, 'id'), array_column($ultima, 'id')));
-        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => ($e->ejecucion['origenes']['GeoPagos']['total'] ?? null) === 1001
-            && ($e->ejecucion['origenes']['GeoPagos']['resumen']['revisadas'] ?? null) === 1000);
+        Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => ($e->ejecucion['origenes']['Geo Tributo']['total'] ?? null) === 1001
+            && ($e->ejecucion['origenes']['Geo Tributo']['resumen']['revisadas'] ?? null) === 1000);
         (new SincronizarPendientes($id))->failed(new \RuntimeException('Fallo tardío'));
         $this->assertSame('cancelada', app(EjecucionesSincronizacion::class)->obtener($id)['estado']);
         $this->postJson('/api/sincronizacion/importaciones')->assertStatus(202);
@@ -207,13 +226,13 @@ class SincronizacionTiempoRealTest extends TestCase
         Http::assertSentCount(2);
         $this->getJson('/api/sincronizacion/importaciones')->assertOk()
             ->assertJsonPath('historial.0.estado', 'ok')
-            ->assertJsonPath('historial.0.origenes.GeoPagos.resumen.recibidas', 0)
+            ->assertJsonPath('historial.0.origenes.Geo Tributo.resumen.recibidas', 0)
             ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'ok');
         $this->assertDatabaseCount('importaciones_institucionales', 2);
         $this->assertDatabaseCount('sincronizaciones', 0);
-        $this->assertSame(0, app(EjecucionesSincronizacion::class)->obtener($id)['origenes']['GeoPagos']['total']);
+        $this->assertSame(0, app(EjecucionesSincronizacion::class)->obtener($id)['origenes']['Geo Tributo']['total']);
         foreach (['consultando', 'procesando', 'ok'] as $fase) {
-            Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['origenes']['GeoPagos']['estado'] === $fase);
+            Event::assertDispatched(AvanceSincronizacion::class, fn ($e) => $e->ejecucion['origenes']['Geo Tributo']['estado'] === $fase);
         }
         Event::assertDispatched(AvanceSincronizacion::class, function ($evento) {
             $this->assertSame('private-sincronizacion', $evento->broadcastOn()[0]->name);
@@ -345,7 +364,7 @@ class SincronizacionTiempoRealTest extends TestCase
             'DEUDA_DESDE' => '2025-01-01', 'ULTIMO_VENCIMIENTO' => '2026-01-01']];
         $pagina['meta']['total'] = 1;
         Http::fake(['*' => Http::response($pagina)]);
-        app(ImportadorPendientes::class)->importarOrigen('GeoPagos', null, $id);
+        app(ImportadorPendientes::class)->importarOrigen('Geo Tributo', null, $id);
         $abierta = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => Fuente::firstOrCreate(['nombre' => 'SUCIVE'])->id,
             'endpoint' => 'sucive/facturas/pendientes', 'estado' => 'en_curso', 'parcial' => true,
@@ -356,8 +375,8 @@ class SincronizacionTiempoRealTest extends TestCase
         $this->artisan('sincronizacion:recuperar')->assertSuccessful();
         $resultado = $ejecuciones->obtener($id);
         $this->assertSame('error', $resultado['estado']);
-        $this->assertSame('ok', $resultado['origenes']['GeoPagos']['estado']);
-        $this->assertSame(1, $resultado['origenes']['GeoPagos']['resumen']['recibidas']);
+        $this->assertSame('ok', $resultado['origenes']['Geo Tributo']['estado']);
+        $this->assertSame(1, $resultado['origenes']['Geo Tributo']['resumen']['recibidas']);
         $this->assertSame('error', $resultado['origenes']['SUCIVE']['estado']);
         $this->assertDatabaseCount('deudas', 1);
         $this->assertDatabaseHas('deudas', ['importe_vencido' => '10.25', 'estado' => 'pendiente']);

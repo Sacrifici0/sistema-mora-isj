@@ -29,7 +29,7 @@ class SeguimientoTest extends TestCase
     {
         parent::setUp();
         $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
-        $this->fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $this->fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $this->actingAs($this->usuarioCon('ver_seguimiento', 'gestionar_seguimiento'));
     }
 

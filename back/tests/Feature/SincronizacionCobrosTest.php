@@ -87,7 +87,7 @@ class SincronizacionCobrosTest extends TestCase
     {
         Queue::fake();
         $deudas = [];
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (['Geo Tributo', 'SUCIVE'] as $origen) {
             $fuente = Fuente::factory()->create(['nombre' => $origen]);
             $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '1025', 'numero_padron' => '100020']);
             $deudas[] = Deuda::factory()->create(['padron_id' => $padron->id, 'fuente_id' => $fuente->id,
@@ -142,7 +142,7 @@ class SincronizacionCobrosTest extends TestCase
     public function test_recuperacion_y_reintento_de_cartera_conservan_filtros_de_cada_padron(): void
     {
         Queue::fake();
-        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $deudas = [];
         foreach (['123', '456'] as $cm) {
             $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => $cm, 'numero_padron' => $cm]);
@@ -150,7 +150,7 @@ class SincronizacionCobrosTest extends TestCase
                 'fecha_primera_vencida' => '2020-12-30', 'actualizado_institucional_en' => now()]);
         }
         $carga = $this->cargaPrueba($deudas);
-        $id = $this->iniciar(['modo' => 'cartera', 'origen' => 'GeoPagos', 'carga_prueba_id' => $carga]);
+        $id = $this->iniciar(['modo' => 'cartera', 'origen' => 'Geo Tributo', 'carga_prueba_id' => $carga]);
         Http::fake(['*' => Http::response($this->pagina([
             ['CM' => 999, 'NUMERO_COBRO' => 55, 'FECHA_COBRO' => '2026-10-25', 'IMPORTE_TOTAL' => '10.00'],
         ]))]);
@@ -194,7 +194,7 @@ class SincronizacionCobrosTest extends TestCase
         $id = $this->iniciar();
         Http::assertNothingSent();
         $this->assertDatabaseCount('jobs', 1);
-        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'GeoPagos', 'desde' => '2026-10-25', 'hasta' => '2026-10-26'])->assertStatus(409);
+        $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'Geo Tributo', 'desde' => '2026-10-25', 'hasta' => '2026-10-26'])->assertStatus(409);
         foreach ([0, 1] as $indice) {
             $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
         }
@@ -214,7 +214,7 @@ class SincronizacionCobrosTest extends TestCase
 
     public function test_aceptacion_importacion_encolada_detalles_y_reimportacion_conservan_deudas(): void
     {
-        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '123']);
         $deuda = Deuda::factory()->vencida()->create(['padron_id' => $padron->id]);
         $original = $deuda->fresh()->getRawOriginal();
@@ -228,7 +228,7 @@ class SincronizacionCobrosTest extends TestCase
         $identificador = null;
         for ($intento = 0; $intento < 2; $intento++) {
             $this->postJson('/api/sincronizacion/cobros', [
-                'modo' => 'manual', 'origen' => 'GeoPagos', 'desde' => '2026-10-25', 'hasta' => '2026-10-26',
+                'modo' => 'manual', 'origen' => 'Geo Tributo', 'desde' => '2026-10-25', 'hasta' => '2026-10-26',
             ])->assertStatus(202);
             $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
             $this->getJson('/api/sincronizacion/cobros')->assertOk()
@@ -275,7 +275,7 @@ class SincronizacionCobrosTest extends TestCase
         $servicio = app(EjecucionesCobros::class);
         $servicio->comenzar($id, 0);
         // El importador confirmó el día, pero el trabajo murió antes de publicar el resultado.
-        app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', 'GeoPagos', 1000, auth()->id(), $id);
+        app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', 'Geo Tributo', 1000, auth()->id(), $id);
         DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
         $this->artisan('sincronizacion:recuperar')->assertSuccessful();
         $r = $servicio->obtener($id);
@@ -292,7 +292,7 @@ class SincronizacionCobrosTest extends TestCase
     public function test_cobertura_no_salta_huecos_y_actualizar_reconsulta_margen(): void
     {
         Queue::fake();
-        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         foreach (['2026-10-23' => 0, '2026-10-24' => 1, '2026-10-25' => 0, '2026-10-26' => 0] as $fecha => $rechazadas) {
             DB::table('importaciones_cobros')->insert([
                 'fuente_id' => $fuente->id, 'endpoint' => 'facturas/canceladas', 'fecha_desde' => $fecha,
@@ -303,7 +303,7 @@ class SincronizacionCobrosTest extends TestCase
         $c = app(EjecucionesCobros::class)->cobertura()[0];
         $this->assertSame('2026-10-24', $c['hasta_exclusivo']);
         $this->assertSame(1, $c['dias_pendientes']);
-        $id = $this->iniciar(['modo' => 'actualizar', 'origen' => 'GeoPagos', 'dias_reconsulta' => 1]);
+        $id = $this->iniciar(['modo' => 'actualizar', 'origen' => 'Geo Tributo', 'dias_reconsulta' => 1]);
         $tareas = app(EjecucionesCobros::class)->obtener($id)['tareas'];
         $this->assertSame(['2026-10-24', '2026-10-26', '2026-10-27'], array_column($tareas, 'desde'));
     }
@@ -343,7 +343,7 @@ class SincronizacionCobrosTest extends TestCase
     public function test_broadcast_caido_conserva_resultado_y_se_recupera_por_http(): void
     {
         Queue::fake();
-        $id = $this->iniciar(['origen' => 'GeoPagos']);
+        $id = $this->iniciar(['origen' => 'Geo Tributo']);
         Http::fake(['*' => Http::response($this->pagina())]);
         Event::partialMock()->shouldReceive('dispatch')->with(\Mockery::type(AvanceCobros::class))->andThrow(new \RuntimeException('Reverb no disponible'));
         $this->ejecutar($id, 0);
@@ -353,7 +353,7 @@ class SincronizacionCobrosTest extends TestCase
     public function test_recuperacion_durante_http_impide_proyectar_resultados_tardios(): void
     {
         Queue::fake();
-        $id = $this->iniciar(['origen' => 'GeoPagos']);
+        $id = $this->iniciar(['origen' => 'Geo Tributo']);
         Http::fake(function () use ($id) {
             DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
             app(EjecucionesCobros::class)->recuperarInterrumpidas();

@@ -105,7 +105,7 @@ class SincronizacionController extends Controller
 
     private function registrar(array $atributos, Carbon $inicio): Sincronizacion
     {
-        $fuenteId = Fuente::where('nombre', 'GeoPagos')->value('id');
+        $fuenteId = Fuente::where('nombre', Fuente::GEO_TRIBUTO)->value('id');
 
         $sincronizacion = Sincronizacion::create(array_merge($atributos, [
             'fuente_id' => $fuenteId,

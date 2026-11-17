@@ -29,7 +29,7 @@ final class ImportadorCobros
         if ($hasta <= $desde || $hasta > CarbonImmutable::tomorrow('America/Montevideo')->toDateString()) {
             throw new InvalidArgumentException('La fecha final debe ser posterior a la inicial y no superar mañana (límite exclusivo).');
         }
-        if (! in_array($origen, ['ambos', 'GeoPagos', 'SUCIVE'], true) || $porPagina < 1 || $porPagina > 1000) {
+        if (! in_array($origen, ['ambos', ...Fuente::INSTITUCIONALES], true) || $porPagina < 1 || $porPagina > 1000) {
             throw new InvalidArgumentException('Origen o cantidad por página inválidos.');
         }
         if ($filtros !== []) {
@@ -43,7 +43,7 @@ final class ImportadorCobros
         }
         $resultados = [];
         for ($dia = CarbonImmutable::parse($desde, 'America/Montevideo'); $dia->toDateString() < $hasta; $dia = $dia->addDay()) {
-            foreach ($origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen] as $fuente) {
+            foreach ($origen === 'ambos' ? Fuente::INSTITUCIONALES : [$origen] as $fuente) {
                 $resultados[] = $this->importarDia($fuente, $dia->toDateString(), $dia->addDay()->toDateString(), $porPagina, $usuarioId, $ejecucionId, $progreso, $vigente);
             }
         }
@@ -55,7 +55,7 @@ final class ImportadorCobros
     {
         $fuente = Fuente::firstOrCreate(['nombre' => $origen], ['tipo' => 'externa', 'estado' => 'activo']);
         $inicio = now();
-        $endpoint = $origen === 'GeoPagos' ? 'facturas/canceladas' : 'sucive/facturas/canceladas';
+        $endpoint = $origen === Fuente::GEO_TRIBUTO ? 'facturas/canceladas' : 'sucive/facturas/canceladas';
         $provisional = $hasta > CarbonImmutable::today('America/Montevideo')->toDateString();
         $id = DB::table('importaciones_cobros')->insertGetId([
             'fuente_id' => $fuente->id, 'usuario_id' => $usuarioId, 'endpoint' => $endpoint,

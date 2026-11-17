@@ -28,7 +28,7 @@ class IteracionUnoPendientesTest extends TestCase
         $this->respuestas = Http::fakeSequence();
     }
 
-    private function importar(array $cambios = [], string $origen = 'GeoPagos'): array
+    private function importar(array $cambios = [], string $origen = 'Geo Tributo'): array
     {
         $fila = array_replace([
             'CM' => '123', 'NUMERO_PADRON' => '456', 'DOCUMENTO' => '12345672', 'PERSONA' => 'Persona ficticia',
@@ -47,7 +47,7 @@ class IteracionUnoPendientesTest extends TestCase
 
     public function test_campos_de_ambos_origenes_son_exactos_y_reimportar_no_duplica(): void
     {
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (['Geo Tributo', 'SUCIVE'] as $origen) {
             $this->assertSame('ok', $this->importar([], $origen)['estado']);
             $this->assertSame(1, $this->importar([], $origen)['resumen']['sin_cambios']);
         }
@@ -107,7 +107,7 @@ class IteracionUnoPendientesTest extends TestCase
         $this->assertSame(2, Contacto::whereNull('contribuyente_id')->count());
         $this->actingAs($this->usuarioCon('ver_cartera'));
         $this->getJson('/api/padrones/'.$padron->id.'/contactos')->assertOk()->assertJsonCount(2)
-            ->assertJsonPath('0.fuente.nombre', 'GeoPagos')->assertJsonPath('0.titular_descripcion', 'Persona ficticia');
+            ->assertJsonPath('0.fuente.nombre', 'Geo Tributo')->assertJsonPath('0.titular_descripcion', 'Persona ficticia');
         $this->getJson('/api/cartera?con_contacto=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.tiene_contacto', true);
         $this->getJson('/api/cartera?con_contacto=0')->assertOk()->assertJsonCount(0, 'data');
         $this->importar();
@@ -157,7 +157,7 @@ class IteracionUnoPendientesTest extends TestCase
         $padron = Padron::first();
         $this->actingAs($this->usuarioCon('ver_cartera', 'editar_contactos'));
         $this->getJson('/api/padrones/'.$padron->id.'/contactos')->assertOk()->assertJsonCount(1)
-            ->assertJsonPath('0.origenes.0.fuente.nombre', 'GeoPagos')->assertJsonPath('0.principal', true);
+            ->assertJsonPath('0.origenes.0.fuente.nombre', 'Geo Tributo')->assertJsonPath('0.principal', true);
         $this->putJson('/api/contactos/'.$local->id, ['tipo' => 'Email', 'valor' => 'local-corregido@example.test'])->assertOk();
         $this->importar(['TELEFONO' => null]);
         $this->assertDatabaseCount('contactos', 1);

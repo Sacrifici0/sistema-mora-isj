@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Validation\Rule;
+use App\Models\Fuente;
 use App\Http\Controllers\Controller;
 use App\Services\Sincronizacion\EjecucionesCobros;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
@@ -32,7 +34,7 @@ class ImportacionCobrosController extends Controller
         $datos = $request->validate([
             'modo' => 'required|in:cartera,manual,actualizar,reintentar',
             'carga_prueba_id' => 'required_if:modo,cartera|integer|exists:ejecuciones_sincronizacion,id',
-            'origen' => 'required_unless:modo,reintentar|in:ambos,GeoPagos,SUCIVE',
+            'origen' => ['required_unless:modo,reintentar', Rule::in(['ambos', ...Fuente::INSTITUCIONALES])],
             'desde' => 'required_if:modo,manual|date_format:Y-m-d',
             'hasta' => 'required_if:modo,manual|date_format:Y-m-d|after:desde|before_or_equal:'.CarbonImmutable::tomorrow('America/Montevideo')->toDateString(),
             'dias_reconsulta' => 'sometimes|integer|min:0|max:30',

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Integrations\Institucional\ImportadorPendientes;
+use App\Models\Fuente;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ImportacionPendientesController extends Controller
 {
@@ -50,7 +53,7 @@ class ImportacionPendientesController extends Controller
 
         return response()->json([
             'historial' => $ejecuciones->historial(),
-            'permite_carga_limitada' => app()->environment('local'),
+            'limite_maximo' => ImportadorPendientes::LIMITE_MAXIMO,
             // Clave pública de la aplicación Reverb; nunca su secreto.
             'websocket_key' => config('broadcasting.connections.reverb.key'),
         ])->header('Cache-Control', 'no-store');
@@ -60,9 +63,21 @@ class ImportacionPendientesController extends Controller
     {
         abort_unless(EjecucionesSincronizacion::puedeVer($request->user()) && $request->user()->tienePermiso('sincronizar'), 403);
         $datos = $request->validate([
-            'limite_por_origen' => ['sometimes', 'integer', 'in:10'],
+            'limite_por_origen' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.ImportadorPendientes::LIMITE_MAXIMO],
+            'fecha_desde' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'origenes' => ['sometimes', 'array', 'min:1'],
+            'origenes.*' => ['string', 'distinct', Rule::in(Fuente::INSTITUCIONALES)],
+        ], [
+            'integer' => 'El límite por origen debe ser un número entero.',
+            'limite_por_origen.min' => 'El límite por origen debe ser al menos :min.',
+            'limite_por_origen.max' => 'El límite por origen no puede superar :max.',
+            'date_format' => 'La fecha debe tener formato AAAA-MM-DD.',
+            'before_or_equal' => 'La fecha desde no puede ser posterior a hoy.',
+            'origenes.array' => 'Seleccioná al menos un origen.', 'origenes.min' => 'Seleccioná al menos un origen.',
+            'origenes.*' => 'El origen seleccionado no es válido.',
         ]);
-        $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null);
+        $resultado = $ejecuciones->iniciar($request->user(), $datos['limite_por_origen'] ?? null,
+            $datos['fecha_desde'] ?? null, $datos['origenes'] ?? Fuente::INSTITUCIONALES);
 
         return response()->json([
             'message' => $resultado['nueva'] ? 'Importación de pendientes encolada.' : 'Ya hay una importación en curso.',
