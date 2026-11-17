@@ -24,6 +24,24 @@ export type ItemNav = {
   /** Permiso del backend necesario para ver la sección. */
   permiso?: string
   algunoDeLosPermisos?: string[]
+  /** Subopciones: el padre se marca activo cuando lo está alguna de ellas. */
+  hijos?: ItemNav[]
+}
+
+export const perteneceA = (item: ItemNav, pathname: string): boolean =>
+  [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta)) ||
+  (item.hijos ?? []).some((hijo) => perteneceA(hijo, pathname))
+
+/**
+ * Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve
+ * al usuario. Un padre con subopciones se muestra si queda al menos una visible.
+ */
+export function itemsVisibles(items: ItemNav[], puede: (ruta: string) => boolean): ItemNav[] {
+  return items.flatMap((item) => {
+    if (!item.hijos) return item.ruta && puede(item.ruta) ? [item] : []
+    const hijos = itemsVisibles(item.hijos, puede)
+    return hijos.length ? [{ ...item, hijos }] : []
+  })
 }
 
 /**
