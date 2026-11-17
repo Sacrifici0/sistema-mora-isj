@@ -58,9 +58,10 @@ class HistorialGestionesService
     private function filtrar(Builder $query, array $filtros): void
     {
         if (! empty($filtros['q'])) {
-            $patron = '%'.$filtros['q'].'%';
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $query->whereHas('deuda.padron', function (Builder $p) use ($patron) {
                 $p->where('cm', 'ILIKE', $patron)
+                    ->orWhere('numero_padron', 'ILIKE', $patron)
                     ->orWhereHas('contribuyente', function (Builder $c) use ($patron) {
                         $c->where('nombre', 'ILIKE', $patron)
                             ->orWhere('documento', 'ILIKE', $patron)
@@ -92,6 +93,10 @@ class HistorialGestionesService
 
         if (! empty($filtros['deuda_id'])) {
             $query->where('deuda_id', $filtros['deuda_id']);
+        }
+
+        if (! empty($filtros['contribuyente_id'])) {
+            $query->whereHas('deuda.padron', fn (Builder $p) => $p->where('contribuyente_id', $filtros['contribuyente_id']));
         }
 
         if (! empty($filtros['estado'])) {

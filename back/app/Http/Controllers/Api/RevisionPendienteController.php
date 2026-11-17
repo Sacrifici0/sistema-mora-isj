@@ -24,9 +24,9 @@ class RevisionPendienteController extends Controller
             'observacion_cobro_id' => 'required|integer|min:1',
             'verificado_en_origen' => 'required|accepted',
             'observaciones' => 'required|string|max:2000',
-        ], ['verificado_en_origen.accepted' => 'Debés verificar en el sistema institucional que la deuda está totalmente saldada.'], [
-            'observacion_cobro_id' => 'cobro utilizado como evidencia', 'verificado_en_origen' => 'verificación institucional',
-            'observaciones' => 'observaciones de la verificación',
+        ], ['verificado_en_origen.accepted' => 'Debés revisar la ausencia y los cobros asociados antes de confirmar la deuda como pagada.'], [
+            'observacion_cobro_id' => 'cobro utilizado como evidencia', 'verificado_en_origen' => 'confirmación de la revisión',
+            'observaciones' => 'observaciones de la revisión',
         ]);
         $id = $resolver->confirmar($revision, $datos['observacion_cobro_id'], $datos['observaciones'], $request->user());
 

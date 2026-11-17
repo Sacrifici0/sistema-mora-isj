@@ -1,18 +1,20 @@
 import { CheckCircle, CircleNotch, WarningCircle } from '@phosphor-icons/react'
+import { Badge } from '@/components/ui/badge'
 import { formatearEntero } from '@/shared/lib/formato'
 import { cn } from '@/shared/lib/utils'
 import { estadosImportacion, type ResultadoOrigen } from '../ejecuciones'
 
+const variantes: Record<string, 'exito' | 'advertencia' | 'peligro' | 'secondary'> = {
+  ok: 'exito', con_incidencias: 'advertencia', error: 'peligro',
+}
+
+/** Verde completada, ámbar con incidencias, rojo con error; el resto, neutro. */
 export function EstadoImportacion({ estado }: { estado: string }) {
-  return <span className={cn('inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-medium',
-    estado === 'ok' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-      : estado === 'error' ? 'bg-destructive/10 text-destructive'
-        : estado === 'con_incidencias' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
-          : ['en_curso', 'procesando', 'consultando', 'deteniendo'].includes(estado) ? 'bg-marca/10 text-marca-texto' : 'bg-secondary text-muted-foreground')}>
-    {estado === 'ok' && <CheckCircle className="size-4" aria-hidden />}
-    {['error', 'con_incidencias'].includes(estado) && <WarningCircle className="size-4" aria-hidden />}
+  return <Badge variant={variantes[estado] ?? 'secondary'}>
+    {estado === 'ok' && <CheckCircle aria-hidden />}
+    {['error', 'con_incidencias'].includes(estado) && <WarningCircle aria-hidden />}
     {estadosImportacion[estado] ?? 'Estado no disponible'}
-  </span>
+  </Badge>
 }
 
 export function ResumenOrigen({ nombre, origen, detenida = false }: { nombre: string; origen: ResultadoOrigen; detenida?: boolean }) {
@@ -46,9 +48,10 @@ export function ResumenOrigen({ nombre, origen, detenida = false }: { nombre: st
         ['Sin cambios', origen.resumen.sin_cambios], ['Con incidencias', origen.resumen.con_incidencias], ['Recibidos', origen.resumen.recibidas],
       ] as const).map(([etiqueta, valor]) => <div key={etiqueta}>
         <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-        <dd className={cn('mt-1 text-lg font-medium tabular-nums', etiqueta === 'Con incidencias' && valor > 0 && 'text-amber-800 dark:text-amber-300')}>{formatearEntero(valor)}</dd>
+        <dd className={cn('mt-1 text-lg font-medium tabular-nums', etiqueta === 'Con incidencias' && valor > 0 && 'text-advertencia-texto')}>{formatearEntero(valor)}</dd>
       </div>)}
     </dl>}
+    {origen.resumen?.avisos?.map((aviso, i) => <p key={i} className="flex gap-1.5 text-sm text-advertencia-texto"><WarningCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{aviso}</p>)}
     {origen.error && <p className="text-sm text-destructive">{origen.error}</p>}
     {origen.evaluacion_ausencias && <p className="text-xs text-muted-foreground">{({
       aplicada: 'Presencias, ausencias y reapariciones evaluadas para este origen.',

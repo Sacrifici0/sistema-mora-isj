@@ -115,7 +115,7 @@ export function DetalleAuditoriaPanel({ registroId, onCerrar }: { registroId: nu
           <Seccion titulo="Operación">
             <Datos>
               <Dato etiqueta="Fecha y hora" valor={formatearFechaHora(detalle.fecha_hora)} />
-              <Dato etiqueta="Realizada por" valor={detalle.usuario?.nombre ?? 'Sistema o sin usuario'} />
+              <Dato etiqueta="Realizada por" valor={detalle.usuario?.nombre ?? 'Sistema'} />
               <Dato etiqueta="Operación" valor={etiquetaOperacionAuditoria(detalle.tipo_operacion)} />
               <Dato etiqueta="Detalle" valor={detalle.accion ? etiquetaEstado(detalle.accion) : null} />
               <Dato
@@ -128,7 +128,7 @@ export function DetalleAuditoriaPanel({ registroId, onCerrar }: { registroId: nu
               />
               <dt className="text-muted-foreground">Resultado</dt>
               <dd>
-                <ResultadoBadge resultado={detalle.resultado} />
+                <ResultadoBadge nivel={detalle.nivel} />
               </dd>
               <Dato etiqueta="Origen" valor={detalle.fuente === 'SISTEMA' ? 'Sistema' : detalle.fuente === 'WEB' ? 'Interfaz web' : detalle.fuente} />
             </Datos>

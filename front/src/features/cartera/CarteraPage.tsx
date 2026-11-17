@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/lib/utils'
 import { formatearEntero } from '@/shared/lib/formato'
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
+import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { useCartera } from './api/useCartera'
 import { TablaCartera } from './components/TablaCartera'
 import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
@@ -15,32 +17,86 @@ import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCar
 import type { FiltrosCartera } from './types/cartera'
 import { NuevaGestionPanel } from './components/NuevaGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
+import { Paginacion } from '@/shared/ui/Paginacion'
+
+/** Filtros guardados en la URL: los booleanos van como "1"/"0" y lo vacío es "sin filtro". */
+const DEFECTOS = {
+  q: '',
+  fuente_id: '',
+  clasificacion_deudor: '',
+  segmento_nivel: '',
+  sin_clasificar: '',
+  sin_vincular: '',
+  con_contacto: '',
+  con_convenio: '',
+  convenio_informado: '',
+  importe_min: '',
+  seccion: 'activas',
+  revision_pendientes: '',
+  orden: 'mora',
+  page: 1,
+}
+type EstadoCartera = typeof DEFECTOS
+
+const numero = (valor: string) => (valor === '' ? undefined : Number(valor))
+const booleano = (valor: string) => (valor === '' ? undefined : valor === '1')
+
+function aFiltros(url: EstadoCartera): FiltrosCartera {
+  return {
+    q: url.q || undefined,
+    fuente_id: numero(url.fuente_id),
+    clasificacion_deudor: url.clasificacion_deudor || undefined,
+    segmento_nivel: numero(url.segmento_nivel),
+    sin_clasificar: booleano(url.sin_clasificar),
+    sin_vincular: booleano(url.sin_vincular),
+    con_contacto: booleano(url.con_contacto),
+    con_convenio: booleano(url.con_convenio),
+    convenio_informado: (url.convenio_informado || undefined) as FiltrosCartera['convenio_informado'],
+    importe_min: numero(url.importe_min),
+    seccion: url.seccion === 'pagadas' ? 'pagadas' : 'activas',
+    revision_pendientes: (url.revision_pendientes || undefined) as FiltrosCartera['revision_pendientes'],
+    orden: url.orden === 'importe' ? 'importe' : 'mora',
+    direccion: 'desc',
+    page: url.page,
+    per_page: 25,
+  }
+}
+
+function aUrl(cambio: Partial<FiltrosCartera>): Partial<EstadoCartera> {
+  const url: Record<string, string | number> = {}
+  for (const [clave, valor] of Object.entries(cambio)) {
+    if (!(clave in DEFECTOS)) continue
+    if (clave === 'page') url.page = (valor as number | undefined) ?? 1
+    else url[clave] = valor === undefined ? '' : typeof valor === 'boolean' ? (valor ? '1' : '0') : String(valor)
+  }
+  return url as Partial<EstadoCartera>
+}
 
 export function CarteraPage() {
   const { puede } = useAuth()
-  const [filtros, setFiltros] = useState<FiltrosCartera>({
-    orden: 'mora',
-    direccion: 'desc',
-    per_page: 25,
-  })
-  const [busqueda, setBusqueda] = useState('')
+  const [url, actualizar] = useEstadoUrl(DEFECTOS)
+  const filtros = aFiltros(url)
+  const [busqueda, setBusqueda] = useState(url.q)
+  const [qAplicada, setQAplicada] = useState(url.q)
+  if (url.q !== qAplicada) {
+    // Atrás y Adelante cambian la URL: el campo sigue a la búsqueda aplicada.
+    setQAplicada(url.q)
+    setBusqueda(url.q)
+  }
   const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const [revision, setRevision] = useState(0)
   const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
-  const primeraPaginaVisible = meta ? Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4)) : 1
-  const paginas = meta ? Array.from({ length: Math.min(5, meta.last_page) }, (_, i) => primeraPaginaVisible + i) : []
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
-  if (resumen && filtros.segmento_nivel === undefined && filtros.rango_mora_id === undefined && resumen.segmentos !== segmentos) {
+  if (resumen && filtros.segmento_nivel === undefined && resumen.segmentos !== segmentos) {
     setSegmentos(resumen.segmentos)
   }
 
-  /** Cambiar un filtro vuelve a la primera página. */
-  const aplicar = (cambio: Partial<FiltrosCartera>) =>
-    setFiltros((previo) => ({ ...previo, ...cambio, page: cambio.page ?? 1 }))
+  /** Cambiar un filtro vuelve a la primera página (lo resuelve useEstadoUrl). */
+  const aplicar = (cambio: Partial<FiltrosCartera>) => actualizar(aUrl(cambio))
 
   function buscar(evento: FormEvent) {
     evento.preventDefault()
@@ -59,20 +115,15 @@ export function CarteraPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <form className="flex min-w-0 max-w-full items-center gap-2" onSubmit={buscar} role="search">
-          <div className="relative min-w-0">
-            <MagnifyingGlass
-              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="CM, documento, padrón o nombre"
-              aria-label="Buscar en la cartera"
-               className="h-8 w-64 max-w-full rounded-sm pl-8"
-            />
-          </div>
+          <Input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="CM, documento, padrón o nombre"
+            aria-label="Buscar en la cartera"
+            className="h-8 w-64 max-w-full rounded-sm"
+          />
           <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
+            <MagnifyingGlass aria-hidden />
             Buscar
           </Button>
         </form>
@@ -93,10 +144,7 @@ export function CarteraPage() {
 
         <FiltrosCarteraMenu filtros={filtros} segmentos={segmentos} clasificaciones={resumen?.clasificaciones_deudor ?? []} onAplicar={aplicar} />
 
-        <Select
-          value={filtros.orden === 'importe' ? 'importe' : 'mora'}
-          onValueChange={(orden) => aplicar({ orden: orden as 'mora' | 'importe', direccion: 'desc' })}
-        >
+        <Select value={filtros.orden} onValueChange={(orden) => aplicar({ orden: orden as 'mora' | 'importe' })}>
           <SelectTrigger aria-label="Ordenar" className="ml-auto w-auto gap-2">
             <span className="text-muted-foreground">Ordenar por</span>
             <SelectValue />
@@ -118,130 +166,112 @@ export function CarteraPage() {
       </div>
 
       {meta && meta.total > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border bg-background pt-3 text-sm text-muted-foreground">
-          <span className="tabular-nums">
-            {formatearEntero(meta.from ?? 0)} a {formatearEntero(meta.to ?? 0)} de {formatearEntero(meta.total)} deudas
-          </span>
-
-          <nav aria-label="Paginación" aria-busy={cargando} className="flex flex-wrap items-center gap-1">
-            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page <= 1} onClick={() => aplicar({ page: 1 })}>
-              Primera
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 rounded-sm"
-              disabled={cargando || meta.current_page <= 1}
-              onClick={() => aplicar({ page: meta.current_page - 1 })}
-            >
-              Anterior
-            </Button>
-            <span className="px-2 text-xs tabular-nums sm:sr-only sm:px-0" role="status">Página {meta.current_page} de {meta.last_page}</span>
-            {paginas.map((pagina) => (
-              <Button
-                key={pagina}
-                size="sm"
-                variant={pagina === meta.current_page ? 'secondary' : 'ghost'}
-                className="hidden h-8 min-w-8 rounded-sm tabular-nums sm:inline-flex"
-                aria-label={`Ir a la página ${pagina}`}
-                aria-current={pagina === meta.current_page ? 'page' : undefined}
-                disabled={cargando}
-                onClick={() => { if (pagina !== meta.current_page) aplicar({ page: pagina }) }}
-              >
-                {pagina}
-              </Button>
-            ))}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 rounded-sm"
-              disabled={cargando || meta.current_page >= meta.last_page}
-              onClick={() => aplicar({ page: meta.current_page + 1 })}
-            >
-              Siguiente
-            </Button>
-            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page >= meta.last_page} onClick={() => aplicar({ page: meta.last_page })}>
-              Última
-            </Button>
-          </nav>
-        </div>
+        <Paginacion
+          meta={meta}
+          sustantivo="deudas"
+          cargando={cargando}
+          onCambiar={(page) => aplicar({ page })}
+          className="shrink-0 border-t border-border bg-background pt-3"
+        />
       )}
 
       </TabsContent>
       <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} onActualizada={() => setRevision(v => v + 1)} />
-        {puede('registrar_acciones') && <NuevaGestionPanel
-  deudaId={deudaAGestionar}
-  onCerrar={() => setDeudaAGestionar(null)}
-  onRegistrada={() => {
-    setDeudaAGestionar(null)
-    setRevision(valor => valor + 1)
-  }}
-/>}
+      {puede('registrar_acciones') && (
+        <NuevaGestionPanel
+          deudaId={deudaAGestionar}
+          onCerrar={() => setDeudaAGestionar(null)}
+          onRegistrada={() => {
+            setDeudaAGestionar(null)
+            setRevision((valor) => valor + 1)
+          }}
+        />
+      )}
     </Tabs>
   )
 }
 
 function ResumenCartera({ resumen, cargando, pagadas }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean; pagadas: boolean }) {
-  const segmentos = resumen?.segmentos ?? []
-  const total = resumen?.deuda_vencida ?? null
+  if (cargando || !resumen) {
+    return (
+      <section aria-label="Resumen de la cartera" aria-busy="true" className="space-y-4 rounded-sm border border-border bg-card px-5 py-4">
+        <span role="status" className="sr-only">Cargando resumen de la cartera…</span>
+        <div aria-hidden="true" className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i}><Skeleton className="h-4 w-24" /><Skeleton className="mt-1.5 h-7 w-32" /></div>)}
+        </div>
+        <Skeleton aria-hidden="true" className="h-2 w-full" />
+      </section>
+    )
+  }
+
+  const total = Number(resumen.deuda_vencida ?? 0)
+  // Solo la barra y el porcentaje usan una proporción aproximada; los importes conservan su decimal.
+  const porcentaje = (importe: string | null) => (total > 0 ? Math.max(0, Math.min(100, (Number(importe) / total) * 100)) : 0)
 
   return (
-    <section aria-label="Resumen de la cartera" aria-busy={cargando} className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-sm border border-border bg-card px-5 py-4">
-      {cargando ? <>
-        <span role="status" className="sr-only">Cargando resumen de la cartera…</span>
-        <div aria-hidden="true">
-         <h2 className="text-sm text-muted-foreground">{pagadas ? 'Últimos importes institucionales de deudas pagadas' : 'Suma de importes vencidos disponibles'}</h2>
-          <Skeleton className="mt-1 h-9 w-56" />
-          <Skeleton className="mt-1 h-5 w-64" />
-          <Skeleton className="mt-1 h-4 w-72 max-w-full" />
-        </div>
-        <div aria-hidden="true" className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 sm:min-w-[18rem] sm:grid-cols-[6rem_minmax(0,1fr)_auto_3rem]">
-          {[0, 1, 2].map((fila) => <div key={fila} className="contents">
-            <Skeleton className="h-5 w-20" />
-            <Skeleton className="h-1.5 w-full" />
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-5 w-10" />
-          </div>)}
-        </div>
-      </> : <>
-      <div>
-        <h2 className="text-sm text-muted-foreground">{pagadas ? 'Últimos importes institucionales de deudas pagadas' : 'Suma de importes vencidos disponibles'}</h2>
-        {pagadas && <p className="mt-2 text-xs text-muted-foreground">Importes históricos conservados: no representan saldo activo ni la suma de cobros recibidos.</p>}
-        <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total)}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {formatearEntero(resumen?.padrones ?? 0)} padrones y {formatearEntero(resumen?.facturas ?? 0)} facturas locales
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">{resumen?.sin_clasificar ?? 0} deudas sin segmento de mora · {resumen?.sin_importe ?? 0} sin importe informado.</p>
-        {resumen?.segmentos_no_sumables && <p className="mt-1 text-xs text-muted-foreground">Una deuda puede estar en varios segmentos según su clase. Los subtotales por segmento no se suman; el total cuenta cada deuda una sola vez.</p>}
-        {Boolean(resumen?.institucionales) && <p className="mt-2 max-w-lg text-xs text-muted-foreground">Incluye una muestra institucional parcial. La suma no representa un total consolidado: puede incluir deuda compartida por convenios. Moneda no informada.</p>}
-      </div>
-
-      <dl className="grid min-w-0 w-full flex-auto grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 text-sm sm:min-w-[18rem] sm:flex-1 sm:grid-cols-[6rem_minmax(0,1fr)_auto_3rem] sm:gap-x-3">
-        {segmentos.map((segmento) => {
-          // Solo la barra usa una proporción aproximada; los importes conservan su decimal.
-          const porcentaje = Number(total) > 0 ? Math.max(0, Math.min(100, (Number(segmento.deuda_vencida) / Number(total)) * 100)) : 0
-          return (
-            <div key={segmento.nivel} className="contents">
-              <dt className="text-muted-foreground">{segmento.nombre}</dt>
-              <dd>
-                <span
-                  aria-hidden
-                  className={cn('block h-1.5 rounded-full', colorBarra[segmento.nivel] ?? 'bg-muted-foreground')}
-                  style={{ width: `${Math.max(porcentaje, 1)}%` }}
-                />
-              </dd>
-              <dd className="text-right tabular-nums">{formatearImporte(segmento.deuda_vencida)}</dd>
-              <dd className="text-right text-muted-foreground tabular-nums">{porcentaje.toFixed(0)}%</dd>
-            </div>
-          )
-        })}
+    <section aria-label="Resumen de la cartera" className="space-y-4 rounded-sm border border-border bg-card px-5 py-4">
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+        <Kpi
+          etiqueta={pagadas ? 'Último importe informado' : 'Deuda vencida'}
+          valor={formatearImporte(resumen.deuda_vencida)}
+          ayuda={(pagadas || resumen.institucionales > 0 || resumen.sin_importe > 0) && <>
+            {pagadas && <p>Importes históricos conservados: no representan saldo activo ni la suma de cobros recibidos.</p>}
+            {resumen.institucionales > 0 && <p>Muestra institucional parcial, sin moneda informada. Puede incluir deuda compartida por convenios.</p>}
+            {resumen.sin_importe > 0 && <p>{formatearEntero(resumen.sin_importe)} {resumen.sin_importe === 1 ? 'deuda sin importe informado' : 'deudas sin importe informado'}.</p>}
+          </>}
+        />
+        <Kpi etiqueta="Padrones" valor={formatearEntero(resumen.padrones)} />
+        <Kpi etiqueta="Facturas" valor={formatearEntero(resumen.facturas)} />
+        <Kpi etiqueta="Sin segmento" valor={formatearEntero(resumen.sin_clasificar)} />
       </dl>
-      </>}
+
+      {resumen.segmentos.length > 0 && (
+        <div className="space-y-2">
+          <div aria-hidden className="flex h-2 overflow-hidden rounded-sm bg-muted">
+            {resumen.segmentos.map((segmento) => (
+              <span
+                key={segmento.nivel}
+                className={cn('h-full', colorSegmento[segmento.nivel] ?? 'bg-muted-foreground')}
+                style={{ width: `${porcentaje(segmento.deuda_vencida)}%` }}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+            <ul aria-label="Deuda vencida por segmento" className="contents">
+              {resumen.segmentos.map((segmento) => (
+                <li key={segmento.nivel} className="flex items-center gap-2">
+                  <span aria-hidden className={cn('size-2.5 rounded-[2px]', colorSegmento[segmento.nivel] ?? 'bg-muted-foreground')} />
+                  <span className="text-muted-foreground">{segmento.nombre}</span>
+                  <span className="tabular-nums">{formatearImporte(segmento.deuda_vencida)}</span>
+                  <span className="text-muted-foreground tabular-nums">{porcentaje(segmento.deuda_vencida).toFixed(0)}%</span>
+                </li>
+              ))}
+            </ul>
+            {resumen.segmentos_no_sumables && (
+              <Ayuda etiqueta="Sobre los segmentos">
+                <p>Una deuda puede estar en varios segmentos según su clasificación: los subtotales no se suman. El total cuenta cada deuda una vez.</p>
+              </Ayuda>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
 
-const colorBarra: Record<number, string> = {
+function Kpi({ etiqueta, valor, ayuda }: { etiqueta: string; valor: string; ayuda?: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        {etiqueta}
+        {ayuda && <Ayuda etiqueta={`Sobre ${etiqueta.toLowerCase()}`}>{ayuda}</Ayuda>}
+      </dt>
+      <dd className="mt-0.5 truncate font-heading text-2xl font-semibold tracking-tight tabular-nums">{valor}</dd>
+    </div>
+  )
+}
+
+const colorSegmento: Record<number, string> = {
   1: 'bg-mora-temprana',
   2: 'bg-mora-inicial',
   3: 'bg-mora-tardia',

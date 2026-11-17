@@ -2,7 +2,9 @@
  * Cliente HTTP contra la API Laravel. Sanctum en modo SPA: la sesion viaja en
  * cookie del mismo origen (Nginx sirve SPA y API), no hay token en el navegador.
  */
-const BASE = '/api'
+/** Prefijo de publicación ("/" en desarrollo). Los tests corren sin Vite. */
+export const RAIZ: string = import.meta.env?.BASE_URL ?? '/'
+const BASE = `${RAIZ}api`
 
 class ApiError extends Error {
   status: number
@@ -45,7 +47,7 @@ function leerCookie(nombre: string): string | undefined {
 /** Laravel exige el XSRF-TOKEN en cada request que modifica estado. */
 async function asegurarCsrf(): Promise<void> {
   if (leerCookie('XSRF-TOKEN')) return
-  await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' })
+  await fetch(`${RAIZ}sanctum/csrf-cookie`, { credentials: 'same-origin' })
 }
 
 async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {

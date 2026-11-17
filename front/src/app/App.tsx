@@ -3,17 +3,21 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from '@/shared/auth/AuthContext'
 import { useAuth } from '@/shared/auth/useAuth'
 import { AppLayout } from '@/app/layout/AppLayout'
-import { LoginPage } from '@/features/auth/LoginPage'
-import { CambiarPasswordPage } from '@/features/auth/CambiarPasswordPage'
-import { CarteraPage } from '@/features/cartera/CarteraPage'
-import { SincronizacionPage } from '@/features/sincronizacion/SincronizacionPage'
-import { ContribuyentePage } from '@/features/contribuyentes/ContribuyentePage'
-import { ConfiguracionPage } from '@/features/configuracion/ConfiguracionPage'
-import { HistorialGestionesPage } from '@/features/gestiones/HistorialGestionesPage'
-import { AuditoriaPage } from '@/features/auditoria/AuditoriaPage'
 import { PaginaNoEncontrada } from '@/app/PaginaNoEncontrada'
 import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
 import { destinoInicial, puedeAcceder } from '@/shared/auth/accesos'
+
+// Una página por chunk: cada sección se descarga al entrar.
+const LoginPage = lazy(() => import('@/features/auth/LoginPage').then(m => ({ default: m.LoginPage })))
+const CambiarPasswordPage = lazy(() => import('@/features/auth/CambiarPasswordPage').then(m => ({ default: m.CambiarPasswordPage })))
+const CarteraPage = lazy(() => import('@/features/cartera/CarteraPage').then(m => ({ default: m.CarteraPage })))
+const SincronizacionPage = lazy(() => import('@/features/sincronizacion/SincronizacionPage').then(m => ({ default: m.SincronizacionPage })))
+const ContribuyentePage = lazy(() => import('@/features/contribuyentes/ContribuyentePage').then(m => ({ default: m.ContribuyentePage })))
+const ConfiguracionPage = lazy(() => import('@/features/configuracion/ConfiguracionPage').then(m => ({ default: m.ConfiguracionPage })))
+const HistorialGestionesPage = lazy(() => import('@/features/gestiones/HistorialGestionesPage').then(m => ({ default: m.HistorialGestionesPage })))
+const AuditoriaPage = lazy(() => import('@/features/auditoria/AuditoriaPage').then(m => ({ default: m.AuditoriaPage })))
+const MuestraPage = lazy(() => import('@/features/seguimiento/MuestraPage').then(m => ({ default: m.MuestraPage })))
+const SeguimientoPage = lazy(() => import('@/features/seguimiento/SeguimientoPage').then(m => ({ default: m.SeguimientoPage })))
 
 const NotificacionesPruebaPage = import.meta.env.DEV
   ? lazy(() => import('@/features/desarrollo/NotificacionesPruebaPage'))
@@ -21,12 +25,18 @@ const NotificacionesPruebaPage = import.meta.env.DEV
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <Rutas />
+        <Suspense fallback={<CargandoPagina />}>
+          <Rutas />
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )
+}
+
+function CargandoPagina() {
+  return <p role="status" className="p-4 text-sm text-muted-foreground">Cargando…</p>
 }
 
 function Rutas() {
@@ -66,20 +76,23 @@ function Rutas() {
         <Route path="/sin-accesos" element={inicio === '/sin-accesos' ? <AccesoDenegado sinAccesos /> : <Navigate to={inicio} replace />} />
         <Route path="/cartera" element={puedeAcceder(usuario, '/cartera') ? <CarteraPage /> : <AccesoDenegado />} />
         <Route path="/contribuyentes/:id" element={puedeAcceder(usuario, '/contribuyentes') ? <ContribuyentePage /> : <AccesoDenegado />} />
+        {/* `:id` opcional: abrir el detalle no remonta la página. */}
+        <Route path="/gestiones/:id?" element={puedeAcceder(usuario, '/gestiones') ? <HistorialGestionesPage /> : <AccesoDenegado />} />
+        <Route path="/auditoria/:id?" element={puedeAcceder(usuario, '/auditoria') ? <AuditoriaPage /> : <AccesoDenegado />} />
         <Route
-          path="/gestiones"
-          element={puedeAcceder(usuario, '/gestiones')
-            ? <HistorialGestionesPage />
+          path="/seguimiento"
+          element={puedeAcceder(usuario, '/seguimiento')
+            ? <SeguimientoPage />
             : <AccesoDenegado />}
         />
         <Route
-          path="/auditoria"
-          element={puedeAcceder(usuario, '/auditoria')
-            ? <AuditoriaPage />
+          path="/seguimiento/:id"
+          element={puedeAcceder(usuario, '/seguimiento')
+            ? <MuestraPage />
             : <AccesoDenegado />}
         />
         <Route
-          path="/sincronizacion"
+          path="/sincronizacion/*"
           element={puedeAcceder(usuario, '/sincronizacion')
             ? <SincronizacionPage />
             : <AccesoDenegado />}
@@ -91,11 +104,7 @@ function Rutas() {
         {NotificacionesPruebaPage && (
           <Route
             path="/dev/notificaciones"
-            element={
-              <Suspense fallback={<p role="status">Cargando pruebas…</p>}>
-                <NotificacionesPruebaPage />
-              </Suspense>
-            }
+            element={<NotificacionesPruebaPage />}
           />
         )}
         <Route path="*" element={<PaginaNoEncontrada />} />

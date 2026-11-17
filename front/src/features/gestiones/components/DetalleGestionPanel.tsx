@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { Check, Flag, PencilSimple } from '@phosphor-icons/react'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +17,7 @@ import {
   validarGestion,
 } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
+import { identificarPadron } from '../lib/padron'
 import { formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { etiquetaRespuesta } from '../lib/respuestas'
@@ -167,9 +169,9 @@ export function DetalleGestionPanel({
           detalle ? (
             <>
               {detalle.deuda.contribuyente?.nombre ?? SIN_DATO}
-              {' · Padrón '}
+              {' · '}
               <span className="font-mono">
-                {detalle.deuda.cm ?? SIN_DATO}
+                {identificarPadron(detalle.deuda)}
               </span>
             </>
           ) : undefined
@@ -189,6 +191,7 @@ export function DetalleGestionPanel({
                   type="button"
                   onClick={() => setEditando(true)}
                 >
+                  <PencilSimple aria-hidden />
                   Editar gestión
                 </Button>
               </div>
@@ -262,10 +265,6 @@ export function DetalleGestionPanel({
             <Seccion
               titulo={`Revisiones (${detalle.revisiones.length})`}
             >
-              <p className="mb-3 text-xs text-muted-foreground">
-                Historial de validaciones y observaciones de esta gestión.
-              </p>
-
               <Lista
                 items={detalle.revisiones}
                 vacio="Todavía no tiene revisiones."
@@ -300,11 +299,6 @@ export function DetalleGestionPanel({
                   Revisión de la gestión
                 </p>
 
-                <p className="text-xs text-muted-foreground">
-                  Podés validar la gestión o marcarla como observada
-                  indicando qué debe corregirse.
-                </p>
-
                 {errorRevision && (
                   <p
                     role="alert"
@@ -321,6 +315,7 @@ export function DetalleGestionPanel({
                     disabled={validando}
                     onClick={() => setObservando(true)}
                   >
+                    <Flag aria-hidden />
                     Observar
                   </Button>
 
@@ -329,7 +324,8 @@ export function DetalleGestionPanel({
                     disabled={validando}
                     onClick={confirmarValidacion}
                   >
-                    {validando ? 'Validando...' : 'Validar'}
+                    <Check aria-hidden />
+                    {validando ? 'Validando…' : 'Validar'}
                   </Button>
                 </div>
               </div>

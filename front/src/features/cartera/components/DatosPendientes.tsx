@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { formatearImporteInformado } from '@/shared/lib/decimal'
+import { Ayuda } from '@/shared/ui/Ayuda'
 
 export type EstadoCampos = Record<string, 'informado' | 'no_informado' | 'invalido'> | null
 export type DatosDeudaInformada = {
@@ -36,7 +37,10 @@ function EstadoCampo({ estado }: { estado: string | undefined }) {
 
 export function DatosPendientes({ datos }: { datos: DatosDeudaInformada }) {
   return <section className="space-y-3">
-    <h3 className="text-sm font-semibold">Datos informados de pendientes</h3>
+    <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+      Datos informados de pendientes
+      <Ayuda etiqueta="Sobre los datos de pendientes"><p>Importes informados por la API. No se vuelven a restar créditos ni saldos.</p></Ayuda>
+    </h3>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
       {Object.entries(campos).map(([campo, etiqueta]) => {
         const valor = datos[campo as keyof typeof campos]
@@ -49,14 +53,12 @@ export function DatosPendientes({ datos }: { datos: DatosDeudaInformada }) {
         </Fragment>
       })}
     </dl>
-    <p className="text-xs text-muted-foreground">Importes informados por la API. No se restan nuevamente créditos ni saldos al importe de deuda.</p>
   </section>
 }
 
 export function DireccionPadron({ datos }: { datos: DireccionInformada }) {
   return <section className="space-y-2 text-sm">
     <h3 className="font-semibold">Dirección del padrón</h3>
-    <p className="text-xs text-muted-foreground">Información proveniente de la API.</p>
     <dl className="grid grid-cols-2 gap-2">
       <dt>Dirección</dt><dd>{datos.direccion ?? 'Sin información'}<EstadoCampo estado={datos.estado_campos_institucionales?.direccion} /></dd>
       <dt>Número de puerta</dt><dd>{datos.numero_puerta ?? 'Sin información'}<EstadoCampo estado={datos.estado_campos_institucionales?.numero_puerta} /></dd>

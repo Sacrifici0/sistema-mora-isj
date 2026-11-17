@@ -6,6 +6,7 @@ use App\Integrations\Institucional\ImportadorCobros;
 use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\Padron;
+use App\Services\Sincronizacion\EjecucionesCobros;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,14 +38,14 @@ class ImportadorCobrosTest extends TestCase
             'total' => $total, 'last_page' => (int) ceil($total / $cantidad), 'has_more' => $pagina * $cantidad < $total]];
     }
 
-    private function importar(string $origen = 'GeoPagos', int $cantidad = 100): array
+    private function importar(string $origen = 'Geo Tributo', int $cantidad = 100): array
     {
         return app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', $origen, $cantidad);
     }
 
     public function test_todas_las_paginas_reimportacion_cambios_y_vinculacion_sin_tocar_deuda(): void
     {
-        $fuente = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $padron = Padron::factory()->create(['fuente_id' => $fuente->id, 'cm' => '123']);
         $deuda = Deuda::factory()->vencida()->create(['padron_id' => $padron->id]);
         $original = $deuda->fresh()->getRawOriginal();
@@ -171,11 +172,38 @@ class ImportadorCobrosTest extends TestCase
         DB::table('cobros_informados')->update(['ultima_consulta_en' => now()->addMinute()]);
         $this->assertSame(1, $this->importar()[0]['resumen']['rechazadas']);
         $this->assertSame('100.25', DB::table('cobros_informados')->value('importe_informado'));
-        $r = app(ImportadorCobros::class)->importar('2026-10-26', '2026-10-27', 'GeoPagos')[0];
+        $r = app(ImportadorCobros::class)->importar('2026-10-26', '2026-10-27', 'Geo Tributo')[0];
         $this->assertSame(1, $r['resumen']['creadas']);
         $this->assertSame('con_incidencias', $r['estado']);
         $this->assertDatabaseCount('cobros_informados', 2);
         $ultima = json_decode(DB::table('observaciones_cobros')->orderByDesc('id')->value('incidencias'), true);
         $this->assertContains('El número de cobro también fue informado en otra fecha; requiere revisión.', $ultima);
+    }
+
+    public function test_la_proyeccion_renueva_la_vigencia_cada_latido(): void
+    {
+        $cantidad = 2 * ImportadorCobros::LATIDO;
+        $filas = array_map(fn ($i) => $this->fila(['CM' => (string) (1000 + $i)]), range(1, $cantidad));
+        Http::fakeSequence()->push($this->pagina($filas, 1, $cantidad, $cantidad));
+        $llamadas = 0;
+        $r = app(ImportadorCobros::class)->importar('2026-10-25', '2026-10-26', 'Geo Tributo', $cantidad,
+            vigente: function () use (&$llamadas) {
+                $llamadas++;
+            })[0];
+        // Inicio + 1 página + inicio de la proyección + 2 latidos.
+        $this->assertSame(5, $llamadas);
+        $this->assertSame($cantidad, $r['resumen']['creadas']);
+    }
+
+    public function test_cambio_de_total_entre_paginas_se_avisa_y_no_cuenta_como_completo(): void
+    {
+        Http::fakeSequence()->push($this->pagina([$this->fila()], 1, 2, 1))
+            ->push($this->pagina([$this->fila(['CM' => '456'])], 2, 3, 1))
+            ->push($this->pagina([$this->fila(['CM' => '789'])], 3, 3, 1));
+        $r = $this->importar(cantidad: 1)[0];
+        $this->assertSame('con_incidencias', $r['estado']);
+        $this->assertSame(3, $r['resumen']['creadas']);
+        $this->assertStringContainsString('cambió de 2 a 3 en la página 2', $r['resumen']['avisos'][0]);
+        $this->assertFalse(EjecucionesCobros::completo([...$r, 'provisional' => false]));
     }
 }

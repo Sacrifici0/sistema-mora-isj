@@ -110,7 +110,7 @@ class SincronizacionTest extends TestCase
             && $job->disparo === Sincronizacion::MANUAL
             && $job->userId === $usuario->id);
 
-        $this->assertDatabaseHas('auditorias', ['tipo_operacion' => 'SINCRONIZAR', 'accion' => 'solicitar', 'user_id' => $usuario->id]);
+        $this->assertDatabaseEmpty('auditorias');
     }
 
     public function test_ejecutar_rechaza_si_hay_una_en_curso(): void
@@ -194,13 +194,13 @@ class SincronizacionTest extends TestCase
             '*' => Http::response(['data' => [['CM' => 1], ['CM' => 2]], 'meta' => ['total' => 2]], 200),
         ]);
 
-        Fuente::create(['nombre' => 'GeoPagos', 'tipo' => 'externa']);
+        Fuente::create(['nombre' => 'Geo Tributo', 'tipo' => 'externa']);
 
         $this->actingAs($this->usuarioCon('sincronizar'))
             ->postJson('/api/sincronizacion/probar')
             ->assertOk()
             ->assertJsonPath('sincronizacion.estado', 'ok')
-            ->assertJsonPath('sincronizacion.origen', 'GeoPagos')
+            ->assertJsonPath('sincronizacion.origen', 'Geo Tributo')
             ->assertJsonPath('sincronizacion.cantidad_registros', 2)
             ->assertJsonPath('sincronizacion.tipo', 'prueba');
 
@@ -251,7 +251,7 @@ class SincronizacionTest extends TestCase
 
     public function test_el_historial_expone_el_origen_guardado_y_tolera_fuente_ausente(): void
     {
-        foreach (['GeoPagos', 'SUCIVE', null] as $indice => $origen) {
+        foreach (['Geo Tributo', 'SUCIVE', null] as $indice => $origen) {
             $fuente = $origen ? Fuente::create(['nombre' => $origen, 'tipo' => 'externa']) : null;
             Sincronizacion::create([
                 'fuente_id' => $fuente?->id,
@@ -264,12 +264,12 @@ class SincronizacionTest extends TestCase
         $this->actingAs($this->usuarioCon('ver_sincronizacion'))
             ->getJson('/api/sincronizacion/estado')
             ->assertOk()
-            ->assertJsonPath('ultima_exitosa.origen', 'GeoPagos');
+            ->assertJsonPath('ultima_exitosa.origen', 'Geo Tributo');
 
         $this->actingAs($this->usuarioCon('ver_sincronizacion'))
             ->getJson('/api/sincronizacion')
             ->assertOk()
-            ->assertJsonPath('data.0.origen', 'GeoPagos')
+            ->assertJsonPath('data.0.origen', 'Geo Tributo')
             ->assertJsonPath('data.1.origen', 'SUCIVE')
             ->assertJsonPath('data.2.origen', null);
     }

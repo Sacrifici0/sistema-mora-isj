@@ -1,9 +1,9 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import Pusher from 'pusher-js'
-import { api } from '@/shared/api/http'
+import { api, RAIZ } from '@/shared/api/http'
 import { combinarEjecuciones, type Ejecucion } from './ejecuciones'
 
-type Estado = { historial: Ejecucion[]; websocket_key: string | null; permite_carga_limitada: boolean }
+type Estado = { historial: Ejecucion[]; websocket_key: string | null; limite_maximo: number }
 
 export const ImportacionesContext = createContext<ReturnType<typeof useEstadoImportaciones> | null>(null)
 
@@ -18,7 +18,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
   const [conectado, setConectado] = useState(false)
   const [error, setError] = useState<string>()
   const [cargando, setCargando] = useState(true)
-  const [permiteCargaLimitada, setPermiteCargaLimitada] = useState(false)
+  const [limiteMaximo, setLimiteMaximo] = useState<number>()
   const [intento, setIntento] = useState(0)
   const refrescar = useRef<() => void>(() => {})
   const recibir = useCallback((filas: Ejecucion[]) => setHistorial((previas) => combinarEjecuciones(previas, filas)), [])
@@ -35,7 +35,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
         const datos = await api.get<Estado>('/sincronizacion/importaciones', { signal: abort.signal })
         if (abort.signal.aborted) return
         recibir(datos.historial)
-        setPermiteCargaLimitada(datos.permite_carga_limitada === true)
+        setLimiteMaximo(datos.limite_maximo)
         setError(undefined)
         return datos
       } catch (e) {
@@ -64,7 +64,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
         return
       }
       socket = new Pusher(datos.websocket_key, {
-        cluster: 'mt1', wsHost: window.location.hostname,
+        cluster: 'mt1', wsHost: window.location.hostname, wsPath: RAIZ.slice(0, -1),
         wsPort: Number(window.location.port || 80), wssPort: Number(window.location.port || 443),
         forceTLS: window.location.protocol === 'https:',
         enabledTransports: ['ws', 'wss'], enableStats: false,
@@ -108,7 +108,7 @@ export function useEstadoImportaciones(habilitado: boolean) {
   }, [intento, recibir, habilitado])
 
   return {
-    historial, conectado, error, cargando, recibir, permiteCargaLimitada,
+    historial, conectado, error, cargando, recibir, limiteMaximo,
     actualizar: () => refrescar.current(),
     reconectar: () => { setConectado(false); setIntento((valor) => valor + 1) },
   }

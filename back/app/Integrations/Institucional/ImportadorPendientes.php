@@ -16,33 +16,48 @@ use Throwable;
 
 final class ImportadorPendientes
 {
+    /** Tope del parámetro `limite_por_origen`. */
+    public const LIMITE_MAXIMO = 100_000;
+
+    /** Personas de la página por cédula normalizada (F5: una consulta por página, no por fila). */
+    private array $personas = [];
+
     public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     public function importar(): array
     {
         $resultados = [];
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (Fuente::INSTITUCIONALES as $origen) {
             $resultados[$origen] = $this->importarOrigen($origen);
         }
 
         return $resultados;
     }
 
-    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null, ?int $limite = null): array
+    /**
+     * $limite corta la importación al llegar a esa cantidad de pendientes del origen.
+     * $fechaDesde (AAAA-MM-DD) deja solo deudas con primer vencimiento (DEUDA_DESDE)
+     * desde esa fecha: la API no filtra por fecha, así que se recorre todo el origen.
+     */
+    public function importarOrigen(string $origen, ?\Closure $progreso = null, ?int $ejecucionId = null, ?int $limite = null, ?string $fechaDesde = null): array
     {
-        if ($limite !== null && ($limite !== 10 || ! app()->environment('local'))) {
-            throw new \InvalidArgumentException('La carga limitada de pendientes está disponible solo en desarrollo local y admite 10 registros por origen.');
+        if ($limite !== null && ($limite < 1 || $limite > self::LIMITE_MAXIMO)) {
+            throw new \InvalidArgumentException('El límite por origen debe estar entre 1 y '.self::LIMITE_MAXIMO.'.');
         }
+        if ($fechaDesde !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $fechaDesde)) {
+            throw new \InvalidArgumentException('La fecha desde debe tener formato AAAA-MM-DD.');
+        }
+        $parcial = $limite !== null || $fechaDesde !== null;
         $endpoint = match ($origen) {
-            'GeoPagos' => 'facturas/pendientes',
-            'SUCIVE' => 'sucive/facturas/pendientes',
+            Fuente::GEO_TRIBUTO => 'facturas/pendientes',
+            Fuente::SUCIVE => 'sucive/facturas/pendientes',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
         $fuente = Fuente::firstOrCreate(['nombre' => $origen], ['tipo' => 'externa', 'estado' => 'activo']);
         $inicio = now();
         $id = DB::table('importaciones_institucionales')->insertGetId([
             'fuente_id' => $fuente->id, 'endpoint' => $endpoint, 'estado' => 'en_curso',
-            'parcial' => $limite !== null, 'limite' => $limite, 'fecha_inicio' => $inicio,
+            'parcial' => $parcial, 'limite' => $limite, 'fecha_inicio' => $inicio,
             'ejecucion_id' => $ejecucionId,
             'documentos_ficticios' => config('services.institucional.documentos_ficticios', false),
         ]);
@@ -51,14 +66,34 @@ final class ImportadorPendientes
         $error = null;
         try {
             $progreso?->__invoke('consultando', 0);
-            foreach ($this->cliente->pendientesParaImportar($origen, function (int $cantidad) use (&$total, $limite) {
-                $total = $limite === null ? $cantidad : min($cantidad, $limite);
-            }, $limite ?? 1000) as $pagina) {
+            // Sin filtro de fecha, el límite se cumple con las primeras filas: no hace falta pedir de a 1000.
+            $porPagina = $limite !== null && $fechaDesde === null ? min($limite, 1000) : 1000;
+            $alConocerTotal = function (int $cantidad) use (&$total, $limite, $fechaDesde) {
+                $total = $limite === null || $fechaDesde !== null ? $cantidad : min($cantidad, $limite);
+            };
+            // F1: la cartera cambia mientras se pagina; se avisa y se sigue en vez de abortar.
+            $alCambiarTotal = function (int $anterior, int $nuevo, int $pagina) use (&$resumen) {
+                $resumen['avisos'][] = "El total informado cambió de {$anterior} a {$nuevo} en la página {$pagina}; puede haber registros omitidos o repetidos.";
+            };
+            foreach ($this->cliente->pendientesParaImportar($origen, $alConocerTotal, $porPagina, $alCambiarTotal) as $pagina) {
                 ['filas' => $filas, 'evidencias' => $evidencias] = $pagina;
+                $escaneadas = count($filas);
+                if ($fechaDesde !== null) {
+                    // Una fecha ausente o inválida se conserva para que quede registrada como incidencia.
+                    $filas = array_filter($filas, fn ($fila) => ! is_string($fila['DEUDA_DESDE'] ?? null) || $fila['DEUDA_DESDE'] >= $fechaDesde);
+                }
+                if ($limite !== null) {
+                    $filas = array_slice($filas, 0, $limite - $resumen['recibidas'], true);
+                }
+                // Filas y evidencia original deben conservar la misma posición al filtrar.
+                $evidencias = array_values(array_intersect_key($evidencias, $filas));
+                $filas = array_values($filas);
                 $desplazamiento = $resumen['recibidas'];
                 $resumen['recibidas'] += count($filas);
+                // Con filtro de fecha el avance se mide contra todo el origen.
+                $revisadas = $fechaDesde === null ? count($filas) : $escaneadas;
                 $progreso?->__invoke('procesando', $resumen['recibidas'], $resumen, $total);
-                $resumen = DB::transaction(function () use ($filas, $evidencias, $endpoint, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId) {
+                $resumen = DB::transaction(function () use ($filas, $evidencias, $endpoint, $fuente, $id, $inicio, $resumen, $desplazamiento, $ejecucionId, $revisadas) {
                     if ($ejecucionId !== null) {
                         $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
                         if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
@@ -71,6 +106,7 @@ final class ImportadorPendientes
                     $cms = array_count_values(array_filter(array_map(PendienteInstitucional::cm(...), $filas), fn ($cm) => $cm !== null));
                     $anteriores = DB::table('observaciones_institucionales')->where('importacion_id', $id)
                         ->whereIn('cm', array_keys($cms))->pluck('cm')->flip();
+                    $this->personas = $this->cargarPersonas($filas);
                     foreach ($filas as $indice => $fila) {
                         $cm = PendienteInstitucional::cm($fila);
                         $incidencias = PendienteInstitucional::validar($fila);
@@ -99,20 +135,20 @@ final class ImportadorPendientes
                         ]);
                     }
 
-                    $resumen['revisadas'] += count($filas);
+                    $resumen['revisadas'] += $revisadas;
                     DB::table('importaciones_institucionales')->where('id', $id)
                         ->update(['resumen' => json_encode($resumen, JSON_THROW_ON_ERROR)]);
 
                     return $resumen;
                 });
                 $progreso?->__invoke('consultando', $resumen['recibidas'], $resumen, $total);
-                // La primera página respeta el límite; no solicitar la siguiente en modo local limitado.
-                if ($limite !== null) {
+                if ($limite !== null && $resumen['recibidas'] >= $limite) {
                     break;
                 }
             }
-            $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
-            DB::transaction(function () use ($id, $ejecucionId, $estado, $resumen) {
+            $estado = $resumen['con_incidencias'] || isset($resumen['avisos']) ? 'con_incidencias' : 'ok';
+            $parcial = $parcial || isset($resumen['avisos']);
+            DB::transaction(function () use ($id, $ejecucionId, $estado, $resumen, $parcial) {
                 if ($ejecucionId !== null) {
                     $ejecucion = DB::table('ejecuciones_sincronizacion')->where('id', $ejecucionId)->lockForUpdate()->first();
                     if (! $ejecucion || $ejecucion->estado !== 'en_curso') {
@@ -124,9 +160,11 @@ final class ImportadorPendientes
                 if ($importacion->estado !== 'en_curso') {
                     throw new ImportacionCancelada;
                 }
+                // Una paginación inestable no permite afirmar ausencias.
+                $importacion->parcial = $parcial;
                 $evaluacion = app(AusenciasPendientes::class)->evaluar($importacion);
                 DB::table('importaciones_institucionales')->where('id', $id)->update([
-                    'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
+                    'estado' => $estado, 'parcial' => $parcial, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
                     'evaluacion_ausencias' => $evaluacion, 'fecha_fin' => now(),
                 ]);
             });
@@ -142,14 +180,44 @@ final class ImportadorPendientes
                 default => 'No se pudo completar la importación. Revisá la configuración y la integridad de los datos.',
             };
         }
+        // Con avisos de paginación pudo haber filas omitidas: no sirve para afirmar ausencias (GenerarCorte).
+        $parcial = $parcial || $estado === 'cancelada' || isset($resumen['avisos']);
         DB::table('importaciones_institucionales')->where('id', $id)->where('estado', 'en_curso')->update([
-            'parcial' => $limite !== null || $estado === 'cancelada',
+            'parcial' => $parcial,
             'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $limite !== null || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error,
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $parcial, 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error,
             'evaluacion_ausencias' => DB::table('importaciones_institucionales')->where('id', $id)->value('evaluacion_ausencias')];
+    }
+
+    /**
+     * Contribuyentes que pueden coincidir con las cédulas de la página, agrupados por
+     * cédula normalizada. Incluye documentos locales anteriores a la normalización,
+     * sin fusionarlos a ciegas.
+     *
+     * ponytail: los legados (sin cedula_normalizada) se leen enteros en cada página;
+     * la lista se achica a medida que se normalizan. Si creciera, normalizarlos en una migración.
+     */
+    private function cargarPersonas(array $filas): array
+    {
+        $validar = ! config('services.institucional.documentos_ficticios', false);
+        $cedulas = array_unique(array_filter(array_map(fn ($fila) => CedulaUruguaya::normalizar($fila['DOCUMENTO'] ?? null, $validar), $filas)));
+        if ($cedulas === []) {
+            return [];
+        }
+        $personas = [];
+        $candidatos = Contribuyente::whereIn('cedula_normalizada', $cedulas)
+            ->orWhere(fn ($q) => $q->whereNull('cedula_normalizada')->whereNotNull('documento'))->get();
+        foreach ($candidatos as $c) {
+            $cedula = $c->cedula_normalizada ?? CedulaUruguaya::normalizar($c->documento, $validar);
+            if ($cedula !== null && in_array($cedula, $cedulas, true)) {
+                $personas[$cedula][$c->id] = $c;
+            }
+        }
+
+        return $personas;
     }
 
     private function guardar(int $fuenteId, array $fila, CarbonInterface $fecha, array &$incidencias): array
@@ -180,16 +248,13 @@ final class ImportadorPendientes
         $persona = null;
         $cambioPersona = false;
         if ($cedula !== null) {
-            // Incluye documentos locales anteriores a esta migración, sin fusionarlos a ciegas.
-            $coincidencias = Contribuyente::where('cedula_normalizada', $cedula)
-                ->orWhere(fn ($q) => $q->whereNull('cedula_normalizada')->whereNotNull('documento'))
-                ->get()->filter(fn ($c) => $c->cedula_normalizada === $cedula || CedulaUruguaya::normalizar($c->documento, $validarVerificador) === $cedula);
-            if ($coincidencias->count() > 1) {
+            $coincidencias = $this->personas[$cedula] ?? [];
+            if (count($coincidencias) > 1) {
                 $incidencias[] = 'Hay varias personas locales con la misma cédula; se requiere revisión.';
 
                 return $pendiente;
             }
-            $persona = $coincidencias->first() ?? new Contribuyente;
+            $persona = reset($coincidencias) ?: new Contribuyente;
             $nombre = isset($fila['PERSONA']) && trim($fila['PERSONA']) !== '' ? $fila['PERSONA'] : null;
             if ($persona->exists && $persona->nombre !== null && $nombre !== null && $persona->nombre !== $nombre) {
                 $incidencias[] = 'La misma cédula tiene un nombre informado diferente; se conserva el nombre local.';
@@ -203,6 +268,7 @@ final class ImportadorPendientes
             if ($persona->isDirty() || ! $persona->exists) {
                 $cambioPersona = true;
                 $persona->save();
+                $this->personas[$cedula][$persona->id] = $persona;
             }
         } else {
             $incidencias[] = match (true) {

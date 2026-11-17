@@ -211,18 +211,12 @@ class EjecutorSincronizacionTest extends TestCase
         }
     }
 
-    public function test_audita_cada_endpoint(): void
+    public function test_la_sincronizacion_no_se_audita(): void
     {
         Http::fakeSequence()
             ->push($this->pagina([['CM' => 1]]));
 
-        $s = $this->ejecutar();
-        $this->assertDatabaseHas('auditorias', [
-            'tipo_operacion' => 'SINCRONIZAR',
-            'entidad' => 'sincronizacion',
-            'entidad_id' => $s->id,
-            'accion' => 'ejecutar',
-            'resultado' => 'EXITOSA',
-        ]);
+        $this->ejecutar();
+        $this->assertDatabaseEmpty('auditorias');
     }
 }

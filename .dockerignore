@@ -5,3 +5,4 @@ back/.env
 back/storage/logs/*
 front/node_modules
 front/dist
+back/C

@@ -1,27 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowLeft, CircleNotch, Eye } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/shared/api/http'
 import { formatearEntero, formatearFechaHora } from '@/shared/lib/formato'
+import { FechaHora } from '@/shared/ui/FechaHora'
 import { PanelLateral } from '@/shared/ui/PanelLateral'
-import { enCurso, type Ejecucion } from '../ejecuciones'
+import { Paginacion } from '@/shared/ui/Paginacion'
+import { enCurso, parametrosEjecucion, type Ejecucion } from '../ejecuciones'
 import { EstadoImportacion, ResumenOrigen } from './ResumenOrigen'
 
 export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: { historial: Ejecucion[]; onVolver: () => void; onSeleccionar: (fila: Ejecucion) => void }) {
   return <section className="space-y-4" aria-labelledby="titulo-historial-pendientes">
     <Button variant="ghost" onClick={onVolver}><ArrowLeft aria-hidden />Volver a pendientes</Button>
-    <div><h2 id="titulo-historial-pendientes" className="text-xl font-semibold">Historial de pendientes</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Últimas 20 ejecuciones. Abrí el detalle para consultar los resultados y las incidencias.</p></div>
+    <h2 id="titulo-historial-pendientes" className="text-xl font-semibold">Historial de pendientes</h2>
     <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full text-left text-sm">
-        <thead className="bg-secondary/60"><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Incidencias', 'Detalle'].map(t => <th key={t} scope="col" className="px-4 py-3 font-medium">{t}</th>)}</tr></thead>
+        <thead className="tabla-encabezado"><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Incidencias', 'Detalle'].map(t => <th key={t} scope="col" className="px-4 py-3">{t}</th>)}</tr></thead>
         <tbody>{historial.map(fila => <tr key={fila.id} className="border-t border-border">
-          <td className="px-4 py-3 font-medium">#{fila.id}<span className="block text-xs font-normal text-muted-foreground">{fila.responsable}{fila.periodo && ` · ${fila.periodo}`}{fila.reintento_de_id && ` · Reintento de #${fila.reintento_de_id}`}</span>{fila.limite_por_origen !== null && <span className="block text-xs font-normal text-muted-foreground">Hasta {fila.limite_por_origen} por origen</span>}</td>
-          <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_inicio)}</td>
-          <td className="whitespace-nowrap px-4 py-3">{formatearFechaHora(fila.fecha_fin)}</td>
+          <td className="px-4 py-3 font-medium">#{fila.id}<span className="block text-xs font-normal text-muted-foreground">{fila.responsable}{fila.periodo && ` · ${fila.periodo}`}{fila.reintento_de_id && ` · Reintento de #${fila.reintento_de_id}`}</span>{parametrosEjecucion(fila) && <span className="block text-xs font-normal text-muted-foreground">{parametrosEjecucion(fila)}</span>}</td>
+          <td className="px-4 py-3"><FechaHora valor={fila.fecha_inicio} /></td>
+          <td className="px-4 py-3"><FechaHora valor={fila.fecha_fin} /></td>
           <td className="px-4 py-3"><EstadoImportacion estado={fila.estado} /></td>
           <td className="px-4 py-3 tabular-nums">{formatearEntero(Object.values(fila.origenes).reduce((s, o) => s + (o.resumen?.con_incidencias ?? 0), 0))}</td>
-          <td className="px-4 py-3"><Button size="sm" variant="outline" aria-label={`Ver detalle de la ejecución ${fila.id}`} onClick={() => onSeleccionar(fila)}>Ver detalle</Button></td>
+          <td className="px-4 py-3"><Button size="sm" variant="outline" aria-label={`Ver detalle de la ejecución ${fila.id}`} onClick={() => onSeleccionar(fila)}><Eye aria-hidden />Ver detalle</Button></td>
         </tr>)}</tbody>
       </table>
       {historial.length === 0 && <p className="p-6 text-sm text-muted-foreground">Todavía no hay ejecuciones registradas.</p>}
@@ -42,11 +43,11 @@ export function DetalleImportacion({ ejecucion, onCerrar, puedeReintentar, onRei
       </div>
       {puedeReintentar && onReintentada && ['error', 'cancelada'].includes(ejecucion.estado) && Object.values(ejecucion.origenes).some(o => !['ok', 'con_incidencias'].includes(o.estado)) &&
         <ReintentarPendientes key={ejecucion.id} id={ejecucion.id} onReintentada={onReintentada} />}
-      {ejecucion.limite_por_origen !== null && <p className="text-sm text-muted-foreground">Carga limitada: hasta {ejecucion.limite_por_origen} pendientes por origen.</p>}
+      {parametrosEjecucion(ejecucion) && <p className="text-sm text-muted-foreground">{parametrosEjecucion(ejecucion)}</p>}
       <div className="divide-y divide-border rounded-md border border-border">
         {Object.entries(ejecucion.origenes).map(([nombre, origen]) => <ResumenOrigen key={nombre} nombre={nombre} origen={origen} detenida={!enCurso(ejecucion) || ejecucion.estado === 'deteniendo'} />)}
       </div>
-      {enCurso(ejecucion) ? <p className="text-sm text-muted-foreground">Las incidencias estarán disponibles cuando termine la ejecución.</p>
+      {enCurso(ejecucion) ? <p className="text-sm text-muted-foreground">Las incidencias se ven al terminar la ejecución.</p>
         : <IncidenciasPaginadas key={ejecucion.id} id={ejecucion.id} />}
     </div>}
   </PanelLateral>
@@ -68,7 +69,7 @@ function ReintentarPendientes({ id, onReintentada }: { id: number; onReintentada
   }
   return <div className="space-y-2">
     <p className="text-xs text-muted-foreground">Se consultarán desde el principio únicamente los orígenes fallidos o pendientes. Los resultados anteriores se conservan.</p>
-    <Button variant="outline" disabled={enviando} onClick={() => void reintentar()}>{enviando ? 'Encolando…' : 'Reintentar orígenes pendientes'}</Button>
+    <Button variant="outline" disabled={enviando} onClick={() => void reintentar()}>{enviando ? <CircleNotch className="animate-spin motion-reduce:animate-none" aria-hidden /> : <ArrowClockwise aria-hidden />}{enviando ? 'Encolando…' : 'Reintentar orígenes pendientes'}</Button>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>
 }
@@ -98,31 +99,23 @@ function IncidenciasPaginadas({ id }: { id: number }) {
     titulo.current?.focus({ preventScroll: true })
     titulo.current?.scrollIntoView({ block: 'start' })
   }
-  const controles = datos && <>
-    <Button size="sm" variant="outline" disabled={pagina <= 1} onClick={() => cambiarPagina(pagina - 1)}>Anterior</Button>
-    <span className="text-xs tabular-nums">Página {datos.meta.current_page} de {datos.meta.last_page}</span>
-    <Button size="sm" variant="outline" disabled={pagina >= datos.meta.last_page} onClick={() => cambiarPagina(pagina + 1)}>Siguiente</Button>
-  </>
   return <section className="space-y-4" aria-labelledby="titulo-incidencias">
-    <div><h3 ref={titulo} tabIndex={-1} id="titulo-incidencias" className="font-semibold focus-visible:outline-2 focus-visible:outline-ring">Incidencias</h3>
-      <p className="mt-1 text-xs text-muted-foreground">Una incidencia puede permitir guardar el padrón sin vincularlo a una persona.</p></div>
+    <h3 ref={titulo} tabIndex={-1} id="titulo-incidencias" className="font-semibold focus-visible:outline-2 focus-visible:outline-ring">Incidencias</h3>
     {cargando && <p role="status" className="text-sm">Cargando página {pagina}…</p>}
-    {actual?.error && <div role="alert" className="space-y-2 text-sm text-destructive"><p>{actual.error}</p><Button variant="outline" size="sm" onClick={() => setIntento(v => v + 1)}>Reintentar</Button></div>}
+    {actual?.error && <div role="alert" className="space-y-2 text-sm text-destructive"><p>{actual.error}</p><Button variant="outline" size="sm" onClick={() => setIntento(v => v + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></div>}
     {datos && <>
-      <p role="status" className="text-sm text-muted-foreground">{datos.meta.total === 0 ? 'Esta ejecución no tiene incidencias.' : `${formatearEntero(datos.meta.from ?? 0)} a ${formatearEntero(datos.meta.to ?? 0)} de ${formatearEntero(datos.meta.total)} registros con incidencias`}</p>
-      <nav aria-label="Páginas de incidencias" className="flex flex-wrap items-center justify-between gap-2">
-        {controles}
-      </nav>
+      {datos.meta.total === 0 ? <p role="status" className="text-sm text-muted-foreground">Esta ejecución no tiene incidencias.</p>
+        : <Paginacion meta={datos.meta} sustantivo="registros con incidencias" onCambiar={cambiarPagina} />}
       <ul className="divide-y divide-border">{datos.data.map(fila => <li key={fila.id} className="space-y-2 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">CM {fila.cm ?? 'no informado'}</span><span className="text-xs text-muted-foreground">{fila.origen}</span></div>
-        <p className="text-xs font-medium text-amber-800 dark:text-amber-300">{fila.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Guardado con observaciones'}</p>
+        <p className="text-xs font-medium text-advertencia-texto">{fila.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Guardado con observaciones'}</p>
         <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">{fila.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul>
         <details>
           <summary className="cursor-pointer text-xs underline underline-offset-2">Ver evidencia · Versión n.º {fila.version_id}</summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-sm bg-muted p-3 text-xs" tabIndex={0} aria-label={`JSON del registro ${fila.id}`}>{fila.datos_json}</pre>
         </details>
       </li>)}</ul>
-      {datos.meta.last_page > 1 && <nav aria-label="Páginas de incidencias al pie" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">{controles}</nav>}
+      {datos.meta.last_page > 1 && <Paginacion meta={datos.meta} sustantivo="registros con incidencias" onCambiar={cambiarPagina} className="border-t border-border pt-4" />}
     </>}
   </section>
 }

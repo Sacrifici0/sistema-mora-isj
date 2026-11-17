@@ -34,7 +34,7 @@ class AusenciasPendientesTest extends TestCase
             'ULTIMO_VENCIMIENTO' => '2026-01-01', 'CONVENIO' => 'NO'], $cambios);
     }
 
-    private function importar(array $filas, string $origen = 'GeoPagos', ?int $limite = null, ?\Closure $progreso = null): array
+    private function importar(array $filas, string $origen = 'Geo Tributo', ?int $limite = null, ?\Closure $progreso = null): array
     {
         $this->respuestas->push(['data' => $filas, 'meta' => ['total' => count($filas),
             'current_page' => 1, 'per_page' => $limite ?? 1000, 'last_page' => 1, 'has_more' => false]]);
@@ -107,10 +107,10 @@ class AusenciasPendientesTest extends TestCase
         });
         $this->assertSame('cancelada', $cancelada['estado']);
         $this->respuestas->push('error', 500);
-        $this->assertSame('error', app(ImportadorPendientes::class)->importarOrigen('GeoPagos')['estado']);
+        $this->assertSame('error', app(ImportadorPendientes::class)->importarOrigen('Geo Tributo')['estado']);
         $this->respuestas->push(['data' => [], 'meta' => ['total' => 1, 'current_page' => 1,
             'per_page' => 1000, 'last_page' => 1, 'has_more' => false]]);
-        $this->assertSame('error', app(ImportadorPendientes::class)->importarOrigen('GeoPagos')['estado']);
+        $this->assertSame('error', app(ImportadorPendientes::class)->importarOrigen('Geo Tributo')['estado']);
         $this->assertDatabaseCount('revisiones_pendientes', 0);
     }
 

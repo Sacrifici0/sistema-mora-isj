@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
+import { Coins, Eye, NotePencil } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { SIN_DATO, formatearDiasMora, formatearEntero, formatearFecha } from '@/shared/lib/formato'
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera } from '../types/cartera'
@@ -14,6 +16,7 @@ const COLUMNAS: { titulo: string; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Contribuyente' },
   { titulo: 'Clasificación del deudor' },
   { titulo: 'Segmento' },
+  { titulo: 'Acción sugerida' },
   { titulo: 'Deuda vencida', derecha: true },
   { titulo: 'Última gestión' },
   { titulo: 'Situación' },
@@ -25,6 +28,33 @@ const colorSegmento: Record<number, string> = {
   1: 'text-mora-temprana border-mora-temprana/40',
   2: 'text-mora-inicial border-mora-inicial/40',
   3: 'text-mora-tardia border-mora-tardia/50',
+}
+
+const accionConCanal = ({ nombre, canal }: FilaCartera['acciones_sugeridas'][number]) => canal ? `${nombre} · ${canal}` : nombre
+
+function AccionSugerida({ fila }: { fila: FilaCartera }) {
+  if (fila.segmentos_mora.length === 0) return <span className="text-muted-foreground">{SIN_DATO}</span>
+  const [primera, ...resto] = fila.acciones_sugeridas
+  if (!primera) return <span className="text-xs text-muted-foreground">Sin acción configurada</span>
+  return (
+    <span className="flex max-w-[13rem] items-center gap-1.5">
+      <span className="truncate">{accionConCanal(primera)}</span>
+      {resto.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label={`${resto.length} acciones más: ${resto.map(accionConCanal).join(', ')}`}
+            className="shrink-0 rounded-sm border border-border px-1 text-xs leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            +{resto.length}
+          </TooltipTrigger>
+          <TooltipContent>
+            <ul className="space-y-0.5">{fila.acciones_sugeridas.map((accion, i) => <li key={i}>{accionConCanal(accion)}</li>)}</ul>
+          </TooltipContent>
+        </Tooltip>
+      )}
+    </span>
+  )
 }
 
 type Props = {
@@ -39,15 +69,15 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
   const { puede } = useAuth()
   return (
     <div className="cartera-tabla overflow-auto border-t border-border bg-card">
-      <table className="w-full min-w-[54rem] border-collapse text-sm">
-        <thead>
-          <tr className="sticky top-0 z-10 border-b border-border bg-card">
+      <table className="w-full min-w-[62rem] border-collapse text-sm">
+        <thead className="tabla-encabezado">
+          <tr>
             {COLUMNAS.map(({ titulo, derecha, oculto }) => (
               <th
                 key={titulo}
                 scope="col"
                 className={cn(
-                  'whitespace-nowrap px-2.5 py-2.5 text-left text-xs font-medium text-muted-foreground',
+                  'whitespace-nowrap px-2.5 py-2.5 text-left',
                   derecha && 'text-right',
                 )}
               >
@@ -123,12 +153,16 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                       </span>
                       ))}
                       <span className="block text-xs text-muted-foreground tabular-nums">
-                        {fila.dias_mora === null ? 'Sin calcular' : `${formatearEntero(fila.dias_mora)} días`}
+                        {formatearDiasMora(fila.dias_mora)}
                       </span>
                     </>
                   ) : (
                     'Sin segmento de mora'
                   )}
+                </td>
+
+                <td className="px-2.5 py-2.5 text-xs">
+                  <AccionSugerida fila={fila} />
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
@@ -143,6 +177,10 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
+                  {fila.tiene_pagos_informados && <Tooltip>
+                    <TooltipTrigger asChild><button type="button" onClick={() => onVerDetalle(fila.id)} aria-label="Ver cobros informados" className="mb-1 inline-flex items-center gap-1 rounded-sm text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"><Coins className="size-4" aria-hidden />Cobros informados</button></TooltipTrigger>
+                    <TooltipContent>Hay cobros con motivo PAGO. No se descuentan del saldo institucional ni confirman por sí solos la cancelación total.</TooltipContent>
+                  </Tooltip>}
                   {fila.estado === 'pagada' && <span className="block font-medium text-emerald-700 dark:text-emerald-400">Pagada · {formatearFecha(fila.pago_confirmado_en ?? null)}<span className="block font-normal">{fila.pago_confirmado_por ?? 'Sin confirmación registrada'}</span></span>}
                   <span className={cn('block', !fila.tiene_contacto && 'text-muted-foreground')}>
                     {fila.tiene_contacto ? 'Con contacto operativo' : 'Sin contacto operativo'}
@@ -161,6 +199,7 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                       className="h-7 rounded-sm text-xs"
                       onClick={() => onVerDetalle(fila.id)}
                     >
+                      <Eye aria-hidden />
                       Ver detalle
                     </Button>
 
@@ -170,6 +209,7 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                       className="h-7 rounded-sm text-xs"
                       onClick={() => onGestionar(fila.id)}
                     >
+                      <NotePencil aria-hidden />
                       Gestionar
                     </Button>}
                   </div>

@@ -4,10 +4,10 @@ import {
   PencilSimple, Phone, TrashSimple, WhatsappLogo, type IconProps,
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { formatearEntero } from '@/shared/lib/formato'
 import { actualizarTipoAccion, darDeBajaTipoAccion, guardarSegmentos } from '../api/tiposAccion'
 import type { CanalResumen, Segmento, TipoAccion } from '../types/tipoAccion'
 import { cambiarConfiguracion } from '../configuraciones'
@@ -44,23 +44,16 @@ function OpcionCanal({ icono: Icono, etiqueta }: OpcionCanalProps) {
   )
 }
 
-/** Botones de texto: azul institucional para editar, negro para restaurar, rojo de peligro para eliminar. */
-const TONOS = {
-  neutro: 'text-foreground hover:bg-foreground/10',
-  marca: 'text-marca-texto hover:bg-marca-texto/10',
-  peligro: 'text-peligro hover:bg-peligro/10',
-} as const
-
 type BotonAccionProps = {
   etiqueta: string
-  tono: keyof typeof TONOS
+  variant: 'default' | 'destructive'
   onClick: () => void
   disabled?: boolean
   children: ReactNode
 }
-function BotonAccion({ etiqueta, tono, onClick, disabled, children }: BotonAccionProps) {
+function BotonAccion({ etiqueta, variant, onClick, disabled, children }: BotonAccionProps) {
   return (
-    <Button type="button" size="sm" className={cn('h-8 gap-1.5 rounded-sm border-transparent bg-transparent px-2 text-sm leading-none font-normal', TONOS[tono])} aria-label={etiqueta} onClick={onClick} disabled={disabled}>
+    <Button type="button" variant={variant} className="h-8 gap-1.5 rounded-sm leading-none" aria-label={etiqueta} onClick={onClick} disabled={disabled}>
       {children}
     </Button>
   )
@@ -128,7 +121,6 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
     <tr className={cn('border-b border-border last:border-b-0', inactivo && 'text-muted-foreground')}>
       <td className="px-3 py-2.5">
         <div className="font-medium">{tipo.nombre}</div>
-        {tipo.descripcion && <div className="text-xs text-muted-foreground">{tipo.descripcion}</div>}
       </td>
       {segmentos.map((segmento) => {
         const valor = valorDeCelda(tipo, segmento.id)
@@ -157,25 +149,18 @@ export function FilaTipoAccion({ tipo, segmentos, canales, onEditar, onActualiza
         )
       })}
       <td className="px-3 py-2.5">
-        <span className={cn('inline-block whitespace-nowrap rounded-sm border px-1.5 text-xs leading-5', inactivo ? 'border-border text-muted-foreground' : 'border-border-strong text-foreground')}>
-          {inactivo ? 'Eliminado' : 'Activo'}
-        </span>
-        {tipo.cantidad_acciones > 0 && (
-          <div className="mt-0.5 text-xs text-muted-foreground">
-            {tipo.cantidad_acciones === 1 ? '1 acción registrada' : `${formatearEntero(tipo.cantidad_acciones)} acciones registradas`}
-          </div>
-        )}
+        <Badge variant={inactivo ? 'peligro' : 'exito'}>{inactivo ? 'Inactivo' : 'Activo'}</Badge>
       </td>
       <td className="px-3 py-2.5">
         <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           {ocupado && <CircleNotch className="mr-1 size-4 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Guardando" />}
           {/* Un tipo eliminado solo se puede restaurar; se edita una vez restaurado. */}
           {inactivo ? (
-            <BotonAccion etiqueta={`Restaurar ${tipo.nombre}`} tono="neutro" onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-3.5" aria-hidden />Restaurar</BotonAccion>
+            <BotonAccion etiqueta={`Restaurar ${tipo.nombre}`} variant="default" onClick={() => void reactivar()} disabled={ocupado}><ArrowCounterClockwise className="size-3.5" aria-hidden />Restaurar</BotonAccion>
           ) : (
             <>
-              <BotonAccion etiqueta={`Editar ${tipo.nombre}`} tono="marca" onClick={onEditar} disabled={ocupado}><PencilSimple className="size-3.5" aria-hidden />Editar</BotonAccion>
-              <BotonAccion etiqueta={`Eliminar ${tipo.nombre}`} tono="peligro" onClick={() => void darDeBaja()} disabled={ocupado}><TrashSimple className="size-3.5" aria-hidden />Eliminar</BotonAccion>
+              <BotonAccion etiqueta={`Editar ${tipo.nombre}`} variant="default" onClick={onEditar} disabled={ocupado}><PencilSimple className="size-3.5" aria-hidden />Editar</BotonAccion>
+              <BotonAccion etiqueta={`Eliminar ${tipo.nombre}`} variant="destructive" onClick={() => void darDeBaja()} disabled={ocupado}><TrashSimple className="size-3.5" aria-hidden />Eliminar</BotonAccion>
             </>
           )}
         </div>

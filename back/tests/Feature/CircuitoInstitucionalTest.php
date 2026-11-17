@@ -107,7 +107,7 @@ class CircuitoInstitucionalTest extends TestCase
             $versiones = Event::dispatched(AvanceSincronizacion::class)
                 ->map(fn ($args) => $args[0]->ejecucion)->where('id', $id)->pluck('version')->all();
             $this->assertSame(range(1, count($versiones)), $versiones);
-            $this->assertSame(2, DB::table('auditorias')->where('entidad', 'ejecucion_sincronizacion')->where('entidad_id', $id)->count());
+            $this->assertSame(0, DB::table('auditorias')->where('entidad', 'ejecucion_sincronizacion')->where('entidad_id', $id)->count());
         }
     }
 }

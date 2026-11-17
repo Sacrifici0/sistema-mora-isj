@@ -107,7 +107,7 @@ class SincronizacionMensualTest extends TestCase
         $this->assertStringContainsString('/sucive/', $urls[1]);
         $this->assertDatabaseHas('ejecuciones_sincronizacion', ['id' => $id, 'user_id' => null, 'disparo' => 'mensual', 'estado' => 'ok', 'limite_por_origen' => null]);
         $this->assertNotNull(DB::table('ejecuciones_sincronizacion')->where('id', $id)->value('procesamiento_inicio'));
-        $this->assertSame(2, DB::table('auditorias')->where('entidad', 'ejecucion_sincronizacion')->where('entidad_id', $id)->whereNull('user_id')->where('fuente', 'SISTEMA')->count());
+        $this->assertSame(0, DB::table('auditorias')->where('entidad', 'ejecucion_sincronizacion')->where('entidad_id', $id)->count());
         $this->actingAs($this->usuarioCon('ver_sincronizacion'))->getJson('/api/sincronizacion/importaciones')
             ->assertOk()->assertJsonPath('historial.0.responsable', 'Sistema — programación mensual')
             ->assertJsonPath('historial.0.periodo', '2026-11');
@@ -146,13 +146,13 @@ class SincronizacionMensualTest extends TestCase
         $nuevo = app(EjecucionesSincronizacion::class)->reintentar($id, $usuario)['ejecucion']['id'];
         $servicio = app(EjecucionesSincronizacion::class);
         $servicio->comenzar($nuevo);
-        $servicio->avance($nuevo, 'GeoPagos', ['estado' => 'ok']);
+        $servicio->avance($nuevo, 'Geo Tributo', ['estado' => 'ok']);
         DB::table('ejecuciones_sincronizacion')->where('id', $nuevo)->update(['vence_en' => now()->subMinute()]);
         $servicio->recuperarInterrumpidas();
         $this->assertNotNull($servicio->obtener($nuevo)['procesamiento_inicio']);
         $reintento = $servicio->reintentar($nuevo, $usuario)['ejecucion'];
         $this->assertSame(['SUCIVE'], array_keys($reintento['origenes']));
-        $this->assertSame('ok', $servicio->obtener($nuevo)['origenes']['GeoPagos']['estado']);
+        $this->assertSame('ok', $servicio->obtener($nuevo)['origenes']['Geo Tributo']['estado']);
     }
 
     public function test_reintento_requiere_permisos_y_respeta_ejecucion_activa(): void
@@ -165,6 +165,19 @@ class SincronizacionMensualTest extends TestCase
         app(EjecucionesSincronizacion::class)->iniciar($usuario);
         $this->actingAs($usuario)->postJson("/api/sincronizacion/importaciones/{$id}/reintentar")->assertStatus(409);
         $this->assertDatabaseCount('ejecuciones_sincronizacion', 2);
+    }
+
+    public function test_reintento_conserva_fecha_limite_y_origenes_de_la_carga_manual(): void
+    {
+        $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
+        $id = $this->actingAs($usuario)->postJson('/api/sincronizacion/importaciones', [
+            'origenes' => ['Geo Tributo'], 'fecha_desde' => '2026-01-01', 'limite_por_origen' => 1500,
+        ])->assertStatus(202)->json('ejecucion.id');
+        app(EjecucionesSincronizacion::class)->finalizar($id, 'Interrupción simulada.');
+        $this->postJson("/api/sincronizacion/importaciones/{$id}/reintentar")->assertStatus(202)
+            ->assertJsonPath('ejecucion.fecha_desde', '2026-01-01')->assertJsonPath('ejecucion.limite_por_origen', 1500)
+            ->assertJsonPath('ejecucion.origenes', ['Geo Tributo' => ['estado' => 'pendiente']])
+            ->assertJsonPath('ejecucion.reintento_de_id', $id);
     }
 
     public function test_programacion_diaria_no_se_ejecuta_si_la_mensual_esta_habilitada(): void

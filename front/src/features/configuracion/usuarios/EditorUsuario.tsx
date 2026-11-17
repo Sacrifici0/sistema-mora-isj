@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { ArrowClockwise, X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,8 +39,8 @@ export function EditorUsuario({ seleccion, onCerrar, onGuardado }: Props) {
       </header>
       {datos ? <Formulario cuenta={datos.cuenta} roles={datos.roles} modo={seleccion.modo} onCerrar={cerrar} onGuardado={onGuardado} onOcupado={valor => { ocupado.current = valor }} />
         : <div className="space-y-4 p-6">
-          {error ? <><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={() => { setError(''); setIntento(n => n + 1) }}>Reintentar</Button></> : <p role="status">Cargando usuario…</p>}
-          <Button variant="ghost" onClick={cerrar}>Cancelar</Button>
+          {error ? <><p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p><Button variant="outline" className="h-8 gap-1.5 rounded-sm" onClick={() => { setError(''); setIntento(n => n + 1) }}><ArrowClockwise className="size-3.5" aria-hidden />Reintentar</Button></> : <p role="status">Cargando usuario…</p>}
+          <Button variant="ghost" className="h-8 gap-1.5 rounded-sm" onClick={cerrar}><X className="size-3.5" aria-hidden />Cancelar</Button>
         </div>}
     </SheetContent>
   </Sheet>
@@ -90,7 +91,6 @@ function Formulario({ cuenta, roles, modo, onCerrar, onGuardado, onOcupado }: {
           <div className="space-y-2"><Label htmlFor="usuario-nombre">Nombre</Label><Input id="usuario-nombre" required maxLength={255} value={nombre} onChange={e => setNombre(e.target.value)} autoComplete="name" /></div>
           <div className="space-y-2"><Label htmlFor="usuario-email">Correo</Label><Input id="usuario-email" type="email" required maxLength={255} value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" /></div>
           <fieldset className="space-y-3"><legend className="mb-2 text-sm font-medium">Roles</legend>
-            <p className="text-sm text-muted-foreground">Seleccioná uno o más. Sus permisos se suman.</p>
             {roles.map(rol => <div key={rol.id} className="flex items-center gap-2">
               <Checkbox id={`usuario-rol-${rol.id}`} checked={seleccionados.includes(rol.id)} disabled={enviando || (propia && rol.nombre === 'ADMINISTRADOR')}
                 onCheckedChange={marcado => setSeleccionados(actual => marcado === true ? [...actual, rol.id] : actual.filter(id => id !== rol.id))} />
@@ -100,20 +100,17 @@ function Formulario({ cuenta, roles, modo, onCerrar, onGuardado, onOcupado }: {
           </fieldset>
         </>}
         {pidePassword && <>
-          <p className="text-sm text-muted-foreground">Asigná una contraseña temporal de al menos 12 caracteres. El usuario deberá cambiarla antes de acceder al sistema.{modo === 'password' && ' Se cerrarán sus sesiones anteriores.'}</p>
-          {propia && <p className="text-sm font-medium">Estás restableciendo tu propia contraseña. Tendrás que volver a ingresar con la nueva contraseña temporal.</p>}
-          <div className="space-y-2"><Label htmlFor="usuario-password">Contraseña temporal</Label><Input id="usuario-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
+          {propia && <p className="text-sm font-medium">Vas a tener que volver a ingresar con la nueva contraseña.</p>}
+          <div className="space-y-2"><Label htmlFor="usuario-password">Contraseña temporal (mínimo 12 caracteres)</Label><Input id="usuario-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
           <div className="space-y-2"><Label htmlFor="usuario-confirmacion">Confirmá la contraseña temporal</Label><Input id="usuario-confirmacion" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={confirmacion} onChange={e => setConfirmacion(e.target.value)} /></div>
         </>}
-        {modo === 'estado' && <p className="text-sm">{bloqueado ? 'No podés desactivar tu propia cuenta.' : desactiva
-          ? '¿Querés desactivar esta cuenta? Se bloqueará el acceso y se cerrarán sus sesiones. Su historial y roles se conservarán.'
-          : '¿Querés reactivar esta cuenta? Recuperará el acceso con sus roles actuales. Las sesiones anteriores seguirán invalidadas.'}</p>}
+        {modo === 'estado' && <p className="text-sm">{bloqueado ? 'No podés desactivar tu propia cuenta.' : desactiva ? '¿Querés desactivar esta cuenta?' : '¿Querés reactivar esta cuenta?'}</p>}
       </fieldset>
-      {errores.length > 0 && <div role="alert" className="space-y-1 text-sm text-destructive">{errores.map((error, i) => <p key={i}>{error}</p>)}</div>}
+      {errores.length > 0 && <div role="alert" className="space-y-1 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{errores.map((error, i) => <p key={i}>{error}</p>)}</div>}
     </div>
     <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
-      <Button type="button" variant="outline" disabled={enviando} onClick={onCerrar}>Cancelar</Button>
-      <Button type="submit" variant={modo === 'estado' && desactiva ? 'destructive' : 'default'} disabled={enviando || bloqueado}>{enviando ? 'Guardando…' : modo === 'nuevo' ? 'Crear usuario' : modo === 'password' ? 'Restablecer contraseña' : modo === 'estado' ? (desactiva ? 'Desactivar cuenta' : 'Reactivar cuenta') : 'Guardar cambios'}</Button>
+      <Button type="button" variant="outline" className="h-8 gap-1.5 rounded-sm" disabled={enviando} onClick={onCerrar}><X className="size-3.5" aria-hidden />Cancelar</Button>
+      <Button type="submit" className="h-8 rounded-sm" variant={modo === 'estado' && desactiva ? 'destructive' : 'default'} disabled={enviando || bloqueado}>{enviando ? 'Guardando…' : modo === 'nuevo' ? 'Crear usuario' : modo === 'password' ? 'Restablecer contraseña' : modo === 'estado' ? (desactiva ? 'Desactivar cuenta' : 'Reactivar cuenta') : 'Guardar cambios'}</Button>
     </footer>
   </form>
 }

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ArrowCounterClockwise, ArrowsClockwise, Check, CircleNotch } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -33,7 +34,8 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
   async function enviar(ruta: string, cuerpo: object = {}) {
     setOcupado(true); setError('')
     try { await api.post(ruta, cuerpo); onActualizar() }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la operación.'); setOcupado(false) }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la operación.') }
+    finally { setOcupado(false) }
   }
   function confirmar(e: FormEvent) {
     e.preventDefault()
@@ -44,13 +46,13 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
 
   return <section aria-label="Revisión de cobros y pago" className="space-y-3 text-sm">
     <h3 className="font-semibold">Revisión de cobros y pago</h3>
-    <p className="text-xs text-muted-foreground">La fuente informa el último cobro del período, no todos los pagos. Un cobro puede ser parcial o anterior: verificá en el sistema institucional que la deuda esté totalmente saldada.</p>
+    <p className="text-xs text-muted-foreground">La ausencia y los cobros no confirman el pago automáticamente. Revisá el historial, las fechas y los importes antes de decidir. La confirmación es manual y conserva el usuario, la fecha y la evidencia utilizada.</p>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {revision && <>
       <p>{consulta ? estados[consulta.estado] ?? consulta.estado : 'Todavía no se consultaron cobros para este caso.'}</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={ocupado} onClick={onActualizar}>Actualizar consulta</Button>
-        {autorizada && vigente && <Button size="sm" variant="outline" disabled={ocupado || Boolean(enCurso)} onClick={() => void enviar(`/revisiones-pendientes/${revision.id}/consultar-cobros`)}>Consultar cobros</Button>}
+        <Button size="sm" variant="outline" disabled={ocupado} onClick={onActualizar}><ArrowsClockwise aria-hidden />Actualizar consulta</Button>
+        {autorizada && vigente && <Button size="sm" variant="outline" disabled={ocupado || Boolean(enCurso)} onClick={() => void enviar(`/revisiones-pendientes/${revision.id}/consultar-cobros`)}>{ocupado ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowsClockwise aria-hidden />}Consultar cobros</Button>}
       </div>
       {revision.consultas_cobros.map(c => <details key={c.id} open={c.id === consulta?.id} className="border-l-2 border-border pl-3">
         <summary className="cursor-pointer text-xs">{formatearFechaHora(c.solicitada_en)} · {estados[c.estado] ?? c.estado} · {c.intentos} intentos</summary>
@@ -67,10 +69,10 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
         </div>)}
       </details>)}
       {autorizada && vigente && (pago ? <form onSubmit={confirmar} className="space-y-3 rounded-sm border border-border p-3">
-        <Label htmlFor="observaciones-pago">Observaciones de la verificación</Label>
+        <Label htmlFor="observaciones-pago">Observaciones de la revisión</Label>
         <textarea id="observaciones-pago" className="min-h-20 w-full rounded-sm border border-border bg-background p-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={observaciones} onChange={e => setObservaciones(e.target.value)} />
-        <div className="flex items-start gap-2"><Checkbox id="pago-verificado" checked={verificado} onCheckedChange={valor => setVerificado(valor === true)} required /><Label htmlFor="pago-verificado" className="text-xs">Verifiqué en el sistema institucional que la deuda está totalmente saldada.</Label></div>
-        <Button type="submit" size="sm" disabled={ocupado || !verificado || !observaciones.trim()}>Confirmar deuda saldada</Button>
+        <div className="flex items-start gap-2"><Checkbox id="pago-verificado" checked={verificado} onCheckedChange={valor => setVerificado(valor === true)} required /><Label htmlFor="pago-verificado" className="text-xs">Revisé la ausencia en pendientes y los cobros asociados, y confirmo esta deuda como pagada.</Label></div>
+        <Button type="submit" size="sm" disabled={ocupado || !verificado || !observaciones.trim()}>{ocupado ? <CircleNotch className="animate-spin" aria-hidden /> : <Check aria-hidden />}Confirmar como pagada</Button>
       </form> : <p className="text-xs text-muted-foreground">Se mantiene en revisión. Para confirmar el pago se requiere una consulta completa con un cobro coincidente de motivo PAGO.</p>)}
     </>}
     {detalle.confirmaciones_pago.map(c => <details key={c.id} open={c.id === detalle.confirmacion_pago_id} className="space-y-2">
@@ -83,7 +85,7 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
       {autorizada && c.id === detalle.confirmacion_pago_id && <form className="space-y-2" onSubmit={e => { e.preventDefault(); void enviar(`/confirmaciones-pago/${c.id}/revertir`, { motivo }) }}>
         <Label htmlFor="motivo-reversion">Motivo de la reversión</Label>
         <textarea id="motivo-reversion" className="min-h-20 w-full rounded-sm border border-border bg-background p-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={motivo} onChange={e => setMotivo(e.target.value)} />
-        <Button type="submit" variant="outline" size="sm" disabled={ocupado || !motivo.trim()}>Revertir confirmación</Button>
+        <Button type="submit" variant="outline" size="sm" disabled={ocupado || !motivo.trim()}>{ocupado ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowCounterClockwise aria-hidden />}Revertir confirmación</Button>
       </form>}
     </details>)}
   </section>

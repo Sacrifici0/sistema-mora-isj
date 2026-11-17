@@ -6,7 +6,7 @@ namespace App\Services\Sincronizacion;
 
 use App\Integrations\Institucional\ImportadorCobros;
 use App\Jobs\ConsultarCobrosRevision;
-use App\Services\Auditoria\Auditor;
+use App\Models\Fuente;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,10 +30,6 @@ final class ConsultasRevision
             ]);
             // La conexión de cola usa la misma base: solicitud y trabajo se confirman juntos.
             ConsultarCobrosRevision::dispatch($id)->onConnection('institucional')->onQueue('institucional');
-            if ($usuarioId !== null) {
-                app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'revision_pendientes', $revisionId,
-                    null, ['consulta_id' => $id], Auditor::EXITOSA, 'consultar_cobros', $usuarioId);
-            }
 
             return $id;
         });
@@ -78,7 +74,7 @@ final class ConsultasRevision
         });
         $hasta = CarbonImmutable::tomorrow('America/Montevideo')->toDateString();
         $desde = $caso->fecha_primera_vencida;
-        if (! $desde || $desde >= $hasta || ImportadorCobros::padron($caso->numero_padron) === null || ! in_array($caso->origen, ['GeoPagos', 'SUCIVE'], true)) {
+        if (! $desde || $desde >= $hasta || ImportadorCobros::padron($caso->numero_padron) === null || ! in_array($caso->origen, Fuente::INSTITUCIONALES, true)) {
             $this->fallar($id, 'Faltan una fecha inicial, un padrón o un origen válidos para consultar.', false);
 
             return;
@@ -104,7 +100,8 @@ final class ConsultasRevision
                 $filas = DB::table('observaciones_cobros')->where('importacion_id', $resultado['id']);
                 $pago = (clone $filas)->whereIn('resultado', ['creadas', 'actualizadas', 'sin_cambios'])
                     ->whereRaw("datos->>'MOTIVO_ANULACION' = 'PAGO'")->exists();
-                $estado = $pago ? 'pago_informado' : ($filas->exists() ? 'requiere_interpretacion' : 'sin_coincidencias');
+                $estado = isset($resultado['resumen']['avisos']) ? 'requiere_interpretacion'
+                    : ($pago ? 'pago_informado' : ($filas->exists() ? 'requiere_interpretacion' : 'sin_coincidencias'));
             }
             DB::table('intentos_consulta_revision')->where('id', $intentoId)->update(['estado' => $estado, 'finalizado_en' => now()]);
             DB::table('consultas_revision')->where('id', $id)->update(['estado' => $estado, 'finalizada_en' => now()]);

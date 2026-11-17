@@ -7,35 +7,20 @@ use App\Models\Contribuyente;
 use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\RangoMora;
+use App\Services\Acciones\AccionesDisponiblesService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class CarteraService
 {
-    public function __construct(private readonly MoraActual $mora) {}
+    public function __construct(private readonly MoraActual $mora, private readonly AccionesDisponiblesService $acciones) {}
 
     public function listar(array $filtros): LengthAwarePaginator
     {
-        $query = $this->mora->proyectar(Deuda::query())
-            ->with([
-                'padron' => fn ($q) => $q->withCount(['contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo')]),
-                'padron.contribuyente' => fn ($q) => $q->withCount([
-                    'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
-                    'convenios as convenios_vigentes' => fn ($c) => $c->where('estado', 'vigente'),
-                ]),
-                'tributo',
-                'fuente',
-                'rangoMora',
-            ])
-            ->withCount('facturas')
-            ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
-            ->withMax('acciones as ultima_gestion', 'fecha_hora');
-        $query->selectSub(DB::table('confirmaciones_pago')->whereColumn('id', 'deudas.confirmacion_pago_id')->select('confirmada_en'), 'pago_confirmado_en');
-        $query->selectSub(DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
-            ->whereColumn('c.id', 'deudas.confirmacion_pago_id')->select('u.name'), 'pago_confirmado_por');
-
-        $this->filtrar($query, $filtros);
+        // Se pagina sin la proyección de mora y se proyectan solo las filas de la página:
+        // proyectar todo el filtro evaluaba las reglas de cada deuda antes del LIMIT y en el COUNT.
+        $query = $this->filtrar(Deuda::query(), $filtros);
 
         $orden = $filtros['orden'] ?? 'mora';
         $direccion = $filtros['direccion'] ?? 'desc';
@@ -60,37 +45,86 @@ class CarteraService
                 $query->orderByRaw('('.$this->mora->diasSql().') '.$direccion.' NULLS LAST');
         }
 
-        return $query->orderBy('deudas.id')->paginate($perPage)->appends(request()->query());
+        $pagina = $query->orderBy('deudas.id')->paginate($perPage, ['deudas.id'])->appends(request()->query());
+        $ids = $pagina->getCollection()->pluck('id')->all();
+        $filas = $this->mora->proyectar(Deuda::query())
+            ->with([
+                'padron' => fn ($q) => $q->withCount(['contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo')]),
+                'padron.contribuyente' => fn ($q) => $q->withCount([
+                    'contactos as contactos_activos' => fn ($c) => $c->where('estado', 'activo'),
+                    'convenios as convenios_vigentes' => fn ($c) => $c->where('estado', 'vigente'),
+                ]),
+                'tributo',
+                'fuente',
+                'rangoMora',
+            ])
+            ->withCount('facturas')
+            ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
+            ->selectSub(DB::table('cobros_informados as ci')->selectRaw('COUNT(*) > 0')
+                ->whereColumn('ci.padron_id', 'deudas.padron_id')->whereColumn('ci.fuente_id', 'deudas.fuente_id')
+                ->where('ci.motivo_anulacion', 'PAGO'), 'tiene_pagos_informados')
+            ->selectSub(DB::table('confirmaciones_pago')->whereColumn('id', 'deudas.confirmacion_pago_id')->select('confirmada_en'), 'pago_confirmado_en')
+            ->selectSub(DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
+                ->whereColumn('c.id', 'deudas.confirmacion_pago_id')->select('u.name'), 'pago_confirmado_por')
+            ->withMax('acciones as ultima_gestion', 'fecha_hora')
+            ->whereIn('deudas.id', $ids)
+            ->get()
+            ->sortBy(fn (Deuda $deuda) => array_search($deuda->id, $ids, true))
+            ->values();
+
+        // Acción sugerida: una sola consulta de la matriz para los segmentos de la página.
+        $niveles = $filas->mapWithKeys(fn (Deuda $d) => [$d->id => array_values(array_unique(array_filter(
+            array_column($d->evaluaciones_mora ?? [], 'nivel'), fn ($n) => $n !== null)))]);
+        $configuradas = $niveles->flatten()->isEmpty() ? collect() : $this->acciones->configuradas($niveles->flatten()->unique()->all());
+        foreach ($filas as $deuda) {
+            $deuda->setAttribute('acciones_sugeridas', $configuradas
+                ->filter(fn ($c) => in_array($c->rangoMora->nivel, $niveles[$deuda->id], true))
+                ->map(fn ($c) => ['nombre' => $c->tipoAccion->nombre, 'canal' => $c->canal?->nombre])
+                ->values()->all());
+        }
+
+        return $pagina->setCollection($filas);
     }
 
     public function resumen(array $filtros): array
     {
         $base = $this->filtrar(Deuda::query(), $filtros);
 
-        $totales = (clone $base)
-            ->selectRaw('COUNT(DISTINCT padron_id) AS padrones, SUM(importe_vencido) AS deuda_vencida, COUNT(*) FILTER (WHERE importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE '.$this->mora->sinSegmentoSql().') AS sin_clasificar, COUNT(*) FILTER (WHERE actualizado_institucional_en IS NOT NULL) AS institucionales')
-            ->first();
+        $clase = $filtros['clasificacion_deudor'] ?? null;
+        // Una sola pasada: cada deuda evalúa sus reglas una vez y da sus niveles
+        // (todos y los de la clase filtrada). Antes eran cuatro pasadas completas.
+        $niveles = 'SELECT array_agg(DISTINCT e.nivel) FILTER (WHERE e.nivel IS NOT NULL) AS todos,
+            array_agg(DISTINCT e.nivel) FILTER (WHERE e.nivel IS NOT NULL'.($clase !== null ? ' AND e.codigo = ?' : '').') AS de_clase
+            FROM ('.$this->mora->evaluacionesSql().') e';
+        $porNivel = fn (int $n) => "COUNT(DISTINCT deudas.padron_id) FILTER (WHERE $n = ANY(m.de_clase)) AS padrones_$n,
+            SUM(deudas.importe_vencido) FILTER (WHERE $n = ANY(m.de_clase)) AS deuda_$n, ".$this->mora->idRangoSql((string) $n)." AS rango_$n";
+
+        $consulta = (clone $base)
+            ->join(DB::raw("LATERAL ($niveles) AS m"), DB::raw('true'), '=', DB::raw('true'))
+            ->selectRaw('COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida,
+                COUNT(*) FILTER (WHERE deudas.importe_vencido IS NULL) AS sin_importe, COUNT(*) FILTER (WHERE m.todos IS NULL) AS sin_clasificar,
+                COUNT(*) FILTER (WHERE deudas.actualizado_institucional_en IS NOT NULL) AS institucionales, '.implode(', ', array_map($porNivel, [1, 2, 3])));
+        if ($clase !== null) {
+            $consulta->addBinding($clase, 'join');
+        }
+        $totales = $consulta->first();
 
         $facturas = (clone $base)
             ->join('facturas', 'facturas.deuda_id', '=', 'deudas.id')
             ->count('facturas.id');
 
         $segmentos = [];
-        // Tres consultas acotadas, no una consulta por deuda o clasificación.
-        // EXISTS cuenta una deuda una sola vez dentro de cada segmento.
         foreach ([1, 2, 3] as $nivel) {
-            $porSegmento = clone $base;
-            $this->mora->filtrarSegmento($porSegmento, $nivel, $filtros['clasificacion_deudor'] ?? null);
-            $fila = $porSegmento->selectRaw('COUNT(DISTINCT deudas.padron_id) AS padrones, SUM(deudas.importe_vencido) AS deuda_vencida, '.$this->mora->idRangoSql((string) $nivel).' AS rango_mora_id')->first();
-            if ((int) $fila->padrones === 0) {
+            if ((int) $totales->{"padrones_$nivel"} === 0) {
                 continue;
             }
+            $deuda = $totales->{"deuda_$nivel"};
             $segmentos[] = [
-                'rango_mora_id' => $fila->rango_mora_id === null ? null : (int) $fila->rango_mora_id,
+                'rango_mora_id' => $totales->{"rango_$nivel"} === null ? null : (int) $totales->{"rango_$nivel"},
                 'nombre' => MoraActual::nombreSegmento($nivel),
                 'nivel' => $nivel,
-                'padrones' => (int) $fila->padrones,
-                'deuda_vencida' => $fila->deuda_vencida === null ? null : (string) $fila->deuda_vencida,
+                'padrones' => (int) $totales->{"padrones_$nivel"},
+                'deuda_vencida' => $deuda === null ? null : (string) $deuda,
             ];
         }
 
@@ -183,7 +217,7 @@ class CarteraService
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }
         if (! empty($filtros['q'])) {
-            $patron = '%'.$filtros['q'].'%';
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $documento = CedulaUruguaya::normalizar($filtros['q'], false);
             $query->where(function (Builder $q) use ($patron, $documento) {
                 $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron)

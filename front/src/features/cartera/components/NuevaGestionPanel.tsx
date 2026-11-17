@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
-import { X } from '@phosphor-icons/react'
+import { CircleNotch, FloppyDisk, X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -243,7 +243,7 @@ function ContenidoNuevaGestion({
                 role="status"
                 className="text-sm text-muted-foreground"
               >
-                Cargando acciones y canales disponibles...
+                Cargando acciones y canales disponibles…
               </p>
             ) : disponibilidad ? (
               <>
@@ -315,10 +315,6 @@ function ContenidoNuevaGestion({
                             <div className="rounded-sm border border-input bg-muted/40 px-3 py-2 text-sm">
                               {canalObligatorio.nombre}
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              Este canal está definido por la
-                              configuración de la acción.
-                            </p>
                           </>
                         ) : (
                           <Select
@@ -398,11 +394,6 @@ function ContenidoNuevaGestion({
                           ))}
                         </SelectContent>
                       </Select>
-
-                      <p className="text-xs text-muted-foreground">
-                        Podés dejar la respuesta sin seleccionar
-                        si todavía estás realizando la gestión.
-                      </p>
                     </div>
                   </>
                 )}
@@ -426,6 +417,7 @@ function ContenidoNuevaGestion({
               onClick={onCerrar}
               disabled={guardando}
             >
+              <X aria-hidden />
               Cancelar
             </Button>
 
@@ -438,9 +430,8 @@ function ContenidoNuevaGestion({
                 !disponibilidad
               }
             >
-              {guardando
-                ? 'Registrando...'
-                : 'Registrar gestión'}
+              {guardando ? <CircleNotch className="animate-spin" aria-hidden /> : <FloppyDisk aria-hidden />}
+              {guardando ? 'Registrando…' : 'Registrar gestión'}
             </Button>
           </footer>
         </form>

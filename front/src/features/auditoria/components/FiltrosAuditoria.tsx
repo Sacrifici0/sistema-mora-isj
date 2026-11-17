@@ -4,16 +4,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DatePicker } from '@/components/ui/date-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { CaretDown } from '@phosphor-icons/react'
+import { Broom, CaretDown, Funnel } from '@phosphor-icons/react'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaOperacionAuditoria, etiquetaEntidadAuditoria } from '@/shared/lib/etiquetas'
-import type { FiltrosAuditoria, OpcionesFiltrosAuditoria, ResultadoAuditoria } from '../types/auditoria'
+import type { FiltrosAuditoria, OpcionesFiltrosAuditoria } from '../types/auditoria'
 
-function FiltroSelect({ id, etiqueta, valor, opciones, onCambiar }: { id: string; etiqueta: string; valor: string | undefined; opciones: { valor: string; texto: string }[]; onCambiar: (valor: string | undefined) => void }) {
+function FiltroSelect({ id, etiqueta, valor, opciones, onCambiar }: { id: string; etiqueta: string; valor: string; opciones: { valor: string; texto: string }[]; onCambiar: (valor: string) => void }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{etiqueta}</Label>
-      <Select value={valor ?? 'todos'} onValueChange={v => onCambiar(v === 'todos' ? undefined : v)}>
+      <Select value={valor || 'todos'} onValueChange={v => onCambiar(v === 'todos' ? '' : v)}>
         <SelectTrigger id={id} className="h-8 w-full rounded-sm">
           <SelectValue />
         </SelectTrigger>
@@ -43,6 +43,7 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
     <Popover open={abierto} onOpenChange={setAbierto}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-sm" aria-label={activos === 0 ? 'Filtros' : activos === 1 ? 'Filtros, 1 activo' : `Filtros, ${activos} activos`}>
+          <Funnel aria-hidden />
           Filtros
           {activos > 0 && (
             <span className="rounded-sm bg-secondary px-1.5 text-xs tabular-nums text-foreground">
@@ -59,8 +60,8 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
             <DatePicker
               id="auditoria-desde"
               etiqueta=""
-              value={filtros.desde ?? ''}
-              onChange={v => onAplicar({ desde: v || undefined })}
+              value={filtros.desde}
+              onChange={v => onAplicar({ desde: v })}
             />
           </div>
           <div className="grid gap-1.5">
@@ -68,9 +69,9 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
             <DatePicker
               id="auditoria-hasta"
               etiqueta=""
-              value={filtros.hasta ?? ''}
-              onChange={v => onAplicar({ hasta: v || undefined })}
-              despuesDe={filtros.desde}
+              value={filtros.hasta}
+              onChange={v => onAplicar({ hasta: v })}
+              despuesDe={filtros.desde || undefined}
             />
           </div>
         </div>
@@ -78,9 +79,9 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
         <FiltroSelect
           id="auditoria-usuario"
           etiqueta="Usuario"
-          valor={filtros.user_id?.toString()}
+          valor={filtros.user_id}
           opciones={opciones?.usuarios.map(u => ({ valor: String(u.id), texto: u.nombre })) ?? []}
-          onCambiar={v => onAplicar({ user_id: v ? Number(v) : undefined })}
+          onCambiar={v => onAplicar({ user_id: v })}
         />
 
         <FiltroSelect
@@ -107,7 +108,7 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
             { valor: 'EXITOSA', texto: 'Exitosa' },
             { valor: 'FALLIDA', texto: 'Fallida' }
           ]}
-          onCambiar={v => onAplicar({ resultado: v as ResultadoAuditoria | undefined })}
+          onCambiar={v => onAplicar({ resultado: v })}
         />
 
         <div className="flex justify-end border-t border-border pt-3">
@@ -116,15 +117,9 @@ export function FiltrosAuditoriaMenu({ filtros, opciones, onAplicar }: { filtros
             size="sm"
             className="h-8 rounded-sm"
             disabled={activos === 0}
-            onClick={() => onAplicar({
-              desde: undefined,
-              hasta: undefined,
-              user_id: undefined,
-              entidad: undefined,
-              tipo_operacion: undefined,
-              resultado: undefined
-            })}
+            onClick={() => onAplicar({ desde: '', hasta: '', user_id: '', entidad: '', tipo_operacion: '', resultado: '' })}
           >
+            <Broom aria-hidden />
             Limpiar filtros
           </Button>
         </div>

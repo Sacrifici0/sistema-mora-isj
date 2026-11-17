@@ -13,7 +13,6 @@ use App\Models\ErrorSincronizacion;
 use App\Models\Fuente;
 use App\Models\RegistroOrigen;
 use App\Models\Sincronizacion;
-use App\Services\Auditoria\Auditor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -34,10 +33,7 @@ final class EjecutorSincronizacion
 
     private const MAXIMO_ERRORES_GUARDADOS = 1000; // por endpoint; se siguen contando pero no se insertan
 
-    public function __construct(
-        private readonly ClienteInstitucional $cliente,
-        private readonly Auditor $auditor,
-    ) {}
+    public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     /** @return list<ImportadorInstitucional> */
     public function importadores(): array
@@ -146,23 +142,6 @@ final class EjecutorSincronizacion
         };
 
         $sincronizacion->update([...$contadores, 'estado' => $estado, 'fecha_fin' => now(), 'detalle_error' => $detalle]);
-
-        $this->auditor->registrar(
-            Auditor::SINCRONIZAR,
-            'sincronizacion',
-            $sincronizacion->id,
-            null,
-            [
-                'endpoint' => $importador->endpoint(),
-                'estado' => $estado,
-                'cantidad_registros' => $contadores['cantidad_registros'],
-                'cantidad_errores' => $contadores['cantidad_errores'],
-                'detalle_error' => $detalle,
-            ],
-            $estado === Sincronizacion::OK ? Auditor::EXITOSA : Auditor::FALLIDA,
-            'ejecutar',
-            $userId
-        );
     }
 
     private function procesarPagina(

@@ -13,6 +13,8 @@ import {
 import { actualizarGestion } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
 import { RESULTADOS_GESTION } from '../lib/resultados'
+import { identificarPadron } from '../lib/padron'
+import { SIN_DATO } from '@/shared/lib/formato'
 
 const RESPUESTAS = [
   { valor: 'SIN_RESPUESTA', etiqueta: 'No respondió' },
@@ -107,7 +109,7 @@ export function EditarGestionPanel({
             </SheetTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Gestión #{gestion.id} · Padrón {gestion.deuda.cm ?? 'Sin dato'}
+              Gestión #{gestion.id} · {identificarPadron(gestion.deuda)}
             </p>
           </div>
 
@@ -133,7 +135,7 @@ export function EditarGestionPanel({
                 Acción registrada
               </p>
               <p className="mt-1 text-sm font-medium">
-                {gestion.tipo_accion?.nombre ?? 'Sin dato'}
+                {gestion.tipo_accion?.nombre ?? SIN_DATO}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Canal: {gestion.canal?.nombre ?? 'Sin canal'}
@@ -165,11 +167,6 @@ export function EditarGestionPanel({
                   ))}
                 </SelectContent>
               </Select>
-
-              <p className="text-xs text-muted-foreground">
-                Seleccioná «No respondió» si todavía no se obtuvo
-                una respuesta del contribuyente.
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -197,11 +194,6 @@ export function EditarGestionPanel({
                   ))}
                 </SelectContent>
               </Select>
-
-              <p className="text-xs text-muted-foreground">
-                Indica qué ocurrió como consecuencia de la gestión.
-                Podés actualizarlo mientras esté registrada.
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -248,7 +240,7 @@ export function EditarGestionPanel({
 
             <Button
               type="submit"
-              disabled={guardando || gestion.estado !== 'REGISTRADA'}
+              disabled={guardando || !['REGISTRADA', 'OBSERVADA'].includes(gestion.estado)}
             >
               {guardando ? 'Guardando...' : 'Guardar cambios'}
             </Button>

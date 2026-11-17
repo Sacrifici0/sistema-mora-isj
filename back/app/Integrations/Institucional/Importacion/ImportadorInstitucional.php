@@ -17,7 +17,7 @@ interface ImportadorInstitucional
     /** Clave de EndpointsInstitucionales::CATALOGO, por ejemplo 'sucive/facturas/pendientes'. */
     public function endpoint(): string;
 
-    /** Nombre de la fuente en la tabla `fuentes`: 'GeoPagos' o 'SUCIVE'. */
+    /** Nombre de la fuente en la tabla `fuentes`: 'Geo Tributo' o 'SUCIVE'. */
     public function fuente(): string;
 
     /**

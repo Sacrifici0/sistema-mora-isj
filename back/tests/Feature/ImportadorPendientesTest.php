@@ -45,9 +45,48 @@ class ImportadorPendientesTest extends TestCase
             'last_page' => max(1, (int) ceil($total / 1000)), 'has_more' => $numero * 1000 < $total]];
     }
 
-    private function importar(string $origen = 'GeoPagos'): array
+    private function importar(string $origen = 'Geo Tributo'): array
     {
         return app(ImportadorPendientes::class)->importarOrigen($origen);
+    }
+
+    public function test_filtro_de_fecha_y_limite_conservan_la_evidencia_de_la_fila_correcta(): void
+    {
+        $filas = [
+            $this->fila(['CM' => 1, 'DEUDA_DESDE' => '2024-01-01']),
+            $this->fila(['CM' => 2, 'DEUDA_DESDE' => '2026-01-01', 'IMPORTE_DEUDA' => '42.75']),
+            $this->fila(['CM' => 3, 'DEUDA_DESDE' => '2026-02-01']),
+        ];
+        Http::fake(['*' => Http::response($this->pagina($filas))]);
+        $resultado = app(ImportadorPendientes::class)->importarOrigen('Geo Tributo', limite: 1, fechaDesde: '2026-01-01');
+
+        $this->assertSame('ok', $resultado['estado']);
+        $this->assertSame('omitida_parcial', $resultado['evaluacion_ausencias']);
+        $this->assertDatabaseCount('deudas', 1);
+        $observacion = DB::table('observaciones_institucionales as o')
+            ->join('versiones_pendientes_institucionales as v', 'v.id', '=', 'o.version_id')->first(['o.cm', 'v.datos']);
+        $this->assertSame('2', $observacion->cm);
+        $esperada = $filas[1];
+        ksort($esperada);
+        $this->assertSame($esperada, json_decode($observacion->datos, true));
+        $this->assertDatabaseCount('revisiones_pendientes', 0);
+    }
+
+    public function test_cambio_de_total_no_genera_ausencias_ni_referencia_completa(): void
+    {
+        Http::fakeSequence()
+            ->push($this->pagina([$this->fila(['CM' => 2001])]))
+            ->push($this->pagina(array_map(fn ($cm) => $this->fila(['CM' => $cm]), range(1, 1000)), total: 1002))
+            ->push($this->pagina([$this->fila(['CM' => 1001])], numero: 2, total: 1001));
+        $this->importar();
+        $resultado = $this->importar();
+
+        $this->assertSame('con_incidencias', $resultado['estado']);
+        $this->assertTrue($resultado['parcial']);
+        $this->assertSame('omitida_parcial', $resultado['evaluacion_ausencias']);
+        $this->assertDatabaseHas('importaciones_institucionales', ['id' => $resultado['id'], 'parcial' => true]);
+        $this->assertDatabaseCount('revisiones_pendientes', 0);
+        $this->assertSame(0, Deuda::whereNotNull('ausencia_detectada_en')->count());
     }
 
     public function test_formato_actual_con_padron_numerico_y_fecha_inicial_de_deuda(): void
@@ -144,7 +183,7 @@ class ImportadorPendientesTest extends TestCase
         $filas = array_fill(0, 1000, $this->fila(['CM' => 'invalido']));
         Http::fakeSequence()->push($this->pagina($filas, 1, 1001))->push('error privado', 500);
         $avances = [];
-        $resultado = app(ImportadorPendientes::class)->importarOrigen('GeoPagos',
+        $resultado = app(ImportadorPendientes::class)->importarOrigen('Geo Tributo',
             function ($fase, $cantidad) use (&$avances) {
                 $avances[] = $cantidad;
             });
@@ -258,7 +297,7 @@ class ImportadorPendientesTest extends TestCase
     {
         Http::fakeSequence()->push('traza-privada secreto', 500)->push($this->pagina([$this->fila()]));
         $resultado = app(ImportadorPendientes::class)->importar();
-        $this->assertSame('error', $resultado['GeoPagos']['estado']);
+        $this->assertSame('error', $resultado['Geo Tributo']['estado']);
         $this->assertSame('ok', $resultado['SUCIVE']['estado']);
         $this->assertStringNotContainsString('traza-privada', json_encode($resultado));
         $this->assertDatabaseCount('deudas', 1);
@@ -279,7 +318,7 @@ class ImportadorPendientesTest extends TestCase
 
     public function test_coincidencias_locales_no_se_fusionan_ni_sobrescriben(): void
     {
-        $fuente = Fuente::create(['nombre' => 'GeoPagos']);
+        $fuente = Fuente::create(['nombre' => 'Geo Tributo']);
         $persona = Contribuyente::create(['codigo_contribuyente' => 'demo', 'nombre' => 'Demostración']);
         Padron::create(['fuente_id' => $fuente->id, 'cm' => '123', 'contribuyente_id' => $persona->id]);
         Http::fake(['*' => Http::response($this->pagina([$this->fila()]))]);
@@ -443,5 +482,34 @@ class ImportadorPendientesTest extends TestCase
             ->assertJsonPath('data.deudas.0.importe_total', null);
         $this->assertDatabaseCount('contactos', 1);
         $this->assertDatabaseHas('contactos', ['valor' => 'informado@example.test', 'contribuyente_id' => null]);
+    }
+
+    public function test_fecha_desde_filtra_por_primer_vencimiento_y_un_cambio_de_total_no_aborta(): void
+    {
+        $viejas = array_map(fn ($cm) => $this->fila(['CM' => $cm, 'DEUDA_DESDE' => '2020-01-01']), range(3, 1002));
+        $nuevas = [$this->fila(['CM' => 1, 'DEUDA_DESDE' => '2026-01-01']), $this->fila(['CM' => 2, 'DEUDA_DESDE' => '2025-06-01'])];
+        Http::fakeSequence()->push($this->pagina($viejas, 1, 1001))->push($this->pagina($nuevas, 2, 1002));
+
+        $r = app(ImportadorPendientes::class)->importarOrigen('SUCIVE', fechaDesde: '2025-06-01');
+
+        $this->assertSame('con_incidencias', $r['estado']);
+        $this->assertTrue($r['parcial']);
+        $this->assertSame([2, 1002, 2], [$r['resumen']['recibidas'], $r['resumen']['revisadas'], $r['resumen']['creadas']]);
+        $this->assertStringContainsString('cambió de 1001 a 1002', $r['resumen']['avisos'][0]);
+        $this->assertEqualsCanonicalizing(['1', '2'], Padron::pluck('cm')->all());
+    }
+
+    public function test_limite_por_origen_corta_al_llegar_a_la_cantidad_pedida(): void
+    {
+        $filas = array_map(fn ($cm) => $this->fila(['CM' => $cm, 'DEUDA_DESDE' => $cm % 2 ? '2026-01-01' : '2020-01-01']), range(1, 6));
+        Http::fake(['*' => Http::response($this->pagina($filas))]);
+
+        $r = app(ImportadorPendientes::class)->importarOrigen('Geo Tributo', limite: 2, fechaDesde: '2025-01-01');
+
+        $this->assertSame(['ok', 2, 2], [$r['estado'], $r['limite'], $r['resumen']['recibidas']]);
+        $this->assertEqualsCanonicalizing(['1', '3'], Padron::pluck('cm')->all());
+        Http::assertSent(fn ($solicitud) => $solicitud['per_page'] == 1000);
+        $this->expectException(\InvalidArgumentException::class);
+        app(ImportadorPendientes::class)->importarOrigen('Geo Tributo', limite: ImportadorPendientes::LIMITE_MAXIMO + 1);
     }
 }

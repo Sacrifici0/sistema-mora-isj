@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { CircleNotch, Eye, EyeSlash } from '@phosphor-icons/react'
+import { CircleNotch, Eye, EyeSlash, SignIn } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -64,7 +64,7 @@ export function LoginPage() {
         noValidate
       >
         <img
-          src="/escudo-san-jose.png"
+          src={`${import.meta.env.BASE_URL}escudo-san-jose.png`}
           alt="Escudo de San José"
           width={266}
           height={241}
@@ -157,7 +157,7 @@ export function LoginPage() {
             className="mt-1 h-10 w-full rounded-sm active:translate-y-px"
             disabled={enviando}
           >
-            {enviando && <CircleNotch className="size-4 animate-spin" aria-hidden />}
+            {enviando ? <CircleNotch className="size-4 animate-spin" aria-hidden /> : <SignIn className="size-4" aria-hidden />}
             {enviando ? 'Verificando' : 'Ingresar'}
           </Button>
         </div>

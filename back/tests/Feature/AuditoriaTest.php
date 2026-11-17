@@ -61,21 +61,32 @@ class AuditoriaTest extends TestCase
     {
         $this->registro();
         $this->registro([
-            'tipo_operacion' => Auditor::INICIAR_SESION,
-            'entidad' => 'sesion',
+            'tipo_operacion' => Auditor::VALIDAR,
+            'entidad' => 'accion',
             'resultado' => Auditor::FALLIDA,
         ]);
         $this->registro([
-            'tipo_operacion' => Auditor::INICIAR_SESION,
-            'entidad' => 'sesion',
+            'tipo_operacion' => Auditor::VALIDAR,
+            'entidad' => 'accion',
         ]);
 
         $this->actingAs($this->usuarioCon('ver_auditoria'));
-        $response = $this->getJson('/api/auditoria?tipo_operacion=INICIAR_SESION&resultado=FALLIDA');
+        $response = $this->getJson('/api/auditoria?tipo_operacion=VALIDAR&resultado=FALLIDA');
         $response->assertOk()->assertJsonCount(1, 'data');
 
         $response = $this->getJson('/api/auditoria?entidad=tipo_accion');
         $response->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_no_lista_sesiones_ni_sincronizaciones_anteriores(): void
+    {
+        $visible = $this->registro();
+        foreach (Auditor::OPERACIONES_RETIRADAS as $operacion) {
+            $this->registro(['tipo_operacion' => $operacion, 'entidad' => 'sesion']);
+        }
+
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $this->getJson('/api/auditoria')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $visible);
     }
 
     public function test_filtra_por_usuario_y_fechas(): void
@@ -88,6 +99,42 @@ class AuditoriaTest extends TestCase
         $this->actingAs($usuario);
         $response = $this->getJson("/api/auditoria?user_id={$usuario->id}&desde=2026-10-01&hasta=2026-10-03");
         $response->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
+    }
+
+    public function test_busca_por_accion_usuario_entidad_e_id(): void
+    {
+        $usuario = $this->usuarioCon('ver_auditoria');
+        $usuario->forceFill(['name' => 'Ana Pérez', 'email' => 'ana@imsj.test'])->save();
+        $porAccion = $this->registro(['accion' => 'Cambiar contraseña', 'entidad' => 'usuario', 'entidad_id' => 7]);
+        $porUsuario = $this->registro(['user_id' => $usuario->id, 'entidad' => 'contactos', 'entidad_id' => 8]);
+        $porId = $this->registro(['entidad' => 'muestras', 'entidad_id' => 4321]);
+        $this->registro(['entidad' => 'rol', 'entidad_id' => 9]);
+
+        $this->actingAs($usuario);
+        $ids = fn (string $q) => collect($this->getJson('/api/auditoria?q='.urlencode($q))->assertOk()->json('data'))->pluck('id')->all();
+
+        $this->assertSame([$porAccion], $ids('CONTRASEÑA'));
+        $this->assertSame([$porUsuario], $ids('ana p'));
+        $this->assertSame([$porUsuario], $ids('@imsj'));
+        $this->assertSame([$porId], $ids('muestr'));
+        $this->assertSame([$porId], $ids('432'));
+        $this->assertSame([], $ids('100%'));
+    }
+
+    public function test_deriva_el_nivel_del_resultado(): void
+    {
+        $exitosa = $this->registro();
+        $fallida = $this->registro(['resultado' => Auditor::FALLIDA]);
+        $parcial = $this->registro(['valores_despues' => json_encode(['estado' => 'parcial'])]);
+        $conIncidencias = $this->registro(['valores_despues' => json_encode(['incidencias' => ['total cambió']])]);
+
+        $this->actingAs($this->usuarioCon('ver_auditoria'));
+        $niveles = collect($this->getJson('/api/auditoria')->assertOk()->json('data'))->pluck('nivel', 'id');
+
+        $this->assertSame('exito', $niveles[$exitosa]);
+        $this->assertSame('peligro', $niveles[$fallida]);
+        $this->assertSame('advertencia', $niveles[$parcial]);
+        $this->assertSame('advertencia', $niveles[$conIncidencias]);
     }
 
     public function test_el_detalle_incluye_los_valores(): void

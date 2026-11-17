@@ -113,7 +113,7 @@ $etapa = function (string $nombre, string $escenario, array $fallo = [], ?int $r
         $worker->signal(9);
         $worker->wait();
         file_put_contents($entorno['VALIDACION_BARRERA'].'.liberar', 'lista');
-        $comprobar(DB::table('observaciones_institucionales as o')->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')->where('i.ejecucion_id', $id)->count() === ($fallo['fallo_origen'] === 'GeoPagos' ? 1000 : $cantidad + 1000), 'Se perdió una página confirmada.');
+        $comprobar(DB::table('observaciones_institucionales as o')->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')->where('i.ejecucion_id', $id)->count() === ($fallo['fallo_origen'] === 'Geo Tributo' ? 1000 : $cantidad + 1000), 'Se perdió una página confirmada.');
         $comprobar(DB::table('revisiones_pendientes')->count() === 0, 'Una interrupción generó ausencias.');
         DB::table('ejecuciones_sincronizacion')->where('id', $id)->update(['vence_en' => now()->subMinute()]);
         $comprobar($servicio->recuperarInterrumpidas() === 1, 'No se recuperó la ejecución interrumpida.');
@@ -174,10 +174,10 @@ try {
         $comprobar(DB::table('observaciones_institucionales')->count() === 10 * $cantidad - 2 * intdiv($cantidad, 100), 'Cantidad final de observaciones incorrecta.');
         $comprobar(DB::table('deudas')->count() === 2 * $cantidad && DB::table('contactos')->count() === $contactos, 'La reimportación duplicó entidades.');
     } else {
-        foreach (['GeoPagos', 'SUCIVE'] as $origen) {
+        foreach (['Geo Tributo', 'SUCIVE'] as $origen) {
             $id = $etapa('interrupcion_'.$origen, 'inicial', ['fallo' => 'interrupcion', 'fallo_origen' => $origen]);
             $nuevo = $etapa('recuperacion_'.$origen, 'inicial', reintento: $id);
-            $esperados = $origen === 'SUCIVE' ? ['SUCIVE'] : ['GeoPagos', 'SUCIVE'];
+            $esperados = $origen === 'SUCIVE' ? ['SUCIVE'] : ['Geo Tributo', 'SUCIVE'];
             $comprobar(array_keys($servicio->obtener($nuevo)['origenes']) === $esperados, 'Se repitió un origen ya completado.');
         }
         foreach (['http', 'json'] as $fallo) {

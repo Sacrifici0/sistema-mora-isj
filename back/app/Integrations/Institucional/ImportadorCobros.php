@@ -16,6 +16,9 @@ use Throwable;
 
 final class ImportadorCobros
 {
+    /** Cada cuántas filas proyectadas se renueva la vigencia de la ejecución. */
+    public const LATIDO = 200;
+
     public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     /** Hasta es exclusivo. Cada día/origen queda registrado como un intento independiente. */
@@ -29,7 +32,7 @@ final class ImportadorCobros
         if ($hasta <= $desde || $hasta > CarbonImmutable::tomorrow('America/Montevideo')->toDateString()) {
             throw new InvalidArgumentException('La fecha final debe ser posterior a la inicial y no superar mañana (límite exclusivo).');
         }
-        if (! in_array($origen, ['ambos', 'GeoPagos', 'SUCIVE'], true) || $porPagina < 1 || $porPagina > 1000) {
+        if (! in_array($origen, ['ambos', ...Fuente::INSTITUCIONALES], true) || $porPagina < 1 || $porPagina > 1000) {
             throw new InvalidArgumentException('Origen o cantidad por página inválidos.');
         }
         if ($filtros !== []) {
@@ -43,7 +46,7 @@ final class ImportadorCobros
         }
         $resultados = [];
         for ($dia = CarbonImmutable::parse($desde, 'America/Montevideo'); $dia->toDateString() < $hasta; $dia = $dia->addDay()) {
-            foreach ($origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen] as $fuente) {
+            foreach ($origen === 'ambos' ? Fuente::INSTITUCIONALES : [$origen] as $fuente) {
                 $resultados[] = $this->importarDia($fuente, $dia->toDateString(), $dia->addDay()->toDateString(), $porPagina, $usuarioId, $ejecucionId, $progreso, $vigente);
             }
         }
@@ -55,7 +58,7 @@ final class ImportadorCobros
     {
         $fuente = Fuente::firstOrCreate(['nombre' => $origen], ['tipo' => 'externa', 'estado' => 'activo']);
         $inicio = now();
-        $endpoint = $origen === 'GeoPagos' ? 'facturas/canceladas' : 'sucive/facturas/canceladas';
+        $endpoint = $origen === Fuente::GEO_TRIBUTO ? 'facturas/canceladas' : 'sucive/facturas/canceladas';
         $provisional = $hasta > CarbonImmutable::today('America/Montevideo')->toDateString();
         $id = DB::table('importaciones_cobros')->insertGetId([
             'fuente_id' => $fuente->id, 'usuario_id' => $usuarioId, 'endpoint' => $endpoint,
@@ -70,8 +73,11 @@ final class ImportadorCobros
         try {
             $vigente?->__invoke();
             $progreso?->__invoke($id, $resumen);
+            $alCambiarTotal = function (int $anterior, int $nuevo, int $pagina) use (&$resumen) {
+                $resumen['avisos'][] = "El total informado cambió de {$anterior} a {$nuevo} en la página {$pagina}; puede haber registros omitidos o repetidos.";
+            };
             // Primero conservar todas las páginas; no proyectar una respuesta incompleta.
-            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros, $reintentarHttp) as $pagina => $filas) {
+            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros, $alCambiarTotal, reintentarHttp: $reintentarHttp) as $pagina => $filas) {
                 $vigente?->__invoke();
                 DB::transaction(function () use ($id, $pagina, $filas) {
                     foreach ($filas as $posicion => $fila) {
@@ -99,7 +105,13 @@ final class ImportadorCobros
                         $cms[$cm] = ($cms[$cm] ?? 0) + 1;
                     }
                 }
+                // ponytail: una sola transacción (todo o nada, serializada por el advisory lock);
+                // el latido renueva `vence_en` para que la recuperación no la dé por interrumpida.
+                $proyectadas = 0;
                 foreach (DB::table('observaciones_cobros')->where('importacion_id', $id)->orderBy('id')->cursor() as $observacion) {
+                    if (++$proyectadas % self::LATIDO === 0) {
+                        $vigente?->__invoke();
+                    }
                     $fila = json_decode($observacion->datos, true);
                     $incidencias = CobroInstitucional::validar($fila);
                     $cm = is_array($fila) ? CobroInstitucional::identificador($fila['CM'] ?? null) : null;
@@ -132,7 +144,7 @@ final class ImportadorCobros
 
                 return $resumen;
             });
-            $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
+            $estado = $resumen['con_incidencias'] || isset($resumen['avisos']) ? 'con_incidencias' : 'ok';
         } catch (Throwable $e) {
             $transitorio = $e instanceof ConnectionException || ($e instanceof RequestException && in_array($e->response->status(), [408, 429, 500, 502, 503, 504], true));
             $estado = 'error';

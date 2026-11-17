@@ -1,11 +1,8 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
-@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/catamaran/400.css";
-@import "@fontsource/catamaran/700.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -50,14 +47,29 @@
 }
 
 @theme inline {
-    --font-heading: 'IBM Plex Sans', system-ui, sans-serif;
-    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-heading: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    --font-sans: 'Figtree Variable', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-    /* Aproximación a la tipografía del logo de la Intendencia. */
-    --font-marca: 'Catamaran', 'IBM Plex Sans', system-ui, sans-serif;
+    --font-marca: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    /* Escala tipográfica: h1 de página, título de sección, cuerpo y texto chico. */
+    --text-titulo: 1.5rem;
+    --text-titulo--line-height: 1.2;
+    --text-titulo--letter-spacing: -0.02em;
+    --text-seccion: 1.125rem;
+    --text-seccion--line-height: 1.35;
+    --text-seccion--letter-spacing: -0.01em;
+    --text-cuerpo: 0.875rem;
+    --text-cuerpo--line-height: 1.5;
+    --text-chico: 0.75rem;
+    --text-chico--line-height: 1.4;
     --color-marca: var(--marca);
     --color-marca-texto: var(--marca-texto);
     --color-peligro: var(--peligro);
+    --color-peligro-texto: var(--peligro-texto);
+    --color-exito: var(--exito);
+    --color-exito-texto: var(--exito-texto);
+    --color-advertencia: var(--advertencia);
+    --color-advertencia-texto: var(--advertencia-texto);
     --color-mora-temprana: var(--mora-temprana);
     --color-mora-inicial: var(--mora-inicial);
     --color-mora-tardia: var(--mora-tardia);
@@ -129,6 +141,12 @@
     --marca-texto: #2456a5;
     /* Rojo de acciones destructivas, con la luminosidad y saturación del azul institucional */
     --peligro: oklch(0.52 0.17 25);
+    --peligro-texto: oklch(0.50 0.18 27);
+    /* Estados: mismos tonos que los avisos (Sonner). */
+    --exito: oklch(0.48 0.14 150);
+    --exito-texto: oklch(0.42 0.12 150);
+    --advertencia: oklch(0.54 0.13 65);
+    --advertencia-texto: oklch(0.47 0.12 60);
     /* Segmentos de mora: misma saturación que el azul institucional, de azul (temprana) a rojo (tardía) */
     --mora-temprana: oklch(0.560 0.130 245);
     --mora-inicial: oklch(0.600 0.150 55);
@@ -168,6 +186,11 @@
     --marca: #2456a5;
     --marca-texto: oklch(0.800 0.075 258);
     --peligro: oklch(0.760 0.110 22);
+    --peligro-texto: oklch(0.75 0.15 27);
+    --exito: oklch(0.78 0.15 150);
+    --exito-texto: oklch(0.78 0.15 150);
+    --advertencia: oklch(0.83 0.14 80);
+    --advertencia-texto: oklch(0.83 0.14 80);
     --mora-temprana: oklch(0.760 0.110 245);
     --mora-inicial: oklch(0.790 0.120 60);
     --mora-tardia: oklch(0.760 0.110 22);
@@ -278,6 +301,13 @@ html[data-theme-changing] *::after {
   summary,
   a[href] {
     cursor: pointer;
+    }
+  h1, h2, h3, h4 {
+    @apply font-heading;
+    }
+  /* Encabezado único de las tablas crudas: va en el <thead> o en su <tr>. */
+  .tabla-encabezado th {
+    @apply sticky top-0 z-10 border-b border-border-strong bg-muted text-xs font-semibold text-foreground;
     }
   /* Importes, padrones y conteos se leen en columna: cifras de ancho fijo. */
   .font-mono, table {

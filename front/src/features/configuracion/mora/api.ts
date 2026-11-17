@@ -19,7 +19,7 @@ export type Clasificacion = Omit<DatosClasificacion, 'pad_tipo' | 'modo_codigos'
   modo_codigos: 'incluye' | 'excluye' | null
   codigos: string[] | null
 }
-export type Listado = { data: Clasificacion[]; meta: { current_page: number; last_page: number; total: number } }
+export type Listado = { data: Clasificacion[]; meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null } }
 const base = '/configuracion/clasificaciones-mora'
 export const listar = (pagina: number, signal?: AbortSignal) => api.get<Listado>(`${base}?page=${pagina}`, { signal })
 export const obtener = async (id: number, signal?: AbortSignal) => (await api.get<{ data: Clasificacion }>(`${base}/${id}`, { signal })).data

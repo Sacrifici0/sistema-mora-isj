@@ -1,17 +1,32 @@
 import {
   ArrowsClockwise,
   ChartBar,
+  ChartLineUp,
+  ClipboardText,
   ClockCounterClockwise,
+  Clock,
+  Coins,
   FileText,
   Gear,
   Handshake,
   House,
+  ListChecks,
   PaperPlaneTilt,
   PhoneCall,
   SealCheck,
+  ShieldCheck,
   Users,
   type Icon,
 } from '@phosphor-icons/react'
+import { pestanasConfiguracion } from '../../features/configuracion/permisos.ts'
+
+const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'], Icon> = {
+  'clasificaciones-mora': ChartBar,
+  'tipos-accion': ListChecks,
+  usuarios: Users,
+  'roles-permisos': ShieldCheck,
+  sincronizacion: Clock,
+}
 
 export type ItemNav = {
   clave: string
@@ -23,6 +38,24 @@ export type ItemNav = {
   /** Permiso del backend necesario para ver la sección. */
   permiso?: string
   algunoDeLosPermisos?: string[]
+  /** Subopciones: el padre se marca activo cuando lo está alguna de ellas. */
+  hijos?: ItemNav[]
+}
+
+export const perteneceA = (item: ItemNav, pathname: string): boolean =>
+  [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta)) ||
+  (item.hijos ?? []).some((hijo) => perteneceA(hijo, pathname))
+
+/**
+ * Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve
+ * al usuario. Un padre con subopciones se muestra si queda al menos una visible.
+ */
+export function itemsVisibles(items: ItemNav[], puede: (ruta: string) => boolean): ItemNav[] {
+  return items.flatMap((item) => {
+    if (!item.hijos) return item.ruta && puede(item.ruta) ? [item] : []
+    const hijos = itemsVisibles(item.hijos, puede)
+    return hijos.length ? [{ ...item, hijos }] : []
+  })
 }
 
 /**
@@ -36,9 +69,21 @@ export const navegacion: ItemNav[] = [
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
   { clave: 'pagos', etiqueta: 'Pagos', icono: FileText },
+  { clave: 'seguimiento', etiqueta: 'Seguimiento', icono: ChartLineUp, ruta: '/seguimiento', permiso: 'ver_seguimiento' },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
-  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion', permiso: 'ver_sincronizacion' },
+  {
+    clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, permiso: 'ver_sincronizacion',
+    hijos: [
+      { clave: 'sincronizacion-pendientes', etiqueta: 'Pendientes', icono: ClipboardText, ruta: '/sincronizacion/pendientes' },
+      { clave: 'sincronizacion-cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/sincronizacion/cobros' },
+    ],
+  },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
-  { clave: 'configuracion', etiqueta: 'Configuración', icono: Gear, ruta: '/configuracion', algunoDeLosPermisos: ['administrar_clasificaciones_mora', 'administrar_tipos_accion'] },
+  {
+    clave: 'configuracion', etiqueta: 'Configuración', icono: Gear,
+    hijos: pestanasConfiguracion.map(({ valor, nombre }) => ({
+      clave: `configuracion-${valor}`, etiqueta: nombre, icono: iconosConfiguracion[valor], ruta: `/configuracion/${valor}`,
+    })),
+  },
 ]

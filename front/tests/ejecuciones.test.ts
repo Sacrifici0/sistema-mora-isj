@@ -22,3 +22,9 @@ test('limita el historial a las veinte ejecuciones más recientes', () => {
   assert.equal(resultado[0].id, 30)
   assert.equal(resultado[19].id, 11)
 })
+
+test('los parámetros de una ejecución se resumen en una línea', async () => {
+  const { parametrosEjecucion } = await import('../src/features/sincronizacion/ejecuciones.ts')
+  assert.equal(parametrosEjecucion({ limite_por_origen: null, fecha_desde: null }), null)
+  assert.equal(parametrosEjecucion({ limite_por_origen: 1500, fecha_desde: '2025-01-31' }), 'Hasta 1.500 por origen · Primer vencimiento desde 31/01/2025')
+})

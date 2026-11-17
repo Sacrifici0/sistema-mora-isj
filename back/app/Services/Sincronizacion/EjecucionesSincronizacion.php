@@ -7,8 +7,8 @@ namespace App\Services\Sincronizacion;
 use App\Events\AvanceSincronizacion;
 use App\Integrations\Institucional\ImportacionCancelada;
 use App\Jobs\SincronizarPendientes;
+use App\Models\Fuente;
 use App\Models\User;
-use App\Services\Auditoria\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,8 +33,6 @@ class EjecucionesSincronizacion
                     $origen['estado'] = 'cancelada';
                 }
             }
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $fila['id'],
-                null, ['estado' => $fila['estado']], Auditor::EXITOSA, 'detener', $user->id);
 
             return $fila;
         });
@@ -54,12 +52,12 @@ class EjecucionesSincronizacion
         return $user->estado === 'activo' && $user->tienePermiso('ver_sincronizacion');
     }
 
-    public function iniciar(?User $user, ?int $limite = null, string $origen = 'ambos', ?string $periodo = null, ?CarbonImmutable $programadaPara = null, ?int $reintentoDe = null): array
+    public function iniciar(?User $user, ?int $limite = null, ?string $fechaDesde = null, array $origenes = Fuente::INSTITUCIONALES, ?string $periodo = null, ?CarbonImmutable $programadaPara = null, ?int $reintentoDe = null): array
     {
-        abort_if($limite !== null && (! app()->environment('local') || $limite !== 10), 403,
-            'La carga limitada de pendientes está disponible solo en desarrollo local.');
-        $origenes = $origen === 'ambos' ? ['GeoPagos', 'SUCIVE'] : [$origen];
-        $resultado = DB::transaction(function () use ($user, $limite, $origenes, $periodo, $programadaPara, $reintentoDe) {
+        // Mismo orden siempre: Geo Tributo primero.
+        $origenes = array_values(array_intersect(Fuente::INSTITUCIONALES, $origenes));
+        abort_if($origenes === [], 422, 'Seleccioná al menos un origen.');
+        $resultado = DB::transaction(function () use ($user, $limite, $fechaDesde, $origenes, $periodo, $programadaPara, $reintentoDe) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
             if ($periodo !== null && $reintentoDe === null) {
                 $existente = DB::table('ejecuciones_sincronizacion')->where('periodo', $periodo)->whereNull('reintento_de_id')->first();
@@ -72,20 +70,17 @@ class EjecucionesSincronizacion
                 return ['nueva' => false, 'ejecucion' => $this->serializar($activa)];
             }
             $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-                'user_id' => $user?->id, 'estado' => 'en_cola', 'version' => 1, 'parcial' => $limite !== null,
+                'user_id' => $user?->id, 'estado' => 'en_cola', 'version' => 1,
                 'disparo' => $user === null ? 'mensual' : ($reintentoDe !== null ? 'reintento' : 'manual'),
                 'periodo' => $periodo, 'programada_para' => $programadaPara?->toIso8601String(), 'reintento_de_id' => $reintentoDe,
-                'limite_por_origen' => $limite,
+                'parcial' => $limite !== null || $fechaDesde !== null || count($origenes) < count(Fuente::INSTITUCIONALES),
+                'limite_por_origen' => $limite, 'fecha_desde' => $fechaDesde,
                 'origenes' => json_encode(array_fill_keys($origenes, ['estado' => 'pendiente'])),
                 'mensaje' => 'Esperando al trabajador de sincronización.',
                 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
             ]);
             // Cola de base de datos: la tarea y la ejecución se confirman juntas.
             SincronizarPendientes::dispatch($id)->onConnection('institucional')->onQueue('institucional');
-            app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                null, ['alcance' => $limite === null ? 'completo' : 'limitado', 'limite_por_origen' => $limite, 'origenes' => $origenes,
-                    'periodo' => $periodo, 'reintento_de_id' => $reintentoDe,
-                    'responsable' => $user === null ? 'Sistema — programación mensual' : $user->name], Auditor::EXITOSA, 'iniciar', $user?->id, sistema: $user === null);
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -117,7 +112,7 @@ class EjecucionesSincronizacion
                 throw ValidationException::withMessages(['ejecucion' => 'No hay orígenes fallidos o pendientes para reintentar.']);
             }
 
-            return $this->iniciar($user, $anterior->limite_por_origen, count($origenes) === 2 ? 'ambos' : $origenes[0],
+            return $this->iniciar($user, $anterior->limite_por_origen, $anterior->fecha_desde, $origenes,
                 $anterior->periodo, $anterior->programada_para ? CarbonImmutable::parse($anterior->programada_para) : null, $id);
         });
     }
@@ -240,11 +235,6 @@ class EjecucionesSincronizacion
                 'parcial' => $fila['parcial'],
                 'vence_en' => now()->addMinutes(15),
             ]);
-            if ($fila['fecha_fin'] !== null) {
-                app(Auditor::class)->registrar(Auditor::SINCRONIZAR, 'ejecucion_sincronizacion', $id,
-                    null, ['estado' => $fila['estado']], $fila['estado'] === 'error' ? Auditor::FALLIDA : Auditor::EXITOSA,
-                    'finalizar', $registro->user_id, sistema: $registro->disparo === 'mensual');
-            }
 
             return $this->obtener($id);
         });
@@ -263,7 +253,9 @@ class EjecucionesSincronizacion
             'origenes' => json_decode($fila->origenes, true), 'mensaje' => $fila->mensaje,
             'fecha_inicio' => $fila->fecha_inicio, 'fecha_fin' => $fila->fecha_fin,
             'parcial' => (bool) $fila->parcial,
-            'limite_por_origen' => $fila->limite_por_origen ?? ($fila->parcial && $fila->estado !== 'cancelada' ? 100 : null),
+            'limite_por_origen' => $fila->limite_por_origen ?? ($fila->parcial && $fila->estado !== 'cancelada' && ! $fila->fecha_desde
+                && count(json_decode($fila->origenes, true)) === count(Fuente::INSTITUCIONALES) ? 100 : null),
+            'fecha_desde' => $fila->fecha_desde,
         ];
     }
 

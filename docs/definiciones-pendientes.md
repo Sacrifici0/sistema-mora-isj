@@ -268,6 +268,15 @@ No borrar una decisión reemplazada: registrar otra fila que la sustituya.
 | 27/10/2026 | INT-05 | Supuesto adoptado (provisional) | Un registro que no llega en un recorrido **completo** del endpoint queda marcado con `registros_origen.ausente_desde`. No se borra ni se infiere la causa, y la marca se limpia si el registro reaparece. Si el recorrido quedó incompleto o hubo claves ilegibles, no se marcan ausencias. | Matías A. (técnica) | Pruebas de ausencia y reaparición. | Cierre de casos y reconciliación. | Al acordar con la Intendencia qué significa una ausencia. |
 | 27/10/2026 | INT-07 | Supuesto adoptado (provisional) | Por cada registro de origen se guarda la clave, el sha256 del registro normalizado, la entidad aplicada y la primera y la última sincronización que lo vieron. No se guarda el cuerpo del registro. Los errores se guardan con un mensaje propio, nunca con el cuerpo HTTP (INT-09). | Matías A. (técnica) | Migración `2026_10_27_100000_historial_y_registros_de_origen`. | GM-45. | Al acordar el detalle y la retención con SEG-02. |
 
+Actualización del 08/11/2026 — ALC-02 / INT-07 / SEG-02 / USR-01: para comparar una
+muestra fija de padrones entre dos fechas se guardan cortes con cifras y referencias,
+sin nombres ni documentos ([criterios](modelado/cortes-seguimiento.md)). Los indicadores
+son un supuesto provisional del equipo: distinguen deuda informada, gestiones y cobros
+informados, sin llamarlos recaudación ni efectividad y sin atribuir causalidad. Los
+permisos `ver_seguimiento` y `gestionar_seguimiento` se reparten de forma provisional:
+ADMINISTRADOR y ANALISTA, ambos; APROBADOR, solo ver. Siguen abiertas la validación de
+los indicadores con el cliente y la retención de los cortes.
+
 Actualización del 27/10/2026 — DOM-01 / DOM-02 / DOM-04 / DOM-06 / DOM-07:
 Matías define que `DOCUMENTO` contiene la cédula uruguaya de la persona nombrada
 en el registro. Se adopta CI normalizada y validada para identificar contribuyentes,
@@ -301,3 +310,4 @@ no confirma por sí sola una regla de negocio.
 | 12/10/2026 | Revisión de arquitectura previa a los Sprints 2 a 7 ([informe](revision-arquitectura-2026-10-12.md)): se adopta el grano de la deuda sincronizada (DOM-06/DOM-07) y se documentan trece candidatos de profundización. |
 | 20/10/2026 | API institucional v2.0.0: paginado y filtros (INT-03), GeoPat renombrado como SUCIVE y `CM` sin uso cruzado entre orígenes (DOM-03). |
 | 27/10/2026 | Sincronización completa (GM-43, GM-44, GM-45): se adoptan de forma provisional la ejecución diaria configurable (INT-03), la aplicación por página con idempotencia por hash (INT-04), la marca de ausencias sin borrado (INT-05) y los registros de origen sin cuerpos (INT-07). |
+| 08/11/2026 | Cortes de seguimiento sobre muestras de padrones: criterios provisionales para ALC-02, INT-07, SEG-02 y USR-01 ([detalle](modelado/cortes-seguimiento.md)). |

@@ -3,7 +3,7 @@ import { construirQuery } from '@/features/cartera/api/cartera'
 import type { DetalleAuditoria, FiltrosAuditoria, OpcionesFiltrosAuditoria, RespuestaAuditoria } from '../types/auditoria'
 
 export function listarAuditoria(filtros: FiltrosAuditoria): Promise<RespuestaAuditoria> {
-  return api.get<RespuestaAuditoria>(`/auditoria${construirQuery(filtros)}`)
+  return api.get<RespuestaAuditoria>(`/auditoria${construirQuery({ ...filtros, per_page: 25 })}`)
 }
 
 export async function obtenerRegistroAuditoria(id: number): Promise<DetalleAuditoria> {

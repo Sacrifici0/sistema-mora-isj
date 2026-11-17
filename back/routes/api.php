@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CarteraController;
+use App\Http\Controllers\Api\CorteMuestraController;
+use App\Http\Controllers\Api\MuestraController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\ContribuyenteController;
@@ -133,6 +135,23 @@ Route::post(
 
     Route::get('/configuracion/sincronizacion', [\App\Http\Controllers\Api\ProgramacionMensualController::class, 'index']);
     Route::put('/configuracion/sincronizacion', [\App\Http\Controllers\Api\ProgramacionMensualController::class, 'update']);
+
+    // /muestras/previsualizar antes de /muestras/{muestra}, igual que /cartera/resumen.
+    Route::middleware('can:gestionar_seguimiento')->group(function () {
+        Route::get('/muestras/previsualizar', [MuestraController::class, 'previsualizar']);
+        Route::post('/muestras', [MuestraController::class, 'store']);
+        Route::patch('/muestras/{muestra}/estado', [MuestraController::class, 'estado'])->whereNumber('muestra');
+        Route::patch('/muestras/{muestra}/periodicidad', [MuestraController::class, 'periodicidad'])->whereNumber('muestra');
+        Route::post('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'store'])
+            ->whereNumber('muestra')->middleware('throttle:3,1');
+    });
+    Route::middleware('can:ver_seguimiento')->group(function () {
+        Route::get('/muestras', [MuestraController::class, 'index']);
+        Route::get('/muestras/{muestra}', [MuestraController::class, 'show'])->whereNumber('muestra');
+        Route::get('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'index'])->whereNumber('muestra');
+        Route::get('/muestras/{muestra}/comparacion', [CorteMuestraController::class, 'comparacion'])->whereNumber('muestra');
+    });
+
     Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
         ->middleware('can:ver_sincronizacion');
     Route::get('/sincronizacion/importaciones/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'incidencias'])

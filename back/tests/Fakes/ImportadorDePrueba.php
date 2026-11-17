@@ -33,7 +33,7 @@ class ImportadorDePrueba implements ImportadorInstitucional
 
     public function fuente(): string
     {
-        return 'GeoPagos';
+        return 'Geo Tributo';
     }
 
     public function filtros(): array

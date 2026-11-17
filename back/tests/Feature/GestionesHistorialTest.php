@@ -94,6 +94,43 @@ class GestionesHistorialTest extends TestCase
             ->assertJsonPath('data.0.id', $accion->id);
     }
 
+    public function test_la_busqueda_trata_los_comodines_como_texto(): void
+    {
+        Accion::factory()->count(2)->create();
+
+        $this->actingAs($this->usuarioCon('ver_cartera'))
+            ->getJson('/api/gestiones?q='.urlencode('%'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_busca_por_numero_de_padron(): void
+    {
+        $accion = Accion::factory()->create();
+        $accion->deuda->padron->update(['numero_padron' => '48213']);
+        Accion::factory()->create();
+
+        $this->actingAs($this->usuarioCon('ver_cartera'))
+            ->getJson('/api/gestiones?q=4821')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $accion->id)
+            ->assertJsonPath('data.0.deuda.numero_padron', '48213');
+    }
+
+    public function test_filtra_por_contribuyente(): void
+    {
+        $accion = Accion::factory()->create();
+        Accion::factory()->create();
+        $contribuyenteId = $accion->deuda->padron->contribuyente_id;
+
+        $this->actingAs($this->usuarioCon('ver_cartera'))
+            ->getJson("/api/gestiones?contribuyente_id={$contribuyenteId}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $accion->id);
+    }
+
     public function test_el_detalle_muestra_las_revisiones_con_su_autor(): void
     {
         $usuario = $this->usuarioCon('ver_cartera');

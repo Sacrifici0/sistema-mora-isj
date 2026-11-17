@@ -34,7 +34,7 @@ class VersionesPendientesTest extends TestCase
             'ULTIMO_VENCIMIENTO' => '2026-01-01', 'CONVENIO' => 'NO'], $cambios);
     }
 
-    private function importar(mixed $fila, string $origen = 'GeoPagos'): array
+    private function importar(mixed $fila, string $origen = 'Geo Tributo'): array
     {
         $this->respuestas->push(['data' => [$fila], 'meta' => ['total' => 1,
             'current_page' => 1, 'per_page' => 1000, 'last_page' => 1, 'has_more' => false]]);

@@ -23,7 +23,7 @@ if ($pagina < 1 || $cantidad < 1 || $cantidad > 1000 || ($_GET['include_total'] 
     http_response_code(422);
     exit('Paginación inválida.');
 }
-$origen = str_contains($ruta, '/sucive/') ? 'SUCIVE' : 'GeoPagos';
+$origen = str_contains($ruta, '/sucive/') ? 'SUCIVE' : 'Geo Tributo';
 file_put_contents(getenv('VALIDACION_PETICIONES'), json_encode(['origen' => $origen, 'pagina' => $pagina])."\n", FILE_APPEND | LOCK_EX);
 if (($config['fallo_origen'] ?? null) === $origen && $pagina === ($config['fallo_pagina'] ?? 2)) {
     if (($config['fallo'] ?? '') === 'interrupcion') {

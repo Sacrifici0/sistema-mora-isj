@@ -12,7 +12,8 @@ class ConsultaAuditoriaService
 {
     public function listar(array $filtros): LengthAwarePaginator
     {
-        $consulta = Auditoria::query()->with('usuario:id,name');
+        $consulta = Auditoria::query()->with('usuario:id,name')
+            ->whereNotIn('tipo_operacion', Auditor::OPERACIONES_RETIRADAS);
 
         $this->filtrar($consulta, $filtros);
 
@@ -37,6 +38,7 @@ class ConsultaAuditoriaService
             'entidades' => Auditoria::query()
                 // Solo los últimos meses: un DISTINCT sobre toda la tabla recorrería todas las particiones.
                 ->where('fecha_hora', '>=', CarbonImmutable::now()->subMonths(3)->startOfMonth())
+                ->whereNotIn('tipo_operacion', Auditor::OPERACIONES_RETIRADAS)
                 ->distinct()
                 ->orderBy('entidad')
                 ->pluck('entidad')
@@ -47,12 +49,9 @@ class ConsultaAuditoriaService
                 Auditor::CREAR,
                 Auditor::ACTUALIZAR,
                 Auditor::ELIMINAR,
-                Auditor::INICIAR_SESION,
-                Auditor::CERRAR_SESION,
                 Auditor::EJECUTAR,
                 Auditor::VALIDAR,
                 Auditor::OBSERVAR,
-                Auditor::SINCRONIZAR,
             ],
 
             'resultados' => [
@@ -87,6 +86,16 @@ class ConsultaAuditoriaService
 
         if (! empty($filtros['resultado'])) {
             $consulta->where('resultado', $filtros['resultado']);
+        }
+
+        if (! empty($filtros['q'])) {
+            $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
+            $consulta->where(fn (Builder $q) => $q
+                ->where('accion', 'ilike', $patron)
+                ->orWhere('entidad', 'ilike', $patron)
+                ->orWhereRaw('entidad_id::text ilike ?', [$patron])
+                ->orWhereIn('user_id', User::query()->select('id')
+                    ->where(fn (Builder $u) => $u->where('name', 'ilike', $patron)->orWhere('email', 'ilike', $patron))));
         }
     }
 }

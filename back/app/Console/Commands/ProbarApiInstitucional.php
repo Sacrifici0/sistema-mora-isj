@@ -13,7 +13,7 @@ class ProbarApiInstitucional extends Command
 {
     protected $signature = 'institucional:probar';
 
-    protected $description = 'Prueba la conexión con la API institucional (GeoPagos) y muestra el resultado.';
+    protected $description = 'Prueba la conexión con la API institucional (Geo Tributo) y muestra el resultado.';
 
     public function handle(ClienteInstitucional $cliente): int
     {

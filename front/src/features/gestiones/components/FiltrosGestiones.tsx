@@ -4,16 +4,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DatePicker } from '@/components/ui/date-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, Funnel, X } from '@phosphor-icons/react'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import type { FiltrosGestiones, OpcionesFiltrosGestiones } from '../types/gestiones'
 
-function FiltroSelect({ id, etiqueta, valor, opciones, onCambiar }: { id: string; etiqueta: string; valor: string | undefined; opciones: { valor: string; texto: string }[]; onCambiar: (valor: string | undefined) => void }) {
+function FiltroSelect({ id, etiqueta, valor, opciones, onCambiar }: { id: string; etiqueta: string; valor: string; opciones: { valor: string; texto: string }[]; onCambiar: (valor: string) => void }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{etiqueta}</Label>
-      <Select value={valor ?? 'todos'} onValueChange={v => onCambiar(v === 'todos' ? undefined : v)}>
+      <Select value={valor || 'todos'} onValueChange={v => onCambiar(v === 'todos' ? '' : v)}>
         <SelectTrigger id={id} className="h-8 w-full rounded-sm">
           <SelectValue placeholder="Seleccionar" />
         </SelectTrigger>
@@ -43,6 +43,7 @@ export function FiltrosGestionesMenu({ filtros, opciones, onAplicar }: { filtros
     <Popover open={abierto} onOpenChange={setAbierto}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-sm" aria-label={activos === 0 ? 'Filtros' : activos === 1 ? 'Filtros, 1 activo' : `Filtros, ${activos} activos`}>
+          <Funnel aria-hidden />
           Filtros
           {activos > 0 && (
             <span className="rounded-sm bg-secondary px-1.5 text-xs tabular-nums text-foreground">
@@ -59,8 +60,8 @@ export function FiltrosGestionesMenu({ filtros, opciones, onAplicar }: { filtros
             <DatePicker
               id="filtro-desde"
               etiqueta="Desde"
-              value={filtros.desde ?? ''}
-              onChange={v => onAplicar({ desde: v || undefined })}
+              value={filtros.desde}
+              onChange={v => onAplicar({ desde: v })}
             />
           </div>
           <div className="grid gap-1.5">
@@ -68,8 +69,8 @@ export function FiltrosGestionesMenu({ filtros, opciones, onAplicar }: { filtros
             <DatePicker
               id="filtro-hasta"
               etiqueta="Hasta"
-              value={filtros.hasta ?? ''}
-              onChange={v => onAplicar({ hasta: v || undefined })}
+              value={filtros.hasta}
+              onChange={v => onAplicar({ hasta: v })}
               despuesDe={filtros.desde}
             />
           </div>
@@ -78,25 +79,25 @@ export function FiltrosGestionesMenu({ filtros, opciones, onAplicar }: { filtros
         <FiltroSelect
           id="filtro-responsable"
           etiqueta="Responsable"
-          valor={filtros.user_id ? String(filtros.user_id) : undefined}
+          valor={filtros.user_id}
           opciones={(opciones?.usuarios ?? []).map(u => ({ valor: String(u.id), texto: u.nombre }))}
-          onCambiar={v => onAplicar({ user_id: v ? Number(v) : undefined })}
+          onCambiar={v => onAplicar({ user_id: v })}
         />
 
         <FiltroSelect
           id="filtro-tipo"
           etiqueta="Tipo de acción"
-          valor={filtros.tipo_accion_id ? String(filtros.tipo_accion_id) : undefined}
+          valor={filtros.tipo_accion_id}
           opciones={(opciones?.tipos_accion ?? []).map(t => ({ valor: String(t.id), texto: t.nombre }))}
-          onCambiar={v => onAplicar({ tipo_accion_id: v ? Number(v) : undefined })}
+          onCambiar={v => onAplicar({ tipo_accion_id: v })}
         />
 
         <FiltroSelect
           id="filtro-canal"
           etiqueta="Canal"
-          valor={filtros.canal_id ? String(filtros.canal_id) : undefined}
+          valor={filtros.canal_id}
           opciones={(opciones?.canales ?? []).map(c => ({ valor: String(c.id), texto: c.nombre }))}
-          onCambiar={v => onAplicar({ canal_id: v ? Number(v) : undefined })}
+          onCambiar={v => onAplicar({ canal_id: v })}
         />
 
         <FiltroSelect
@@ -113,15 +114,9 @@ export function FiltrosGestionesMenu({ filtros, opciones, onAplicar }: { filtros
             size="sm"
             className="h-8 rounded-sm"
             disabled={activos === 0}
-            onClick={() => onAplicar({
-              desde: undefined,
-              hasta: undefined,
-              user_id: undefined,
-              tipo_accion_id: undefined,
-              canal_id: undefined,
-              estado: undefined
-            })}
+            onClick={() => onAplicar({ desde: '', hasta: '', user_id: '', tipo_accion_id: '', canal_id: '', estado: '' })}
           >
+            <X aria-hidden />
             Limpiar filtros
           </Button>
         </div>

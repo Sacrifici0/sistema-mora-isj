@@ -17,11 +17,12 @@ export function puedeAcceder(perfil: PerfilAcceso, ruta: string): boolean {
   const permisos: Record<string, string> = {
     cartera: 'ver_cartera', contribuyentes: 'ver_cartera', gestiones: 'ver_cartera',
     auditoria: 'ver_auditoria', sincronizacion: 'ver_sincronizacion',
+    seguimiento: 'ver_seguimiento',
   }
   return Boolean(seccion && permisos[seccion] && perfil.permisos.includes(permisos[seccion]))
 }
 
 export function destinoInicial(perfil: PerfilAcceso): string {
-  return ['/cartera', '/gestiones', '/auditoria', '/sincronizacion', '/configuracion']
+  return ['/cartera', '/gestiones', '/seguimiento', '/auditoria', '/sincronizacion', '/configuracion']
     .find(ruta => puedeAcceder(perfil, ruta)) ?? '/sin-accesos'
 }

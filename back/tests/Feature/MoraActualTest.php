@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Canal;
+use App\Models\ConfiguracionAccionMora;
 use App\Models\Deuda;
 use App\Models\RangoMora;
+use App\Models\TipoAccion;
 use Database\Seeders\ClasificacionesMoraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -83,5 +86,29 @@ class MoraActualTest extends TestCase
             ->assertJsonPath('data.1.segmento.id', $inicial->id)->assertJsonPath('data.2.segmento.id', $inicial->id);
         $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('padrones', 3)
             ->assertJsonPath('deuda_vencida', '60.00')->assertJsonCount(2, 'segmentos');
+    }
+
+    public function test_la_cartera_sugiere_las_acciones_habilitadas_para_el_segmento(): void
+    {
+        $this->seed(ClasificacionesMoraSeeder::class);
+        $this->travelTo(Carbon::parse('2026-10-27 12:00:00', 'America/Montevideo'));
+        $temprana = RangoMora::factory()->temprana()->create();
+        $inicial = RangoMora::factory()->inicial()->create();
+        $canal = Canal::factory()->create(['nombre' => 'SMS']);
+        $configurar = fn (string $nombre, RangoMora $rango, array $extra = []) => ConfiguracionAccionMora::factory()->create([
+            'tipo_accion_id' => TipoAccion::factory()->create(['nombre' => $nombre])->id, 'rango_mora_id' => $rango->id, ...$extra]);
+        $configurar('Recordatorio', $temprana, ['canal_id' => $canal->id]);
+        $configurar('Aviso', $temprana);
+        $configurar('Deshabilitada', $temprana, ['habilitado' => false]);
+        $configurar('Intimación', $inicial);
+        Deuda::factory()->create(['fecha_primera_vencida' => '2026-10-17']);
+        Deuda::factory()->create(['fecha_primera_vencida' => null]);
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+
+        $this->getJson('/api/cartera?orden=mora&direccion=desc')->assertOk()
+            ->assertJsonPath('data.0.acciones_sugeridas', [
+                ['nombre' => 'Aviso', 'canal' => null], ['nombre' => 'Recordatorio', 'canal' => 'SMS'],
+            ])
+            ->assertJsonPath('data.1.acciones_sugeridas', []);
     }
 }

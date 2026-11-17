@@ -58,7 +58,7 @@ class CobrosPadronTest extends TestCase
 
     public function test_identifica_por_origen_y_cm_sin_vinculo_no_filtra_titulares_ni_modifica_saldos(): void
     {
-        $geopagos = Fuente::factory()->create(['nombre' => 'GeoPagos']);
+        $geopagos = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
         $sucive = Fuente::factory()->create(['nombre' => 'SUCIVE']);
         $padron = Padron::factory()->create(['fuente_id' => $geopagos->id, 'cm' => '123']);
         $deuda = Deuda::factory()->vencida()->create(['padron_id' => $padron->id]);
@@ -73,7 +73,7 @@ class CobrosPadronTest extends TestCase
             ->assertJsonPath('data.0.importe_informado', '9007199254740993.12')
             ->assertJsonPath('data.0.numero_cobro', '9223372036854775807')
             ->assertJsonPath('data.0.hora_cobro', null)->assertJsonPath('data.0.otros_padrones', 1)
-            ->assertJsonPath('data.0.vinculacion_pendiente', true)->assertJsonPath('fuente.nombre', 'GeoPagos')
+            ->assertJsonPath('data.0.vinculacion_pendiente', true)->assertJsonPath('fuente.nombre', 'Geo Tributo')
             ->assertJsonPath('ultima_observacion_padron.incidencias.0', 'Padrón pendiente de vinculación.');
         $this->assertStringNotContainsString('Nombre privado', $r->getContent());
         $this->assertStringNotContainsString('12345678', $r->getContent());

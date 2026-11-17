@@ -30,13 +30,13 @@ class AuthSeeder extends Seeder
         // Incorporar las nuevas capacidades exclusivas sin reemplazar permisos existentes.
         $admin->permisos()->syncWithoutDetaching($porNombre(array_keys(CatalogoPermisos::PROTEGIDOS)));
         if ($analista->wasRecentlyCreated) {
-            $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria']));
+            $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria', 'ver_seguimiento', 'gestionar_seguimiento']));
         }
         if ($notificador->wasRecentlyCreated) {
             $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
         }
         if ($aprobador->wasRecentlyCreated) {
-            $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria', 'confirmar_pagos']));
+            $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria', 'confirmar_pagos', 'ver_seguimiento']));
         }
 
         $usuarios = [

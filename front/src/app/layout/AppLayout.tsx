@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { Suspense, useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { puedeAcceder } from '@/shared/auth/accesos'
 import { CircleNotch, Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
@@ -16,13 +16,10 @@ import { cn } from '@/shared/lib/utils'
 import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useTheme } from '@/shared/theme/useTheme'
-import { navegacion, type ItemNav } from './navegacion'
+import { itemsVisibles, navegacion, perteneceA, type ItemNav } from './navegacion'
 import { ImportacionesProvider } from '@/features/sincronizacion/ImportacionesProvider'
 import { useImportaciones } from '@/features/sincronizacion/useImportaciones'
 import { enCurso } from '@/features/sincronizacion/ejecuciones'
-
-const perteneceA = (item: ItemNav, pathname: string) =>
-  [item.ruta, ...(item.prefijos ?? [])].some((ruta) => ruta && pathname.startsWith(ruta))
 
 export function AppLayout() {
   const { usuario } = useAuth()
@@ -48,7 +45,9 @@ export function AppLayout() {
           </h1>
           <MenuUsuario />
         </header>
-        <Outlet />
+        <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Cargando…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
     </ImportacionesProvider>
@@ -150,10 +149,8 @@ function Rail() {
   const { usuario } = useAuth()
   const { historial } = useImportaciones()
   const sincronizando = historial.some(enCurso)
-  const { pathname } = useLocation()
   const [contraida, setContraida] = useState(leerContraida)
-  // Solo secciones implementadas y permitidas: un ícono deshabilitado no le sirve al usuario.
-  const elementos = navegacion.filter(item => item.ruta && usuario && puedeAcceder(usuario, item.ruta))
+  const elementos = usuario ? itemsVisibles(navegacion, (ruta) => puedeAcceder(usuario, ruta)) : []
 
   function alternar() {
     setContraida((previo) => {
@@ -175,7 +172,7 @@ function Rail() {
       {/* Mismo margen superior que el contenido (p-4 / lg:p-6) y mismo alto que la fila del título: quedan alineados. */}
       <div className="mt-4 flex h-11 shrink-0 items-center gap-2.5 px-2.5 lg:mt-6">
         <img
-          src="/escudo-san-jose.png"
+          src={`${import.meta.env.BASE_URL}escudo-san-jose.png`}
           alt="Intendencia de San José"
           width={266}
           height={241}
@@ -191,32 +188,14 @@ function Rail() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-1 px-2.5 py-3">
-        {elementos.map((item) => {
-          const { clave, etiqueta, icono: Icono, ruta } = item
-          const cargando = clave === 'sincronizacion' && sincronizando
-          const etiquetaAccesible = cargando ? `${etiqueta}: en curso` : etiqueta
-          return (
-            <ConTooltip key={clave} activo={contraida} etiqueta={etiquetaAccesible}>
-              <NavLink
-                to={ruta ?? '/'}
-                aria-label={etiquetaAccesible}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                    contraida ? 'w-9' : 'w-full',
-                    (isActive || perteneceA(item, pathname)) &&
-                      'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
-                  )
-                }
-              >
-                {cargando
-                  ? <CircleNotch className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-                  : <Icono className="size-5 shrink-0" weight="regular" aria-hidden />}
-                <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
-              </NavLink>
-            </ConTooltip>
-          )
-        })}
+        {elementos.map((item) => (
+          <div key={item.clave} className="flex shrink-0 flex-col gap-1">
+            <EnlaceNav item={item} contraida={contraida} cargando={item.clave === 'sincronizacion' && sincronizando} />
+            {item.hijos?.map((hijo) => (
+              <EnlaceNav key={hijo.clave} item={hijo} contraida={contraida} subitem />
+            ))}
+          </div>
+        ))}
 
         <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
           <button
@@ -235,5 +214,47 @@ function Rail() {
         </ConTooltip>
       </div>
     </nav>
+  )
+}
+
+function EnlaceNav({ item, contraida, cargando = false, subitem = false }: {
+  item: ItemNav
+  contraida: boolean
+  cargando?: boolean
+  subitem?: boolean
+}) {
+  const { pathname } = useLocation()
+  const { etiqueta, icono: Icono } = item
+  const etiquetaAccesible = cargando ? `${etiqueta}: en curso` : etiqueta
+  // Un padre sin ruta propia lleva a su primera subopción.
+  const destino = item.ruta ?? item.hijos?.[0]?.ruta ?? '/'
+  // Con una subopción activa, la marca lateral queda en ella y el padre solo se resalta.
+  const hijoActivo = item.hijos?.some((hijo) => perteneceA(hijo, pathname)) ?? false
+
+  return (
+    <ConTooltip activo={contraida} etiqueta={etiquetaAccesible}>
+      <NavLink
+        to={destino}
+        aria-label={etiquetaAccesible}
+        className={({ isActive }) =>
+          cn(
+            'relative flex h-9 shrink-0 items-center gap-3 rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            contraida ? 'w-9' : 'w-full',
+            subitem && !contraida && 'h-8 pl-9',
+            hijoActivo
+              ? 'text-foreground'
+              : (isActive || perteneceA(item, pathname)) &&
+                'bg-sidebar-accent text-foreground before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:bg-primary',
+          )
+        }
+      >
+        {cargando
+          ? <CircleNotch className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+          : !subitem || contraida
+            ? <Icono className="size-5 shrink-0" weight="regular" aria-hidden />
+            : null}
+        <span className={cn('truncate', contraida && 'sr-only')}>{etiqueta}</span>
+      </NavLink>
+    </ConTooltip>
   )
 }

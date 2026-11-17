@@ -41,6 +41,7 @@ final class ResolverDeuda
                     ->where('t.consulta_id', $consulta->id)->where('t.estado', 'pago_informado')
                     ->where('o.id', $observacionId)->where('i.fuente_id', $deuda->fuente_id)
                     ->whereIn('i.estado', ['ok', 'con_incidencias'])
+                    ->whereRaw("i.resumen->'avisos' IS NULL")
                     ->whereIn('o.resultado', ['creadas', 'actualizadas', 'sin_cambios'])
                     ->select('o.datos', 'i.fecha_desde', 'i.fecha_hasta')->first() : null;
             $datos = $evidencia ? json_decode($evidencia->datos, true) : null;

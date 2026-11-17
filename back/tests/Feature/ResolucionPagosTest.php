@@ -42,7 +42,7 @@ class ResolucionPagosTest extends TestCase
             'per_page' => $cantidad, 'last_page' => 1, 'has_more' => false]];
     }
 
-    private function pendientes(bool $presente, string $origen = 'GeoPagos'): void
+    private function pendientes(bool $presente, string $origen = 'Geo Tributo'): void
     {
         $this->respuestas->push($this->pagina($presente ? [[
             'CM' => 123, 'NUMERO_PADRON' => '00123', 'PERSONA' => 'Persona ficticia', 'DOCUMENTO' => '12345672',
@@ -51,7 +51,7 @@ class ResolucionPagosTest extends TestCase
         $this->assertSame('ok', app(ImportadorPendientes::class)->importarOrigen($origen)['estado']);
     }
 
-    private function caso(string $origen = 'GeoPagos'): int
+    private function caso(string $origen = 'Geo Tributo'): int
     {
         $this->pendientes(true, $origen);
         $this->pendientes(false, $origen);
@@ -83,7 +83,7 @@ class ResolucionPagosTest extends TestCase
     {
         return $this->postJson("/api/revisiones-pendientes/{$caso}/confirmar-pago", [
             'observacion_cobro_id' => $evidencia ?? DB::table('observaciones_cobros')->orderByDesc('id')->value('id'),
-            'verificado_en_origen' => true, 'observaciones' => 'Verificado en el sistema institucional.',
+            'verificado_en_origen' => true, 'observaciones' => 'Revisé la ausencia y los cobros asociados.',
         ]);
     }
 
@@ -130,6 +130,27 @@ class ResolucionPagosTest extends TestCase
         $this->assertDatabaseHas('cobros_informados', ['motivo_anulacion' => null]);
     }
 
+    public function test_cobro_historico_se_muestra_sin_descontar_el_saldo_ni_confirmar_una_deuda_presente(): void
+    {
+        $this->respuestas->push($this->pagina([[
+            'CM' => 1001, 'NUMERO_PADRON' => 100001, 'IMPORTE_DEUDA' => '14018.52',
+            'DEUDA_DESDE' => '2025-09-05', 'ULTIMO_VENCIMIENTO' => '2026-10-08',
+        ]], 1000));
+        app(ImportadorPendientes::class)->importarOrigen('Geo Tributo');
+        $this->respuestas->push($this->pagina([$this->cobro([
+            'CM' => 1001, 'NUMERO_PADRON' => 100001, 'NUMERO_COBRO' => 728024,
+            'FECHA_COBRO' => '2026-04-30', 'IMPORTE_TOTAL' => '1961.00',
+        ])]));
+        app(ImportadorCobros::class)->importar('2025-05-09', '2026-11-17', 'Geo Tributo', filtros: ['cm' => 1001, 'numero_padron' => 100001]);
+
+        $this->actingAs($this->usuarioCon('ver_cartera', 'confirmar_pagos'));
+        $this->getJson('/api/cartera')->assertOk()->assertJsonPath('data.0.importe_vencido', '14018.52')
+            ->assertJsonPath('data.0.tiene_pagos_informados', true)->assertJsonPath('data.0.estado', 'pendiente');
+        $this->assertDatabaseCount('revisiones_pendientes', 0);
+        $this->assertDatabaseCount('confirmaciones_pago', 0);
+        $this->assertSame('14018.52', Deuda::first()->importe_vencido);
+    }
+
     public function test_reintentos_transitorios_son_tres_y_conservan_todos_los_intentos(): void
     {
         $caso = $this->caso();
@@ -162,6 +183,25 @@ class ResolucionPagosTest extends TestCase
         $this->procesar($nueva);
         $this->assertDatabaseHas('consultas_revision', ['id' => $nueva, 'estado' => 'fallida']);
         $this->assertDatabaseCount('cobros_informados', 0);
+    }
+
+    public function test_cobro_en_paginacion_inestable_se_conserva_pero_no_habilita_confirmacion(): void
+    {
+        $caso = $this->caso();
+        $consulta = DB::table('consultas_revision')->value('id');
+        $filas = [$this->cobro(), ...array_map(fn ($cm) => $this->cobro(['CM' => $cm]), range(1000, 1098))];
+        $this->respuestas->push(['data' => $filas, 'meta' => ['total' => 101, 'current_page' => 1,
+            'per_page' => 100, 'last_page' => 2, 'has_more' => true]])
+            ->push(['data' => [$this->cobro(['CM' => 1099]), $this->cobro(['CM' => 1100])],
+                'meta' => ['total' => 102, 'current_page' => 2, 'per_page' => 100, 'last_page' => 2, 'has_more' => false]]);
+        $this->procesar($consulta);
+        $this->assertDatabaseHas('consultas_revision', ['id' => $consulta, 'estado' => 'requiere_interpretacion']);
+        $evidencia = DB::table('observaciones_cobros')->where('resultado', 'creadas')->value('id');
+        $this->assertNotNull($evidencia);
+        $this->actingAs($this->usuarioCon('ver_cartera', 'confirmar_pagos'));
+        $this->confirmar($caso, $evidencia)->assertUnprocessable();
+        $this->assertDatabaseCount('confirmaciones_pago', 0);
+        $this->assertSame('100.00', Deuda::first()->importe_vencido);
     }
 
     public function test_reversion_exige_motivo_conserva_historial_y_permite_reconfirmar(): void
@@ -216,6 +256,43 @@ class ResolucionPagosTest extends TestCase
         $this->assertDatabaseCount('confirmaciones_pago', 0);
     }
 
+    public function test_cortes_congelan_la_confirmacion_manual_y_conservan_historial_tras_reaparicion(): void
+    {
+        $caso = $this->caso();
+        $this->consultar($caso, [$this->cobro()]);
+        $usuario = $this->usuarioCon('ver_cartera', 'confirmar_pagos', 'ver_seguimiento');
+        $this->actingAs($usuario);
+        $deuda = Deuda::first();
+        $muestra = \App\Models\Muestra::create(['nombre' => 'Historial de pago', 'criterio' => ['tipo' => 'individual'], 'creada_por' => $usuario->id]);
+        $muestra->padrones()->attach($deuda->padron_id);
+        $generador = app(\App\Services\Seguimiento\GenerarCorte::class);
+        $antes = $generador->generar($muestra, 'manual', $usuario->id);
+        $confirmacion = $this->confirmar($caso)->assertOk()->json('confirmacion_id');
+        $this->travel(1)->minute();
+        $pagada = $generador->generar($muestra, 'manual', $usuario->id);
+        $filaPagada = DB::table('corte_padrones')->where('corte_id', $pagada->id)->first();
+        $this->assertSame('pagada', $filaPagada->estado_deuda);
+        $this->assertSame($confirmacion, json_decode($filaPagada->confirmacion_pago, true)['id']);
+        $this->assertNull(DB::table('corte_padrones')->where('corte_id', $antes->id)->value('confirmacion_pago'));
+
+        $this->getJson("/api/muestras/{$muestra->id}/comparacion?desde={$antes->id}&hasta={$pagada->id}")
+            ->assertOk()->assertJsonPath('hasta.indicadores.pagos_confirmados', 1)
+            ->assertJsonPath('detalle.data.0.confirmacion_hasta.id', $confirmacion)
+            ->assertJsonPath('detalle.data.0.confirmacion_hasta.usuario_nombre', $usuario->name)
+            ->assertJsonPath('detalle.data.0.revision_desde', true);
+
+        $this->travel(1)->minute();
+        $this->pendientes(true);
+        $reaparecida = $generador->generar($muestra, 'manual', $usuario->id);
+        $this->assertEquals($filaPagada, DB::table('corte_padrones')->where('corte_id', $pagada->id)->first());
+        $this->getJson("/api/muestras/{$muestra->id}/comparacion?desde={$pagada->id}&hasta={$reaparecida->id}")
+            ->assertOk()->assertJsonPath('hasta.indicadores.pagos_confirmados', 0)
+            ->assertJsonPath('hasta.indicadores.en_revision', 1)
+            ->assertJsonPath('detalle.data.0.estado_deuda_hasta', 'en_revision')
+            ->assertJsonPath('detalle.data.0.confirmacion_desde.id', $confirmacion)
+            ->assertJsonPath('detalle.data.0.confirmacion_hasta', null);
+    }
+
     public function test_reaparicion_antes_de_procesar_cancela_consulta_sin_http(): void
     {
         $this->caso();
@@ -246,6 +323,17 @@ class ResolucionPagosTest extends TestCase
         $this->artisan('revisiones:encolar-cobros')->assertSuccessful();
         $this->artisan('revisiones:encolar-cobros')->assertSuccessful();
         $this->assertDatabaseCount('consultas_revision', 1);
+    }
+
+    public function test_reconsulta_manual_conserva_responsable_sin_generar_auditoria_de_sincronizacion(): void
+    {
+        $caso = $this->caso();
+        $this->consultar($caso, []);
+        $usuario = $this->usuarioCon('ver_cartera', 'confirmar_pagos');
+        $id = $this->actingAs($usuario)->postJson("/api/revisiones-pendientes/{$caso}/consultar-cobros")
+            ->assertStatus(202)->json('consulta_id');
+        $this->assertDatabaseHas('consultas_revision', ['id' => $id, 'usuario_id' => $usuario->id, 'estado' => 'en_cola']);
+        $this->assertDatabaseMissing('auditorias', ['tipo_operacion' => 'SINCRONIZAR']);
     }
 
     public function test_worker_real_procesa_la_consulta_encolada_y_conserva_la_deuda_activa(): void

@@ -1,8 +1,12 @@
 x-laravel: &laravel
+  image: ghcr.io/sacrifici0/sistema-mora-isj-api:${TAG:-latest}
   build:
     context: .
     dockerfile: infra/php/Dockerfile
     target: prod
+  # El .env del servidor: una sola APP_KEY compartida por todos los procesos.
+  volumes:
+    - ./.env:/var/www/html/.env:ro
   depends_on:
     db:
       condition: service_healthy
@@ -36,6 +40,11 @@ services:
     command: php -d memory_limit=512M artisan queue:work institucional --queue=institucional --tries=1 --timeout=600 --memory=256
     stop_grace_period: 21630s
 
+  worker-cobros:
+    <<: *laravel
+    command: php artisan queue:work institucional --queue=institucional-cobros --tries=1 --timeout=600
+    stop_grace_period: 21630s
+
   scheduler:
     <<: *laravel
     command: php artisan schedule:work
@@ -45,6 +54,7 @@ services:
     command: php artisan reverb:start --host=0.0.0.0 --port=8080
 
   proxy:
+    image: ghcr.io/sacrifici0/sistema-mora-isj-web:${TAG:-latest}
     build:
       context: .
       dockerfile: infra/nginx/Dockerfile

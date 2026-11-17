@@ -15,14 +15,6 @@ const tiposPersona: Record<string, string> = {
   JURIDICA: 'Jurídica',
 }
 
-const estadosSincronizacion: Record<string, string> = {
-  en_curso: 'En curso',
-  ok: 'Correcta',
-  parcial: 'Parcial',
-  error: 'Con error',
-  interrumpida: 'Interrumpida',
-}
-
 const erroresSincronizacion: Record<string, string> = {
   registro: 'Registro inválido',
   pagina: 'Página con error',
@@ -34,19 +26,16 @@ const operacionesAuditoria: Record<string, string> = {
   CREAR: 'Alta',
   ACTUALIZAR: 'Modificación',
   ELIMINAR: 'Baja',
-  INICIAR_SESION: 'Inicio de sesión',
-  CERRAR_SESION: 'Cierre de sesión',
   EJECUTAR: 'Ejecución',
   VALIDAR: 'Validación',
   OBSERVAR: 'Observación',
-  SINCRONIZAR: 'Sincronización',
 }
 
 const entidadesAuditoria: Record<string, string> = {
   tipo_accion: 'Tipo de acción',
-  sesion: 'Sesión',
-  sincronizacion: 'Sincronización',
   accion: 'Gestión',
+  muestras: 'Muestra de seguimiento',
+  cortes_muestra: 'Corte de seguimiento',
 }
 
 /** Primera letra en mayúscula y el resto como viene: "vencida" pasa a "Vencida". */
@@ -62,9 +51,6 @@ export const etiquetaTipoPersona = (valor: string | null | undefined) =>
 
 export const etiquetaEstado = (valor: string | null | undefined) =>
    valor === 'en_revision' ? 'En revisión' : valor ? capitalizar(valor.replaceAll('_', ' ')) : SIN_DATO
-
-export const etiquetaEstadoSincronizacion = (valor: string) =>
-  estadosSincronizacion[valor] ?? etiquetaEstado(valor)
 
 export const etiquetaErrorSincronizacion = (valor: string) =>
   erroresSincronizacion[valor] ?? etiquetaEstado(valor)

@@ -12,7 +12,6 @@ use App\Integrations\Institucional\ErrorInstitucional;
 use App\Jobs\EjecutarSincronizacion;
 use App\Models\Fuente;
 use App\Models\Sincronizacion;
-use App\Services\Auditoria\Auditor;
 use App\Services\Sincronizacion\ConsultaSincronizacionService;
 use App\Services\Sincronizacion\EjecutorSincronizacion;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +24,6 @@ class SincronizacionController extends Controller
 {
     public function __construct(
         private readonly ClienteInstitucional $cliente,
-        private readonly Auditor $auditor,
         private readonly ConsultaSincronizacionService $consulta,
     ) {}
 
@@ -61,16 +59,6 @@ class SincronizacionController extends Controller
 
         $ejecucionId = (string) Str::uuid();
         EjecutarSincronizacion::dispatch($ejecucionId, Sincronizacion::MANUAL, auth()->id());
-
-        $this->auditor->registrar(
-            Auditor::SINCRONIZAR,
-            'sincronizacion',
-            null,
-            null,
-            ['ejecucion_id' => $ejecucionId],
-            Auditor::EXITOSA,
-            'solicitar',
-        );
 
         return response()->json([
             'message' => 'La sincronización comenzó.',
@@ -117,7 +105,7 @@ class SincronizacionController extends Controller
 
     private function registrar(array $atributos, Carbon $inicio): Sincronizacion
     {
-        $fuenteId = Fuente::where('nombre', 'GeoPagos')->value('id');
+        $fuenteId = Fuente::where('nombre', Fuente::GEO_TRIBUTO)->value('id');
 
         $sincronizacion = Sincronizacion::create(array_merge($atributos, [
             'fuente_id' => $fuenteId,
@@ -127,16 +115,6 @@ class SincronizacionController extends Controller
             'fecha_inicio' => $inicio,
             'fecha_fin' => now(),
         ]))->load(['fuente:id,nombre', 'usuario:id,name']);
-
-        $this->auditor->registrar(
-            Auditor::SINCRONIZAR,
-            'sincronizacion',
-            $sincronizacion->id,
-            null,
-            ['endpoint' => $sincronizacion->endpoint, 'estado' => $sincronizacion->estado, 'detalle_error' => $sincronizacion->detalle_error],
-            $sincronizacion->estado === Sincronizacion::OK ? Auditor::EXITOSA : Auditor::FALLIDA,
-            'probar',
-        );
 
         return $sincronizacion;
     }

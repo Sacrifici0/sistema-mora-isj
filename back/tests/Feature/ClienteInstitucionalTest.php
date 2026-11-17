@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Integrations\Institucional\ClienteInstitucional;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -54,5 +56,54 @@ class ClienteInstitucionalTest extends TestCase
         foreach (app(ClienteInstitucional::class)->paginas('facturas/pendientes') as $pagina) {
             // Consumir hasta el tope.
         }
+    }
+
+    private function paginaPendientes(array $cms, int $pagina, int $total, int $porPagina = 2): array
+    {
+        $ultima = max(1, (int) ceil($total / $porPagina));
+
+        return ['data' => array_map(fn ($cm) => ['CM' => $cm], $cms), 'meta' => [
+            'total' => $total, 'current_page' => $pagina, 'per_page' => $porPagina,
+            'last_page' => $ultima, 'has_more' => $pagina < $ultima,
+        ]];
+    }
+
+    public function test_cambio_de_total_entre_paginas_se_informa_y_no_aborta(): void
+    {
+        Http::fakeSequence()
+            ->push($this->paginaPendientes([9, 8], 1, 4))
+            ->push($this->paginaPendientes([7, 6], 2, 5))
+            ->push($this->paginaPendientes([5], 3, 5));
+        $cambios = [];
+
+        $paginas = iterator_to_array(app(ClienteInstitucional::class)->pendientesParaImportar('SUCIVE', null, 2,
+            function (int $anterior, int $nuevo, int $pagina) use (&$cambios) {
+                $cambios[] = [$anterior, $nuevo, $pagina];
+            }), false);
+
+        $this->assertSame([[4, 5, 2]], $cambios);
+        $this->assertCount(3, $paginas);
+        Http::assertSentCount(3);
+    }
+
+    public function test_cambio_de_total_sin_callback_sigue_abortando(): void
+    {
+        Http::fakeSequence()
+            ->push($this->paginaPendientes([9, 8], 1, 4))
+            ->push($this->paginaPendientes([7, 6], 2, 5));
+        $this->expectException(\UnexpectedValueException::class);
+
+        iterator_to_array(app(ClienteInstitucional::class)->pendientesParaImportar('SUCIVE', null, 2));
+    }
+
+    public function test_reintenta_con_espera_creciente_ante_502_503_504_pero_no_ante_500(): void
+    {
+        Sleep::fake();
+        Http::fakeSequence()->push('', 503)->push('', 504)->push(['data' => [['CM' => 1]]])->push('', 500)->push(['data' => []]);
+        $this->assertSame([['CM' => 1]], app(ClienteInstitucional::class)->get('facturas/pendientes'));
+        Sleep::assertSequence([Sleep::for(1000)->milliseconds(), Sleep::for(2000)->milliseconds()]);
+
+        $this->expectException(RequestException::class);
+        app(ClienteInstitucional::class)->get('facturas/pendientes');
     }
 }

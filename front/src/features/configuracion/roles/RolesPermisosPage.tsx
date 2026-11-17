@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { ArrowClockwise, ArrowCounterClockwise, Check, CircleNotch } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { api, ApiError } from '@/shared/api/http'
@@ -21,10 +22,8 @@ export function RolesPermisosPage() {
   }, [intento])
   const vigente = resultado?.intento === intento
   return <section className="space-y-5" aria-labelledby="titulo-roles-permisos">
-    <div><h2 id="titulo-roles-permisos" className="text-lg font-semibold">Roles y permisos</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Los cambios se aplican a todos los usuarios de cada rol. Si tienen varios roles, sus permisos se suman.</p>
-    </div>
-    {!vigente ? <SkeletonConfiguracion mensaje="Cargando permisos…" columnas={(resultado?.matriz?.roles.length ?? 3) + 1} matriz /> : resultado.error ? <div role="alert" className="space-y-3"><p className="text-sm text-destructive">{resultado.error}</p><Button variant="outline" onClick={() => setIntento(n => n + 1)}>Reintentar</Button></div>
+    <h2 id="titulo-roles-permisos" className="text-lg font-semibold">Roles y permisos</h2>
+    {!vigente ? <SkeletonConfiguracion mensaje="Cargando permisos…" columnas={(resultado?.matriz?.roles.length ?? 3) + 1} matriz /> : resultado.error ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm"><span>{resultado.error}</span><Button variant="secondary" className="h-8 gap-1.5 rounded-sm" onClick={() => setIntento(n => n + 1)}><ArrowClockwise className="size-3.5" aria-hidden />Reintentar</Button></div>
       : resultado.matriz && <EditorMatriz key={intento} inicial={resultado.matriz} onRecargar={() => setIntento(n => n + 1)} />}
   </section>
 }
@@ -61,12 +60,11 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
     } finally { ocupado.current = false; setGuardando(false) }
   }
   return <>
-    <p className="rounded-sm border border-border bg-muted/30 p-3 text-sm">El rol Administrador y los permisos para administrar usuarios y roles están protegidos y no se pueden modificar desde esta matriz.</p>
     <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Permisos por rol. Las casillas editables se guardan con el botón Guardar cambios.</caption>
-        <thead className="bg-muted/50"><tr><th scope="col" className="min-w-60 px-3 py-3 font-medium">Permiso</th>
-          {matriz.roles.map(rol => <th key={rol.id} scope="col" className="min-w-28 px-3 py-3 text-center font-medium">{etiquetaRol(rol.nombre)}{rol.protegido && <span className="block text-xs font-normal text-muted-foreground">Protegido</span>}</th>)}
+        <thead className="tabla-encabezado"><tr><th scope="col" className="min-w-60 px-3 py-2.5">Permiso</th>
+          {matriz.roles.map(rol => <th key={rol.id} scope="col" className="min-w-28 px-3 py-2.5 text-center">{etiquetaRol(rol.nombre)}{rol.protegido && <span className="block text-xs font-normal text-muted-foreground">Protegido</span>}</th>)}
         </tr></thead>
         <tbody>{matriz.permisos.map(permiso => <tr key={permiso.nombre} className="border-t border-border">
           <th scope="row" className="px-3 py-3 font-normal">{permiso.descripcion}{permiso.protegido && <span className="block text-xs text-muted-foreground">Exclusivo del Administrador</span>}</th>
@@ -74,7 +72,7 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
             const marcado = (seleccion[rol.id] ?? rol.permisos).includes(permiso.nombre)
             const protegido = rol.protegido || permiso.protegido
             return <td key={rol.id} className="px-3 py-3 text-center">
-              {protegido ? <span aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}, ${marcado ? 'permitido' : 'no permitido'}, protegido`} className="text-muted-foreground">{marcado ? 'Sí' : '—'}</span>
+              {protegido ? <span aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}, ${marcado ? 'permitido' : 'no permitido'}, protegido`} className="text-muted-foreground">{marcado ? 'Sí' : 'No'}</span>
                 : <Checkbox checked={marcado} disabled={guardando || conflicto} aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}`}
                   onCheckedChange={valor => setSeleccion(actual => {
                     const permisos = actual[rol.id] ?? rol.permisos
@@ -85,13 +83,13 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
         </tr>)}</tbody>
       </table>
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-muted-foreground">{guardando ? 'Guardando permisos…' : cambios ? 'Tenés cambios sin guardar.' : 'No hay cambios pendientes.'}</p>
       <div className="flex flex-wrap gap-2">
-        {conflicto ? <Button variant="outline" onClick={onRecargar}>Descartar mis cambios y cargar la matriz actual</Button>
-          : <Button variant="outline" disabled={guardando || !cambios} onClick={() => { setSeleccion({}); setError('') }}>Descartar cambios</Button>}
-        <Button disabled={guardando || conflicto || !cambios} onClick={() => void guardar()}>Guardar cambios</Button>
+        {conflicto ? <Button variant="outline" className="h-8 gap-1.5 rounded-sm" onClick={onRecargar}><ArrowClockwise className="size-3.5" aria-hidden />Descartar mis cambios y cargar la matriz actual</Button>
+          : <Button variant="outline" className="h-8 gap-1.5 rounded-sm" disabled={guardando || !cambios} onClick={() => { setSeleccion({}); setError('') }}><ArrowCounterClockwise className="size-3.5" aria-hidden />Descartar cambios</Button>}
+        <Button className="h-8 gap-1.5 rounded-sm" disabled={guardando || conflicto || !cambios} onClick={() => void guardar()}>{guardando ? <CircleNotch className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Check className="size-3.5" aria-hidden />}Guardar cambios</Button>
       </div>
     </div>
   </>

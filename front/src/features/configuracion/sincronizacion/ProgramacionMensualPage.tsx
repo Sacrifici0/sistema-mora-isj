@@ -33,7 +33,7 @@ export function ProgramacionMensualPage() {
   const vigente = resultado?.intento === intento
   return <section className="space-y-6" aria-labelledby="titulo-programacion">
     <header><h2 id="titulo-programacion" className="text-lg font-semibold">Sincronización mensual</h2>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Programá la carga completa de pendientes: primero GeoPagos y después SUCIVE.</p></header>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Programá la carga completa de pendientes: primero Geo Tributo y después SUCIVE.</p></header>
     {!vigente ? <p role="status" className="text-sm">Cargando programación…</p> : resultado.error ? <div role="alert" className="space-y-3"><p className="text-sm text-destructive">{resultado.error}</p><Button variant="outline" onClick={() => setIntento(v => v + 1)}>Reintentar</Button></div>
       : resultado.datos && <EditorProgramacion key={intento} inicial={resultado.datos} onActualizar={() => setIntento(v => v + 1)} />}
   </section>
