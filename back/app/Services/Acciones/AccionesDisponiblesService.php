@@ -5,6 +5,7 @@ namespace App\Services\Acciones;
 use App\Models\ConfiguracionAccionMora;
 use App\Models\Deuda;
 use App\Services\Cartera\MoraActual;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AccionesDisponiblesService
@@ -26,20 +27,8 @@ class AccionesDisponiblesService
         }
 
         $rango = $deuda->rangoMora;
-        $hoy = now('America/Montevideo')->toDateString();
 
-        $configuraciones = ConfiguracionAccionMora::query()
-            ->with(['tipoAccion', 'canal', 'rangoMora'])
-            ->whereIn('rango_mora_id', DB::query()->fromRaw('generate_series(1, 3) AS niveles(nivel)')
-                ->selectRaw($mora->idRangoSql('niveles.nivel'))->whereIn('niveles.nivel', $niveles))
-            ->where('habilitado', true)
-            ->where(fn ($q) => $q->whereNull('fecha_desde')->orWhereDate('fecha_desde', '<=', $hoy))
-            ->where(fn ($q) => $q->whereNull('fecha_hasta')->orWhereDate('fecha_hasta', '>=', $hoy))
-            ->whereHas('tipoAccion', fn ($q) => $q->where('estado', 'activo'))
-            ->where(fn ($q) => $q->whereNull('canal_id')->orWhereHas('canal', fn ($c) => $c->where('activo', true)))
-            ->get();
-
-        $acciones = $configuraciones
+        $acciones = $this->configuradas($niveles)
             ->map(fn ($c) => [
                 'tipo_accion_id' => $c->tipoAccion->id,
                 'nombre' => $c->tipoAccion->nombre,
@@ -51,7 +40,6 @@ class AccionesDisponiblesService
                     array_filter($presentacion['clasificaciones_deudor'], fn ($clase) => ($clase['segmento']['nivel'] ?? null) === $c->rangoMora->nivel)
                 )),
             ])
-            ->sortBy('nombre')
             ->values()
             ->all();
 
@@ -66,5 +54,24 @@ class AccionesDisponiblesService
             'acciones' => $acciones,
             'message' => null,
         ];
+    }
+
+    /** Configuraciones vigentes y habilitadas para los segmentos dados, ordenadas por nombre de acción. */
+    public function configuradas(array $niveles): Collection
+    {
+        $hoy = now('America/Montevideo')->toDateString();
+
+        return ConfiguracionAccionMora::query()
+            ->with(['tipoAccion', 'canal', 'rangoMora'])
+            ->whereIn('rango_mora_id', DB::query()->fromRaw('generate_series(1, 3) AS niveles(nivel)')
+                ->selectRaw(app(MoraActual::class)->idRangoSql('niveles.nivel'))->whereIn('niveles.nivel', $niveles))
+            ->where('habilitado', true)
+            ->where(fn ($q) => $q->whereNull('fecha_desde')->orWhereDate('fecha_desde', '<=', $hoy))
+            ->where(fn ($q) => $q->whereNull('fecha_hasta')->orWhereDate('fecha_hasta', '>=', $hoy))
+            ->whereHas('tipoAccion', fn ($q) => $q->where('estado', 'activo'))
+            ->where(fn ($q) => $q->whereNull('canal_id')->orWhereHas('canal', fn ($c) => $c->where('activo', true)))
+            ->get()
+            ->sortBy(fn ($c) => $c->tipoAccion->nombre)
+            ->values();
     }
 }

@@ -46,6 +46,7 @@ class CarteraResource extends JsonResource
             'importe_total' => $this->importe_total,
             'facturas' => $this->facturas_count,
             'ultima_gestion' => $this->ultima_gestion,
+            'acciones_sugeridas' => $this->acciones_sugeridas ?? [],
             'estado' => $this->estado,
         ];
     }

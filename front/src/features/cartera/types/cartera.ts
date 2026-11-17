@@ -56,6 +56,8 @@ export type FilaCartera = {
   importe_total: string | null;
   facturas: number;
   ultima_gestion: string | null;
+  /** Acciones habilitadas por la política para los segmentos de la deuda. */
+  acciones_sugeridas: { nombre: string; canal: string | null }[];
   estado: string;
 };
 

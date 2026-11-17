@@ -17,7 +17,7 @@ class EjecucionesCobros
 
     public function ultimaCargaPrueba(): ?int
     {
-        return DB::table('ejecuciones_sincronizacion')->where('limite_por_origen', 10)
+        return DB::table('ejecuciones_sincronizacion')->whereNotNull('limite_por_origen')
             ->where('parcial', true)->whereIn('estado', ['ok', 'con_incidencias'])
             ->orderByDesc('id')->value('id');
     }
@@ -26,6 +26,7 @@ class EjecucionesCobros
     {
         return in_array($tarea['estado'], ['ok', 'con_incidencias'], true)
             && isset($tarea['resumen']['rechazadas']) && $tarea['resumen']['rechazadas'] === 0
+            && empty($tarea['resumen']['avisos'])
             && ! ($tarea['provisional'] ?? true);
     }
 
@@ -97,7 +98,7 @@ class EjecucionesCobros
                 'dias_reconsulta' => $datos['dias_reconsulta'] ?? 3, 'tareas' => json_encode($tareas),
                 'mensaje' => 'Esperando al trabajador de cobros.', 'fecha_inicio' => now(), 'vence_en' => now()->addMinutes(30),
             ]);
-            SincronizarDiaCobros::dispatch($id, 0)->onConnection('institucional')->onQueue('institucional');
+            SincronizarDiaCobros::dispatch($id, 0)->onConnection('institucional')->onQueue('institucional-cobros');
 
             return ['nueva' => true, 'ejecucion' => $this->obtener($id)];
         });
@@ -113,16 +114,16 @@ class EjecucionesCobros
         $tareas = [];
         if ($datos['modo'] === 'cartera') {
             $carga = DB::table('ejecuciones_sincronizacion')->where('id', $datos['carga_prueba_id'] ?? null)
-                ->where('limite_por_origen', 10)->where('parcial', true)
+                ->whereNotNull('limite_por_origen')->where('parcial', true)
                 ->whereIn('estado', ['ok', 'con_incidencias'])->first();
             if (! $carga) {
-                throw ValidationException::withMessages(['carga_prueba_id' => 'Seleccioná una carga de prueba de 10 pendientes por origen que haya finalizado.']);
+                throw ValidationException::withMessages(['carga_prueba_id' => 'Seleccioná una carga de prueba finalizada.']);
             }
             $hasta = CarbonImmutable::tomorrow('America/Montevideo')->toDateString();
             $registros = DB::table('observaciones_institucionales as o')
                 ->join('importaciones_institucionales as i', 'i.id', '=', 'o.importacion_id')
                 ->join('fuentes as f', 'f.id', '=', 'i.fuente_id')
-                ->where('i.ejecucion_id', $carga->id)->where('i.limite', 10)->where('i.parcial', true)
+                ->where('i.ejecucion_id', $carga->id)->where('i.parcial', true)
                 ->whereNotNull('o.padron_id')->whereNotNull('o.deuda_id')
                 ->whereIn('o.resultado', ['creadas', 'actualizadas', 'sin_cambios'])
                 ->whereIn('f.nombre', $datos['origen'] === 'ambos' ? Fuente::INSTITUCIONALES : [$datos['origen']])
@@ -130,7 +131,7 @@ class EjecucionesCobros
             $vistos = [];
             foreach ($registros as $registro) {
                 $fila = json_decode($registro->datos, true);
-                if (isset($vistos[$registro->nombre][$registro->cm]) || count($vistos[$registro->nombre] ?? []) >= 10
+                if (isset($vistos[$registro->nombre][$registro->cm]) || count($vistos[$registro->nombre] ?? []) >= min($carga->limite_por_origen, 366)
                     || ($fila['DEUDA_DESDE'] ?? $hasta) >= $hasta) {
                     continue;
                 }
@@ -217,7 +218,10 @@ class EjecucionesCobros
         return $resultado;
     }
 
-    /** Se invoca también dentro de la transacción de proyección para excluir recuperaciones simultáneas. */
+    /**
+     * Se invoca también dentro de la transacción de proyección para excluir recuperaciones
+     * simultáneas. Es además el latido: si sigue activa, renueva `vence_en`.
+     */
     public function verificar(int $id, int $indice): void
     {
         $r = DB::table('ejecuciones_cobros')->where('id', $id)->lockForUpdate()->first();
@@ -225,6 +229,7 @@ class EjecucionesCobros
             || (json_decode($r->tareas, true)[$indice]['estado'] ?? null) !== 'en_curso') {
             throw new \RuntimeException('La ejecución ya no está activa.');
         }
+        DB::table('ejecuciones_cobros')->where('id', $id)->update(['vence_en' => now()->addMinutes(10)]);
     }
 
     public function avance(int $id, int $indice, int $importacion, array $resumen): void
@@ -263,7 +268,7 @@ class EjecucionesCobros
                 : (in_array('con_incidencias', array_column($tareas, 'estado'), true) ? 'con_incidencias' : 'ok'));
             $this->guardarEstado($r, $tareas, $estado, $siguiente !== null ? 'Consulta procesada. Esperando la siguiente.' : 'Importación de cobros finalizada. Revisá el resultado de cada período.', $siguiente !== null ? 30 : 10);
             if ($siguiente !== null) {
-                SincronizarDiaCobros::dispatch($id, $siguiente)->onConnection('institucional')->onQueue('institucional');
+                SincronizarDiaCobros::dispatch($id, $siguiente)->onConnection('institucional')->onQueue('institucional-cobros');
             }
         });
         $this->emitir($this->obtener($id));

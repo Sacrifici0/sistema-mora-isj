@@ -16,6 +16,9 @@ use Throwable;
 
 final class ImportadorCobros
 {
+    /** Cada cuántas filas proyectadas se renueva la vigencia de la ejecución. */
+    public const LATIDO = 200;
+
     public function __construct(private readonly ClienteInstitucional $cliente) {}
 
     /** Hasta es exclusivo. Cada día/origen queda registrado como un intento independiente. */
@@ -69,8 +72,11 @@ final class ImportadorCobros
         try {
             $vigente?->__invoke();
             $progreso?->__invoke($id, $resumen);
+            $alCambiarTotal = function (int $anterior, int $nuevo, int $pagina) use (&$resumen) {
+                $resumen['avisos'][] = "El total informado cambió de {$anterior} a {$nuevo} en la página {$pagina}; puede haber registros omitidos o repetidos.";
+            };
             // Primero conservar todas las páginas; no proyectar una respuesta incompleta.
-            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros) as $pagina => $filas) {
+            foreach ($this->cliente->paginasCobros($origen, $desde, $hasta, $cantidad, $filtros, $alCambiarTotal) as $pagina => $filas) {
                 $vigente?->__invoke();
                 DB::transaction(function () use ($id, $pagina, $filas) {
                     foreach ($filas as $posicion => $fila) {
@@ -98,7 +104,13 @@ final class ImportadorCobros
                         $cms[$cm] = ($cms[$cm] ?? 0) + 1;
                     }
                 }
+                // ponytail: una sola transacción (todo o nada, serializada por el advisory lock);
+                // el latido renueva `vence_en` para que la recuperación no la dé por interrumpida.
+                $proyectadas = 0;
                 foreach (DB::table('observaciones_cobros')->where('importacion_id', $id)->orderBy('id')->cursor() as $observacion) {
+                    if (++$proyectadas % self::LATIDO === 0) {
+                        $vigente?->__invoke();
+                    }
                     $fila = json_decode($observacion->datos, true);
                     $incidencias = CobroInstitucional::validar($fila);
                     $cm = is_array($fila) ? CobroInstitucional::identificador($fila['CM'] ?? null) : null;
@@ -128,7 +140,7 @@ final class ImportadorCobros
 
                 return $resumen;
             });
-            $estado = $resumen['con_incidencias'] ? 'con_incidencias' : 'ok';
+            $estado = $resumen['con_incidencias'] || isset($resumen['avisos']) ? 'con_incidencias' : 'ok';
         } catch (Throwable $e) {
             $estado = 'error';
             $error = match (true) {

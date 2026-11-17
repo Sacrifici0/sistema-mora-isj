@@ -57,7 +57,7 @@ class SincronizacionCobrosTest extends TestCase
     {
         $usuario = $this->usuarioCon('ver_sincronizacion', 'sincronizar');
         $id = DB::table('ejecuciones_sincronizacion')->insertGetId([
-            'user_id' => $usuario->id, 'estado' => 'ok', 'parcial' => true, 'limite_por_origen' => 10,
+            'user_id' => $usuario->id, 'estado' => 'ok', 'parcial' => true, 'limite_por_origen' => 25,
             'origenes' => '{}', 'mensaje' => 'Carga de prueba finalizada.', 'fecha_inicio' => now(),
             'fecha_fin' => now(), 'vence_en' => now(),
         ]);
@@ -67,7 +67,7 @@ class SincronizacionCobrosTest extends TestCase
             $fuente = $deuda->fuente_id;
             $importaciones[$fuente] ??= DB::table('importaciones_institucionales')->insertGetId([
                 'fuente_id' => $fuente, 'ejecucion_id' => $id, 'endpoint' => 'facturas/pendientes',
-                'estado' => 'ok', 'parcial' => true, 'limite' => 10, 'fecha_inicio' => now(), 'fecha_fin' => now(),
+                'estado' => 'ok', 'parcial' => true, 'limite' => 25, 'fecha_inicio' => now(), 'fecha_fin' => now(),
             ]);
             $posiciones[$fuente] = ($posiciones[$fuente] ?? 0) + 1;
             DB::table('observaciones_institucionales')->insert([
@@ -169,7 +169,7 @@ class SincronizacionCobrosTest extends TestCase
             ->assertJsonPath('ejecucion.tareas.1.desde', '2020-12-30');
     }
 
-    public function test_cobros_de_prueba_rechazan_cargas_completas_activas_y_antiguas_de_mil(): void
+    public function test_cobros_de_prueba_rechazan_cargas_completas_y_activas(): void
     {
         Queue::fake();
         $carga = $this->cargaPrueba([]);
@@ -177,7 +177,6 @@ class SincronizacionCobrosTest extends TestCase
         $usuario->forceFill(['estado' => 'activo'])->save();
         $this->actingAs($usuario);
         foreach ([['limite_por_origen' => null, 'parcial' => false, 'estado' => 'ok'],
-            ['limite_por_origen' => 1000, 'parcial' => true, 'estado' => 'ok'],
             ['limite_por_origen' => 10, 'parcial' => true, 'estado' => 'en_curso']] as $cambio) {
             DB::table('ejecuciones_sincronizacion')->where('id', $carga)->update($cambio);
             $this->postJson('/api/sincronizacion/cobros', ['modo' => 'cartera', 'origen' => 'ambos', 'carga_prueba_id' => $carga])
@@ -196,7 +195,7 @@ class SincronizacionCobrosTest extends TestCase
         $this->assertDatabaseCount('jobs', 1);
         $this->postJson('/api/sincronizacion/cobros', ['modo' => 'manual', 'origen' => 'Geo Tributo', 'desde' => '2026-10-25', 'hasta' => '2026-10-26'])->assertStatus(409);
         foreach ([0, 1] as $indice) {
-            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
+            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional-cobros', '--once' => true, '--tries' => 1])->assertSuccessful();
         }
         $this->assertDatabaseCount('jobs', 0);
         $this->getJson('/api/sincronizacion/cobros')->assertOk()->assertJsonPath('historial.0.estado', 'ok')
@@ -230,7 +229,7 @@ class SincronizacionCobrosTest extends TestCase
             $this->postJson('/api/sincronizacion/cobros', [
                 'modo' => 'manual', 'origen' => 'Geo Tributo', 'desde' => '2026-10-25', 'hasta' => '2026-10-26',
             ])->assertStatus(202);
-            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional', '--once' => true, '--tries' => 1])->assertSuccessful();
+            $this->artisan('queue:work', ['connection' => 'institucional', '--queue' => 'institucional-cobros', '--once' => true, '--tries' => 1])->assertSuccessful();
             $this->getJson('/api/sincronizacion/cobros')->assertOk()
                 ->assertJsonPath('historial.0.estado', 'ok')
                 ->assertJsonPath('historial.0.tareas.0.resumen.'.($intento === 0 ? 'creadas' : 'sin_cambios'), 1);

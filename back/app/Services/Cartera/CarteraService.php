@@ -7,13 +7,14 @@ use App\Models\Contribuyente;
 use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\RangoMora;
+use App\Services\Acciones\AccionesDisponiblesService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class CarteraService
 {
-    public function __construct(private readonly MoraActual $mora) {}
+    public function __construct(private readonly MoraActual $mora, private readonly AccionesDisponiblesService $acciones) {}
 
     public function listar(array $filtros): LengthAwarePaginator
     {
@@ -63,6 +64,17 @@ class CarteraService
             ->get()
             ->sortBy(fn (Deuda $deuda) => array_search($deuda->id, $ids, true))
             ->values();
+
+        // Acción sugerida: una sola consulta de la matriz para los segmentos de la página.
+        $niveles = $filas->mapWithKeys(fn (Deuda $d) => [$d->id => array_values(array_unique(array_filter(
+            array_column($d->evaluaciones_mora ?? [], 'nivel'), fn ($n) => $n !== null)))]);
+        $configuradas = $niveles->flatten()->isEmpty() ? collect() : $this->acciones->configuradas($niveles->flatten()->unique()->all());
+        foreach ($filas as $deuda) {
+            $deuda->setAttribute('acciones_sugeridas', $configuradas
+                ->filter(fn ($c) => in_array($c->rangoMora->nivel, $niveles[$deuda->id], true))
+                ->map(fn ($c) => ['nombre' => $c->tipoAccion->nombre, 'canal' => $c->canal?->nombre])
+                ->values()->all());
+        }
 
         return $pagina->setCollection($filas);
     }

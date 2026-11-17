@@ -15,14 +15,6 @@ const tiposPersona: Record<string, string> = {
   JURIDICA: 'Jurídica',
 }
 
-const estadosSincronizacion: Record<string, string> = {
-  en_curso: 'En curso',
-  ok: 'Correcta',
-  parcial: 'Parcial',
-  error: 'Con error',
-  interrumpida: 'Interrumpida',
-}
-
 const erroresSincronizacion: Record<string, string> = {
   registro: 'Registro inválido',
   pagina: 'Página con error',
@@ -59,9 +51,6 @@ export const etiquetaTipoPersona = (valor: string | null | undefined) =>
 
 export const etiquetaEstado = (valor: string | null | undefined) =>
   valor ? capitalizar(valor.replaceAll('_', ' ')) : SIN_DATO
-
-export const etiquetaEstadoSincronizacion = (valor: string) =>
-  estadosSincronizacion[valor] ?? etiquetaEstado(valor)
 
 export const etiquetaErrorSincronizacion = (valor: string) =>
   erroresSincronizacion[valor] ?? etiquetaEstado(valor)

@@ -22,14 +22,14 @@ use RuntimeException;
 class ClienteInstitucional
 {
     /** Lectura exacta y paginada para persistir cobros; no usa el JSON convertido a float. */
-    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = []): \Generator
+    public function paginasCobros(string $origen, string $desde, string $hasta, int $cantidad = 100, array $filtros = [], ?\Closure $alCambiarTotal = null): \Generator
     {
         $endpoint = match ($origen) {
             Fuente::GEO_TRIBUTO => 'facturas/canceladas',
             Fuente::SUCIVE => 'sucive/facturas/canceladas',
             default => throw new \InvalidArgumentException('Origen institucional no admitido.'),
         };
-        yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad);
+        yield from $this->paginasParaImportar($endpoint, [...$filtros, 'fecha_desde' => $desde, 'fecha_hasta' => $hasta], $cantidad, alCambiarTotal: $alCambiarTotal);
     }
 
     /**

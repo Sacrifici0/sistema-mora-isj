@@ -3,6 +3,7 @@ import { Eye, NotePencil } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearDiasMora, formatearEntero, formatearFecha } from '@/shared/lib/formato'
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
@@ -15,6 +16,7 @@ const COLUMNAS: { titulo: string; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Contribuyente' },
   { titulo: 'Clasificación del deudor' },
   { titulo: 'Segmento' },
+  { titulo: 'Acción sugerida' },
   { titulo: 'Deuda vencida', derecha: true },
   { titulo: 'Última gestión' },
   { titulo: 'Situación' },
@@ -28,6 +30,33 @@ const colorSegmento: Record<number, string> = {
   3: 'text-mora-tardia border-mora-tardia/50',
 }
 
+const accionConCanal = ({ nombre, canal }: FilaCartera['acciones_sugeridas'][number]) => canal ? `${nombre} · ${canal}` : nombre
+
+function AccionSugerida({ fila }: { fila: FilaCartera }) {
+  if (fila.segmentos_mora.length === 0) return <span className="text-muted-foreground">{SIN_DATO}</span>
+  const [primera, ...resto] = fila.acciones_sugeridas
+  if (!primera) return <span className="text-xs text-muted-foreground">Sin acción configurada</span>
+  return (
+    <span className="flex max-w-[13rem] items-center gap-1.5">
+      <span className="truncate">{accionConCanal(primera)}</span>
+      {resto.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label={`${resto.length} acciones más: ${resto.map(accionConCanal).join(', ')}`}
+            className="shrink-0 rounded-sm border border-border px-1 text-xs leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            +{resto.length}
+          </TooltipTrigger>
+          <TooltipContent>
+            <ul className="space-y-0.5">{fila.acciones_sugeridas.map((accion, i) => <li key={i}>{accionConCanal(accion)}</li>)}</ul>
+          </TooltipContent>
+        </Tooltip>
+      )}
+    </span>
+  )
+}
+
 type Props = {
   filas: FilaCartera[]
   cargando: boolean
@@ -39,7 +68,7 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
   const { puede } = useAuth()
   return (
     <div className="cartera-tabla overflow-auto border-t border-border bg-card">
-      <table className="w-full min-w-[54rem] border-collapse text-sm">
+      <table className="w-full min-w-[62rem] border-collapse text-sm">
         <thead className="tabla-encabezado">
           <tr>
             {COLUMNAS.map(({ titulo, derecha, oculto }) => (
@@ -128,6 +157,10 @@ export function TablaCartera({ filas, cargando, onVerDetalle, onGestionar }: Pro
                   ) : (
                     'Sin segmento de mora'
                   )}
+                </td>
+
+                <td className="px-2.5 py-2.5 text-xs">
+                  <AccionSugerida fila={fila} />
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">
