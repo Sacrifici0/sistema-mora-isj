@@ -73,7 +73,7 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
             const protegido = rol.protegido || permiso.protegido
             return <td key={rol.id} className="px-3 py-3 text-center">
               {protegido ? <span aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}, ${marcado ? 'permitido' : 'no permitido'}, protegido`} className="text-muted-foreground">{marcado ? 'Sí' : 'No'}</span>
-                : <Checkbox checked={marcado} disabled={guardando || conflicto} aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}`}
+                : <Checkbox className="mx-auto" checked={marcado} disabled={guardando || conflicto} aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}`}
                   onCheckedChange={valor => setSeleccion(actual => {
                     const permisos = actual[rol.id] ?? rol.permisos
                     return { ...actual, [rol.id]: valor === true ? [...permisos, permiso.nombre] : permisos.filter(p => p !== permiso.nombre) }
