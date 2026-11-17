@@ -13,6 +13,8 @@ import {
 import { actualizarGestion } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
 import { RESULTADOS_GESTION } from '../lib/resultados'
+import { identificarPadron } from '../lib/padron'
+import { SIN_DATO } from '@/shared/lib/formato'
 
 const RESPUESTAS = [
   { valor: 'SIN_RESPUESTA', etiqueta: 'No respondió' },
@@ -107,7 +109,7 @@ export function EditarGestionPanel({
             </SheetTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Gestión #{gestion.id} · Padrón {gestion.deuda.numero_padron ?? 'Sin dato'}
+              Gestión #{gestion.id} · {identificarPadron(gestion.deuda)}
             </p>
           </div>
 
@@ -133,7 +135,7 @@ export function EditarGestionPanel({
                 Acción registrada
               </p>
               <p className="mt-1 text-sm font-medium">
-                {gestion.tipo_accion?.nombre ?? 'Sin dato'}
+                {gestion.tipo_accion?.nombre ?? SIN_DATO}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Canal: {gestion.canal?.nombre ?? 'Sin canal'}

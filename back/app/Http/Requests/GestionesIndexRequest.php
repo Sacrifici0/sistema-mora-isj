@@ -21,6 +21,7 @@ class GestionesIndexRequest extends FormRequest
             'tipo_accion_id' => 'nullable|integer|exists:tipos_accion,id',
             'canal_id' => 'nullable|integer|exists:canales,id',
             'deuda_id' => 'nullable|integer|exists:deudas,id',
+            'contribuyente_id' => 'nullable|integer|exists:contribuyentes,id',
             'estado' => 'nullable|string|max:40',
             'direccion' => 'nullable|string|in:asc,desc',
             'per_page' => 'nullable|integer|min:10|max:100',

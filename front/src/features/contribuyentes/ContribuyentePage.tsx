@@ -1,10 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { ArrowLeft, NotePencil, Receipt } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearDiasMora, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { Ayuda } from '@/shared/ui/Ayuda'
+import { FechaHora } from '@/shared/ui/FechaHora'
+import { api } from '@/shared/api/http'
+import { EstadoGestion } from '@/features/gestiones/components/TablaGestiones'
+import type { RespuestaGestiones } from '@/features/gestiones/types/gestiones'
 import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
 import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
@@ -216,9 +220,91 @@ export function ContribuyentePage() {
               </div>
             )}
           </section>
+
+          <LineaTiempo key={contribuyente.id} contribuyenteId={contribuyente.id} padronIds={padrones.map(p => p.id)} />
         </>
       )}
     </div>
+  )
+}
+
+type Evento =
+  | { tipo: 'gestion'; clave: string; orden: string; id: number; fecha: string; titulo: string; responsable: string; estado: string }
+  | { tipo: 'cobro'; clave: string; orden: string; fecha: string | null; dia: string; titulo: string; importe: string | null }
+
+type RespuestaCobros = { data: { id: number; fecha_cobro: string; hora_cobro: string | null; importe_informado: string | null }[]; fuente: { nombre: string } | null }
+
+/** Clave ordenable en hora local; las gestiones vienen en UTC y los cobros en fecha y hora local. */
+const claveLocal = (fecha: Date) => new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000).toISOString().slice(0, 19)
+
+// ponytail: primera página de gestiones (100) y de cobros por padrón (10); paginar si una ficha llega a tener más.
+function LineaTiempo({ contribuyenteId, padronIds }: { contribuyenteId: number; padronIds: number[] }) {
+  const [eventos, setEventos] = useState<Evento[] | null>(null)
+  const [error, setError] = useState(false)
+  const padrones = padronIds.join(',')
+
+  useEffect(() => {
+    const controlador = new AbortController()
+    const { signal } = controlador
+    const cargar = async () => {
+      const [gestiones, ...cobros] = await Promise.all([
+        api.get<RespuestaGestiones>(`/gestiones?contribuyente_id=${contribuyenteId}&per_page=100`, { signal }),
+        ...(padrones ? padrones.split(',') : []).map(id => api.get<RespuestaCobros>(`/padrones/${id}/cobros`, { signal })),
+      ])
+      const lista: Evento[] = [
+        ...gestiones.data.map((g): Evento => ({
+          tipo: 'gestion', clave: `g${g.id}`, orden: claveLocal(new Date(g.fecha_hora)), id: g.id, fecha: g.fecha_hora,
+          titulo: [g.tipo_accion?.nombre ?? 'Gestión', g.canal?.nombre].filter(Boolean).join(' · '),
+          responsable: g.usuario?.nombre ?? SIN_DATO, estado: g.estado,
+        })),
+        ...cobros.flatMap(r => r.data.map((c): Evento => ({
+          tipo: 'cobro', clave: `c${c.id}`, orden: `${c.fecha_cobro}T${c.hora_cobro ?? '00:00:00'}`,
+          fecha: c.hora_cobro ? `${c.fecha_cobro}T${c.hora_cobro}` : null, dia: c.fecha_cobro,
+          titulo: `Cobro informado${r.fuente ? ` · ${r.fuente.nombre}` : ''}`, importe: c.importe_informado,
+        }))),
+      ]
+      // Un mismo cobro puede venir en varios padrones.
+      const unicos = [...new Map(lista.map(e => [e.clave, e])).values()]
+      unicos.sort((a, b) => b.orden.localeCompare(a.orden))
+      if (!signal.aborted) setEventos(unicos)
+    }
+    cargar().catch(() => { if (!signal.aborted) setError(true) })
+    return () => controlador.abort()
+  }, [contribuyenteId, padrones])
+
+  return (
+    <section className="space-y-3" aria-label="Línea de tiempo">
+      <h3 className="text-base font-semibold">Línea de tiempo</h3>
+      {error && <p role="alert" className="text-sm text-destructive">No se pudo cargar la línea de tiempo.</p>}
+      {!error && !eventos && <Skeleton role="status" aria-label="Cargando la línea de tiempo" className="h-24 w-full" />}
+      {eventos?.length === 0 && <p className="text-sm text-muted-foreground">Sin gestiones ni cobros.</p>}
+      {eventos && eventos.length > 0 && (
+        <ol className="divide-y divide-border border-y border-border bg-card text-sm">
+          {eventos.map(evento => {
+            const contenido = <>
+              <div className="w-24 shrink-0">{evento.tipo === 'cobro' && !evento.fecha ? <span className="tabular-nums">{formatearFecha(evento.dia)}</span> : <FechaHora valor={evento.fecha} />}</div>
+              {evento.tipo === 'gestion'
+                ? <NotePencil className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Gestión" />
+                : <Receipt className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Cobro" />}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{evento.titulo}</p>
+                {evento.tipo === 'gestion' && <p className="text-xs text-muted-foreground">{evento.responsable}</p>}
+              </div>
+              {evento.tipo === 'gestion'
+                ? <EstadoGestion estado={evento.estado} />
+                : <span className="font-mono tabular-nums">{formatearImporte(evento.importe)}</span>}
+            </>
+            return (
+              <li key={evento.clave}>
+                {evento.tipo === 'gestion'
+                  ? <Link to={`/gestiones/${evento.id}`} className="flex items-start gap-4 px-4 py-2.5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">{contenido}</Link>
+                  : <div className="flex items-start gap-4 px-4 py-2.5">{contenido}</div>}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </section>
   )
 }
 

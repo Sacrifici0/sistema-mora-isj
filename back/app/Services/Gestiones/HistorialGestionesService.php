@@ -95,6 +95,10 @@ class HistorialGestionesService
             $query->where('deuda_id', $filtros['deuda_id']);
         }
 
+        if (! empty($filtros['contribuyente_id'])) {
+            $query->whereHas('deuda.padron', fn (Builder $p) => $p->where('contribuyente_id', $filtros['contribuyente_id']));
+        }
+
         if (! empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }

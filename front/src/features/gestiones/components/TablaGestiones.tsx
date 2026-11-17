@@ -8,6 +8,7 @@ import { FechaHora } from '@/shared/ui/FechaHora'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import type { Gestion } from '../types/gestiones'
 import { etiquetaRespuesta } from '../lib/respuestas'
+import { identificarPadron } from '../lib/padron'
 
 const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
   { titulo: 'Fecha y hora' },
@@ -105,7 +106,7 @@ export function TablaGestiones({
                     {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
-                    {fila.deuda.numero_padron ?? SIN_DATO}
+                    {identificarPadron(fila.deuda)}
                   </div>
                 </td>
 

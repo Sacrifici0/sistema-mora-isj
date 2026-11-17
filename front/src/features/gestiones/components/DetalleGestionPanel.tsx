@@ -17,6 +17,7 @@ import {
   validarGestion,
 } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
+import { identificarPadron } from '../lib/padron'
 import { formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { etiquetaRespuesta } from '../lib/respuestas'
@@ -168,9 +169,9 @@ export function DetalleGestionPanel({
           detalle ? (
             <>
               {detalle.deuda.contribuyente?.nombre ?? SIN_DATO}
-              {' · Padrón '}
+              {' · '}
               <span className="font-mono">
-                {detalle.deuda.numero_padron ?? SIN_DATO}
+                {identificarPadron(detalle.deuda)}
               </span>
             </>
           ) : undefined
