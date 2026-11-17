@@ -91,7 +91,7 @@ class ContactoController extends Controller
     private function validar(Request $request): array
     {
         $datos = $request->validate([
-            'tipo' => ['required', Rule::in(['Llamada', 'SMS', 'WhatsApp', 'Email', 'Carta'])],
+            'tipo' => ['required', Rule::in(['Celular', 'TelefonoLinea', 'Llamada', 'SMS', 'WhatsApp', 'Email', 'Carta'])],
             'valor' => ['required', 'string', 'max:255'],
             'principal' => ['sometimes', 'boolean'],
             'pertenece_a_tercero' => ['sometimes', 'boolean'],
@@ -106,7 +106,7 @@ class ContactoController extends Controller
         $datos['valor'] = trim($datos['valor']);
         if ($datos['valor'] === ''
             || ($datos['tipo'] === 'Email' && ! filter_var($datos['valor'], FILTER_VALIDATE_EMAIL))
-            || (in_array($datos['tipo'], ['Llamada', 'SMS', 'WhatsApp'], true) && ! Contacto::telefonoValido($datos['valor']))) {
+            || (in_array($datos['tipo'], ['Celular', 'TelefonoLinea', 'Llamada', 'SMS', 'WhatsApp'], true) && ! Contacto::telefonoValido($datos['valor']))) {
             throw ValidationException::withMessages(['valor' => 'Ingresá un teléfono o correo válido para el tipo seleccionado.']);
         }
 

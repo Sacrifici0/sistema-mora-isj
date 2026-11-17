@@ -18,8 +18,8 @@ const fechaHora = new Intl.DateTimeFormat('es-UY', {
 
 export const formatearImporte = (valor: number) => moneda.format(valor)
 export const formatearEntero = (valor: number) => entero.format(valor)
-/** Marcador para celdas sin dato (la skill prohibe el guion largo). */
-export const SIN_DATO = 'n/d'
+/** Marcador para celdas sin dato. */
+export const SIN_DATO = '-'
 
 export const formatearFecha = (valor: string | null) =>
   valor ? fechaCorta.format(new Date(/^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00` : valor)) : SIN_DATO

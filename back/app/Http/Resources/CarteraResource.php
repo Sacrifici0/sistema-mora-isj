@@ -47,6 +47,7 @@ class CarteraResource extends JsonResource
             'importe_total' => $this->importe_total,
             'facturas' => $this->facturas_count,
             'ultima_gestion' => $this->ultima_gestion,
+            'cantidad_gestiones' => (int) $this->acciones_count,
             'acciones_sugeridas' => $this->acciones_sugeridas ?? [],
             'estado' => $this->estado,
             'tiene_pagos_informados' => (bool) $this->tiene_pagos_informados,

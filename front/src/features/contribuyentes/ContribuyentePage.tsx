@@ -12,6 +12,7 @@ import type { RespuestaGestiones } from '@/features/gestiones/types/gestiones'
 import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
 import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
+import { DetalleGestionPanel } from '@/features/gestiones/components/DetalleGestionPanel'
 import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
@@ -99,6 +100,7 @@ export function ContribuyentePage() {
 
       {!cargando && contribuyente && (
         <>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
           <header>
             <h2 className="text-2xl font-semibold tracking-tight">{contribuyente.nombre ?? 'Nombre no informado'}</h2>
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
@@ -108,7 +110,10 @@ export function ContribuyentePage() {
               <Dato etiqueta="Estado" valor={etiquetaEstado(contribuyente.estado)} />
             </dl>
           </header>
-          <ContactosPanel key={contribuyente.id} ambito="contribuyentes" entidadId={contribuyente.id} />
+          <aside aria-label="Contactos del contribuyente" className="rounded-md border border-border bg-card p-5">
+            <ContactosPanel key={contribuyente.id} ambito="contribuyentes" entidadId={contribuyente.id} />
+          </aside>
+          </div>
 
           <section
             aria-label="Resumen de deuda"
@@ -206,7 +211,7 @@ export function ContribuyentePage() {
                               <summary className="cursor-pointer font-medium">Ver datos de pendientes y contactos del padrón</summary>
                               <div className="mt-4 max-w-3xl space-y-6">
                                 <DireccionPadron datos={padron} />
-                                <ContactosPanel ambito="padrones" entidadId={padron.id} />
+                                <ContactosPanel ambito="padrones" entidadId={padron.id} soloLectura />
                                 {padron.deudas.map(deuda => <DatosPendientes key={deuda.id} datos={deuda} />)}
                               </div>
                             </details>
@@ -239,12 +244,15 @@ const claveLocal = (fecha: Date) => new Date(fecha.getTime() - fecha.getTimezone
 
 // ponytail: primera página de gestiones (100) y de cobros por padrón (10); paginar si una ficha llega a tener más.
 function LineaTiempo({ contribuyenteId, padronIds }: { contribuyenteId: number; padronIds: number[] }) {
+  const [gestionSeleccionada, setGestionSeleccionada] = useState<number | null>(null)
+  const [revision, setRevision] = useState(0)
   const [eventos, setEventos] = useState<Evento[] | null>(null)
   const [error, setError] = useState(false)
   const padrones = padronIds.join(',')
 
   useEffect(() => {
     const controlador = new AbortController()
+    setError(false)
     const { signal } = controlador
     const cargar = async () => {
       const [gestiones, ...cobros] = await Promise.all([
@@ -270,17 +278,18 @@ function LineaTiempo({ contribuyenteId, padronIds }: { contribuyenteId: number; 
     }
     cargar().catch(() => { if (!signal.aborted) setError(true) })
     return () => controlador.abort()
-  }, [contribuyenteId, padrones])
+  }, [contribuyenteId, padrones, revision])
 
   return (
-    <section className="space-y-3" aria-label="Línea de tiempo">
-      <h3 className="text-base font-semibold">Línea de tiempo</h3>
-      {error && <p role="alert" className="text-sm text-destructive">No se pudo cargar la línea de tiempo.</p>}
-      {!error && !eventos && <Skeleton role="status" aria-label="Cargando la línea de tiempo" className="h-24 w-full" />}
-      {eventos?.length === 0 && <p className="text-sm text-muted-foreground">Sin gestiones ni cobros.</p>}
-      {eventos && eventos.length > 0 && (
+    <div className="space-y-6">
+      {(['gestion', 'cobro'] as const).map(tipo => <section key={tipo} className="space-y-3" aria-label={tipo === 'gestion' ? 'Gestiones realizadas' : 'Cobros informados'}>
+      <h3 className="text-base font-semibold">{tipo === 'gestion' ? 'Gestiones realizadas' : 'Cobros informados'}</h3>
+      {error && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las gestiones y los cobros.</p>}
+      {!error && !eventos && <Skeleton role="status" aria-label={tipo === 'gestion' ? 'Cargando gestiones' : 'Cargando cobros'} className="h-24 w-full" />}
+      {eventos && !eventos.some(evento => evento.tipo === tipo) && <p className="text-sm text-muted-foreground">{tipo === 'gestion' ? 'Sin gestiones realizadas.' : 'Sin cobros informados.'}</p>}
+      {eventos && eventos.some(evento => evento.tipo === tipo) && (
         <ol className="divide-y divide-border border-y border-border bg-card text-sm">
-          {eventos.map(evento => {
+          {eventos.filter(evento => evento.tipo === tipo).map(evento => {
             const contenido = <>
               <div className="w-24 shrink-0">{evento.tipo === 'cobro' && !evento.fecha ? <span className="tabular-nums">{formatearFecha(evento.dia)}</span> : <FechaHora valor={evento.fecha} />}</div>
               {evento.tipo === 'gestion'
@@ -297,14 +306,16 @@ function LineaTiempo({ contribuyenteId, padronIds }: { contribuyenteId: number; 
             return (
               <li key={evento.clave}>
                 {evento.tipo === 'gestion'
-                  ? <Link to={`/gestiones/${evento.id}`} className="flex items-start gap-4 px-4 py-2.5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">{contenido}</Link>
+                  ? <button type="button" onClick={() => setGestionSeleccionada(evento.id)} aria-label={`Ver detalle: ${evento.titulo}`} className="flex w-full items-start gap-4 px-4 py-2.5 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">{contenido}</button>
                   : <div className="flex items-start gap-4 px-4 py-2.5">{contenido}</div>}
               </li>
             )
           })}
         </ol>
       )}
-    </section>
+      </section>)}
+      <DetalleGestionPanel gestionId={gestionSeleccionada} onCerrar={() => setGestionSeleccionada(null)} onActualizada={() => setRevision(valor => valor + 1)} />
+    </div>
   )
 }
 

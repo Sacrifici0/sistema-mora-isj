@@ -2,6 +2,8 @@
 import { useState, type FormEvent } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { CircleNotch, FloppyDisk, X } from '@phosphor-icons/react'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { observarGestion } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
 
@@ -56,15 +58,19 @@ export function ObservarGestionPanel({
           className="text-lg font-semibold"
         >
           Observar gestión
+          {' '}<Ayuda etiqueta="Qué ocurre al guardar la observación">
+            <p>La gestión quedará observada, con el motivo, tu nombre y la fecha de revisión.</p>
+            <p>Podrá corregirse mediante Editar gestión. Al guardar los cambios, volverá a registrada para una nueva revisión.</p>
+          </Ayuda>
         </SheetTitle>
 
-        <form onSubmit={confirmar} className="mt-5 space-y-4">
+        <form noValidate onSubmit={confirmar} className="mt-5 space-y-4">
           <div className="space-y-2">
             <label
               htmlFor="motivo-observacion"
               className="text-sm font-medium"
             >
-              Motivo de la observación *
+              ¿Qué falta o qué debe corregirse? *
             </label>
 
             <textarea
@@ -77,7 +83,7 @@ export function ObservarGestionPanel({
               value={observacion}
               onChange={(e) => setObservacion(e.target.value)}
               disabled={guardando}
-              placeholder="Qué falta o qué hay que corregir"
+              placeholder="Por ejemplo: falta indicar qué respondió el contribuyente."
               className="w-full rounded-sm border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
             />
           </div>
@@ -95,11 +101,12 @@ export function ObservarGestionPanel({
               disabled={guardando}
               onClick={onCerrar}
             >
-              Cancelar
+              <X aria-hidden />Cancelar
             </Button>
 
             <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando...' : 'Confirmar observación'}
+              {guardando ? <CircleNotch className="animate-spin" aria-hidden /> : <FloppyDisk aria-hidden />}
+              {guardando ? 'Guardando…' : 'Guardar observación'}
             </Button>
           </div>
         </form>

@@ -93,7 +93,7 @@ export function CobrosPanel({ puedeSincronizar }: { puedeSincronizar: boolean })
         <thead className="tabla-encabezado"><tr>{['Origen', 'Período / padrón', 'Estado', 'Recibidos', 'Creados', 'Actualizados', 'Rechazados', 'Detalle'].map(t => <th key={t} scope="col" className="whitespace-nowrap px-2 py-2">{t}</th>)}</tr></thead>
         <tbody>{e.tareas.map((t, i) => <tr key={`${t.origen}-${t.desde}-${i}`} className="border-t border-border">
           <td className="px-2 py-2">{t.origen}</td><td className="whitespace-nowrap px-2 py-2">{fechaVisible(t.desde)}{t.filtros && <><br />Hasta {fechaVisible(t.hasta)} (excluido)<br />CM {t.filtros.cm}{t.filtros.numero_padron && ` · Padrón ${t.filtros.numero_padron}`}</>}</td><td className="px-2 py-2"><EstadoImportacion estado={t.estado} />{t.provisional && <span className="block text-xs text-muted-foreground">Provisional</span>}</td>
-          {[t.resumen?.recibidas, t.resumen?.creadas, t.resumen?.actualizadas, t.resumen?.rechazadas].map((n, j) => <td key={j} className="px-2 py-2 tabular-nums">{n == null ? 'n/d' : formatearEntero(n)}</td>)}
+          {[t.resumen?.recibidas, t.resumen?.creadas, t.resumen?.actualizadas, t.resumen?.rechazadas].map((n, j) => <td key={j} className="px-2 py-2 tabular-nums">{n == null ? '-' : formatearEntero(n)}</td>)}
           <td className="px-2 py-2">{t.error ?? (periodoIncorporado(t) ? 'Período incorporado' : t.resumen?.con_incidencias ? `${t.resumen.con_incidencias} registros con incidencias` : '')}</td>
         </tr>)}</tbody></table></div>
       {!cobrosEnCurso(e) && <div className="mt-3 space-y-3">

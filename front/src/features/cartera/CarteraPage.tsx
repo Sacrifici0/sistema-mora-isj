@@ -87,7 +87,7 @@ export function CarteraPage() {
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const [revision, setRevision] = useState(0)
-  const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
+  const { filas, meta, resumen, cargando, cargandoResumen, error } = useCartera(filtros, revision)
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
@@ -111,7 +111,7 @@ export function CarteraPage() {
       </TabsList>
       <TabsContent value={filtros.seccion ?? 'activas'} className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="cartera-contenido">
-      <ResumenCartera resumen={resumen} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} />
+      <ResumenCartera resumen={resumen} cargando={cargandoResumen} pagadas={filtros.seccion === 'pagadas'} />
 
       <div className="flex flex-wrap items-center gap-2">
         <form className="flex min-w-0 max-w-full items-center gap-2" onSubmit={buscar} role="search">
@@ -192,14 +192,17 @@ export function CarteraPage() {
 }
 
 function ResumenCartera({ resumen, cargando, pagadas }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean; pagadas: boolean }) {
-  if (cargando || !resumen) {
+  if (!resumen) {
     return (
-      <section aria-label="Resumen de la cartera" aria-busy="true" className="space-y-4 rounded-sm border border-border bg-card px-5 py-4">
-        <span role="status" className="sr-only">Cargando resumen de la cartera…</span>
+      <section aria-label="Resumen de la cartera" aria-busy={cargando} className="min-h-52 space-y-4 rounded-sm border border-border bg-card px-5 py-4 sm:min-h-36">
+        <span role="status" className="sr-only">{cargando ? 'Cargando resumen de la cartera…' : 'Resumen de la cartera no disponible.'}</span>
         <div aria-hidden="true" className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
           {[0, 1, 2, 3].map((i) => <div key={i}><Skeleton className="h-4 w-24" /><Skeleton className="mt-1.5 h-7 w-32" /></div>)}
         </div>
-        <Skeleton aria-hidden="true" className="h-2 w-full" />
+        <div aria-hidden="true" className="space-y-2">
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
       </section>
     )
   }
@@ -209,7 +212,8 @@ function ResumenCartera({ resumen, cargando, pagadas }: { resumen: ReturnType<ty
   const porcentaje = (importe: string | null) => (total > 0 ? Math.max(0, Math.min(100, (Number(importe) / total) * 100)) : 0)
 
   return (
-    <section aria-label="Resumen de la cartera" className="space-y-4 rounded-sm border border-border bg-card px-5 py-4">
+    <section aria-label="Resumen de la cartera" aria-busy={cargando} className="min-h-52 space-y-4 rounded-sm border border-border bg-card px-5 py-4 sm:min-h-36">
+      {cargando && <span role="status" className="sr-only">Actualizando resumen de la cartera…</span>}
       <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
         <Kpi
           etiqueta={pagadas ? 'Último importe informado' : 'Deuda vencida'}

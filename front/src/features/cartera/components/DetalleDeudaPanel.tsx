@@ -141,7 +141,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                   </li>)}</ul>
                 </details>}
               </Seccion>
-              <HistorialPendientes key={detalle.padron.id} padronId={detalle.padron.id} />
+              <HistorialPendientes key={`historial-${detalle.padron.id}`} padronId={detalle.padron.id} />
 
               <Seccion
                 titulo="Clasificación y mora actual"
@@ -163,7 +163,7 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                 </ul>
               </Seccion>
 
-              <CobrosInformados key={detalle.padron.id} padronId={detalle.padron.id} />
+              <CobrosInformados key={`cobros-${detalle.padron.id}`} padronId={detalle.padron.id} />
 
               <Seccion titulo="Contribuyente">
                 <Datos>

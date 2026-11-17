@@ -58,7 +58,7 @@ class CarteraService
                 'fuente',
                 'rangoMora',
             ])
-            ->withCount('facturas')
+            ->withCount(['facturas', 'acciones'])
             ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
             ->selectSub(DB::table('cobros_informados as ci')->selectRaw('COUNT(*) > 0')
                 ->whereColumn('ci.padron_id', 'deudas.padron_id')->whereColumn('ci.fuente_id', 'deudas.fuente_id')

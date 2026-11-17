@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
-import { Check, Flag, PencilSimple } from '@phosphor-icons/react'
+import { Check, CircleNotch, Flag, PencilSimple } from '@phosphor-icons/react'
+import { Ayuda } from '@/shared/ui/Ayuda'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Button } from '@/components/ui/button'
 import {
@@ -296,7 +297,11 @@ export function DetalleGestionPanel({
             {puede('validar_acciones') && detalle.estado === 'REGISTRADA' && (
               <div className="space-y-3 border-t border-border pt-5">
                 <p className="text-sm font-medium">
-                  Revisión de la gestión
+                  Revisión de la gestión{' '}
+                  <Ayuda etiqueta="Sobre la revisión de la gestión">
+                    <p>Revisá que la acción, la respuesta y el resultado estén correctamente registrados.</p>
+                    <p>Validar u observar una gestión no modifica la deuda ni confirma pagos.</p>
+                  </Ayuda>
                 </p>
 
                 {errorRevision && (
@@ -309,6 +314,7 @@ export function DetalleGestionPanel({
                 )}
 
                 <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
                     variant="outline"
@@ -316,17 +322,28 @@ export function DetalleGestionPanel({
                     onClick={() => setObservando(true)}
                   >
                     <Flag aria-hidden />
-                    Observar
+                     Observar gestión
                   </Button>
+                  <Ayuda etiqueta="Qué hace observar una gestión">
+                    <p>Indicá qué falta o qué debe corregirse. Se guardarán el motivo, tu nombre y la fecha de revisión.</p>
+                    <p>La gestión quedará observada y podrá editarse. Al editarla, volverá a registrada para una nueva revisión.</p>
+                  </Ayuda>
+                  </div>
 
+                  <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
                     disabled={validando}
                     onClick={confirmarValidacion}
                   >
-                    <Check aria-hidden />
-                    {validando ? 'Validando…' : 'Validar'}
+                    {validando ? <CircleNotch className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+                    {validando ? 'Validando…' : 'Validar gestión'}
                   </Button>
+                  <Ayuda etiqueta="Qué hace validar una gestión">
+                    <p>Confirma que revisaste y aprobaste la gestión. Se guardarán tu nombre y la fecha de revisión.</p>
+                    <p>Una vez validada, la gestión no se podrá editar.</p>
+                  </Ayuda>
+                  </div>
                 </div>
               </div>
             )}

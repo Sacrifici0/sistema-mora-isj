@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Coins, Eye, NotePencil } from '@phosphor-icons/react'
+import { ClockCounterClockwise, Coins, Eye, NotePencil } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,7 +19,7 @@ const COLUMNAS: { titulo: string; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Acción sugerida' },
   { titulo: 'Deuda vencida', derecha: true },
   { titulo: 'Última gestión' },
-  { titulo: 'Situación' },
+  { titulo: 'Gestiones y pagos' },
   { titulo: 'Acciones', oculto: true },
 ]
 
@@ -173,22 +173,19 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-xs tabular-nums text-muted-foreground">
-                  {formatearFecha(fila.ultima_gestion)}
+                  {fila.ultima_gestion ? formatearFecha(fila.ultima_gestion) : '-'}
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
+                  <span className={cn('mb-1 flex items-center gap-1.5', fila.cantidad_gestiones === 0 ? 'text-muted-foreground' : 'font-medium')}>
+                    <ClockCounterClockwise className="size-4 shrink-0" aria-hidden />
+                    {fila.cantidad_gestiones === 0 ? 'Sin gestiones' : fila.cantidad_gestiones === 1 ? '1 gestión' : `${formatearEntero(fila.cantidad_gestiones)} gestiones`}
+                  </span>
                   {fila.tiene_pagos_informados && <Tooltip>
                     <TooltipTrigger asChild><button type="button" onClick={() => onVerDetalle(fila.id)} aria-label="Ver cobros informados" className="mb-1 inline-flex items-center gap-1 rounded-sm text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"><Coins className="size-4" aria-hidden />Cobros informados</button></TooltipTrigger>
                     <TooltipContent>Hay cobros con motivo PAGO. No se descuentan del saldo institucional ni confirman por sí solos la cancelación total.</TooltipContent>
                   </Tooltip>}
                   {fila.estado === 'pagada' && <span className="block font-medium text-emerald-700 dark:text-emerald-400">Pagada · {formatearFecha(fila.pago_confirmado_en ?? null)}<span className="block font-normal">{fila.pago_confirmado_por ?? 'Sin confirmación registrada'}</span></span>}
-                  <span className={cn('block', !fila.tiene_contacto && 'text-muted-foreground')}>
-                    {fila.tiene_contacto ? 'Con contacto operativo' : 'Sin contacto operativo'}
-                  </span>
-                  <span className={cn('block', !fila.tiene_convenio && 'text-muted-foreground')}>
-                    {fila.tiene_convenio ? 'Convenio local vigente' : 'Sin convenio local vigente'}
-                  </span>
-                  {fila.institucional && <span className="block text-muted-foreground">Convenio informado: {fila.convenio_informado === 'SI' ? 'Sí' : fila.convenio_informado === 'NO' ? 'No' : SIN_DATO}</span>}
                 </td>
 
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right">

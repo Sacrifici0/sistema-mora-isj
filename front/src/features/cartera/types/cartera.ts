@@ -53,6 +53,7 @@ export type FilaCartera = {
   tributos_informados: string | null;
   convenio_informado: 'SI' | 'NO' | null;
   tiene_contacto: boolean;
+  cantidad_gestiones: number;
   tiene_convenio: boolean;
   tributo: Referencia | null;
   fuente: Referencia | null;
