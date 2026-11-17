@@ -4,6 +4,7 @@ import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
+import { escribirEstadoUrl } from '@/shared/lib/estadoUrl'
 import { Paginacion } from '@/shared/ui/Paginacion'
 import { useAuditoria, useOpcionesAuditoria } from './api/useAuditoria'
 import { TablaAuditoria } from './components/TablaAuditoria'
@@ -14,7 +15,7 @@ import type { FiltrosAuditoria } from './types/auditoria'
 const DEFECTOS: FiltrosAuditoria = { q: '', desde: '', hasta: '', user_id: '', entidad: '', tipo_operacion: '', resultado: '', page: 1 }
 
 export function AuditoriaPage() {
-  const [filtros, aplicar] = useEstadoUrl(DEFECTOS)
+  const [filtros, actualizarUrl] = useEstadoUrl(DEFECTOS)
   const [busqueda, setBusqueda] = useState(filtros.q)
   const [qPrevia, setQPrevia] = useState(filtros.q)
   const { filas, meta, cargando, error } = useAuditoria(filtros)
@@ -28,6 +29,14 @@ export function AuditoriaPage() {
   if (qPrevia !== filtros.q) {
     setQPrevia(filtros.q)
     setBusqueda(filtros.q)
+  }
+
+  /** Con el detalle abierto, filtrar o paginar lo cierra y vuelve a /auditoria con la nueva query. */
+  const aplicar = (cambios: Partial<FiltrosAuditoria>) => {
+    if (registroId === null) return actualizarUrl(cambios)
+    const reinicio = 'page' in cambios ? {} : { page: DEFECTOS.page }
+    const query = escribirEstadoUrl(new URLSearchParams(search), { ...filtros, ...reinicio, ...cambios }, DEFECTOS).toString()
+    navegar(`/auditoria${query ? `?${query}` : ''}`)
   }
 
   const buscar = (e: FormEvent) => {
