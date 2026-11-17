@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
-import { Check, CircleNotch, Plus, X } from '@phosphor-icons/react'
+import { ArrowClockwise, Check, CircleNotch, Plus, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -120,7 +120,8 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
         </div>
 
         <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
-          <Button type="button" variant="ghost" className="h-8 rounded-sm" onClick={onCancelar}>
+          <Button type="button" variant="ghost" className="h-8 gap-1.5 rounded-sm" onClick={onCancelar}>
+            <X className="size-3.5" aria-hidden />
             Cancelar
           </Button>
           <Button
@@ -214,7 +215,8 @@ export function TiposAccionPage() {
       {error && (
         <div role="alert" className="flex items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           <span>{error}</span>
-          <Button variant="secondary" size="sm" onClick={recargar}>
+          <Button variant="secondary" className="h-8 gap-1.5 rounded-sm" onClick={recargar}>
+            <ArrowClockwise className="size-3.5" aria-hidden />
             Reintentar
           </Button>
         </div>
@@ -232,26 +234,22 @@ export function TiposAccionPage() {
         />
       )}</PresenciaPanel>
 
-      <p className="text-sm text-muted-foreground">Las columnas corresponden a las referencias generales vigentes de cada segmento. Las configuraciones anteriores y los canales inactivos se conservan al guardar.</p>
       {cargando ? <SkeletonConfiguracion mensaje="Cargando tipos de acción…" columnas={segmentos.length + 3} /> : <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
         <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="sticky top-0 z-10 border-b border-border bg-card">
-              <th scope="col" className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
+          <thead className="tabla-encabezado">
+            <tr>
+              <th scope="col" className="px-3 py-2.5 text-left">
                 Tipo de acción
               </th>
               {segmentos.map((segmento) => (
-                <th key={segmento.id} scope="col" className="px-3 py-2.5 text-center text-xs font-medium text-muted-foreground">
-                  <div>{segmento.nombre}</div>
-                  <div className="text-xs text-muted-foreground">
-                    Días según la clasificación
-                  </div>
+                <th key={segmento.id} scope="col" className="px-3 py-2.5 text-center">
+                  {segmento.nombre}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
+              <th scope="col" className="px-3 py-2.5 text-left">
                 Estado
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right text-xs font-medium text-muted-foreground">
+              <th scope="col" className="px-3 py-2.5 text-right">
                 <span className="sr-only">Acciones</span>
               </th>
             </tr>

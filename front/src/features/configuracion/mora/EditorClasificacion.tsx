@@ -6,10 +6,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { ApiError } from '@/shared/api/http'
 import { actualizar, crear, guardarGeneral, obtener, obtenerGeneral, type Clasificacion, type DatosClasificacion, type General } from './api'
-import { etiquetasRangos, limitesValidos, normalizarCodigos } from './formulario'
+import { limitesValidos, normalizarCodigos } from './formulario'
 
 export type SeleccionEditor = 'nuevo' | 'general' | number
 type Props = { seleccion: SeleccionEditor; onCerrar: () => void; onGuardado: () => void }
@@ -111,9 +112,6 @@ function Formulario({ datos, esGeneral, onCerrar, onGuardado, onRecargar, onOcup
   const [conflicto, setConflicto] = useState(false)
   const propios = esGeneral || !heredar
   const rangoValido = limitesValidos(temprana, inicial)
-  const vista = propios
-    ? (rangoValido ? etiquetasRangos({ temprana_hasta: Number(temprana), inicial_hasta: Number(inicial) }) : null)
-    : etiquetasRangos(general)
 
   const guardar = async (evento: FormEvent) => {
     evento.preventDefault()
@@ -165,6 +163,17 @@ function Formulario({ datos, esGeneral, onCerrar, onGuardado, onRecargar, onOcup
     {errorCampo(clave).length > 0 && <p id={`error-${clave}`} role="alert" className="text-sm text-destructive">{errorCampo(clave).join(' ')}</p>}
   </div>
   const accesibilidad = (clave: string) => ({ id: `mora-${clave}`, 'aria-invalid': errorCampo(clave).length > 0, 'aria-describedby': errorCampo(clave).length ? `error-${clave}` : undefined })
+  // Con rangos generales, el mismo control los muestra deshabilitados.
+  const prefijo = esGeneral ? '' : 'configuracion.'
+  const t = propios ? temprana : String(general.temprana_hasta)
+  const i = propios ? inicial : String(general.inicial_hasta)
+  const desde = (valor: string) => /^\d+$/.test(valor) ? String(Number(valor) + 1) : '…'
+  const limite = (clave: string, etiqueta: string, valor: string, cambiar: (v: string) => void, min: number, max: number) =>
+    <Input {...accesibilidad(prefijo + clave)} aria-label={etiqueta} type="number" min={min} max={max} step={1}
+      className="h-8 w-28 rounded-sm tabular-nums" value={valor} onChange={e => cambiar(e.target.value)} disabled={!propios} required={propios} />
+  const fila = (nombre: string, contenido: ReactNode) => <div className="grid grid-cols-[5rem_1fr] items-center gap-3 text-sm">
+    <span className="font-medium">{nombre}</span><div className="flex items-center gap-2 tabular-nums">{contenido}</div>
+  </div>
   return <form ref={formularioRef} onSubmit={guardar} className="flex min-h-0 flex-1 flex-col">
     <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
       {error && <div role="alert" className="space-y-2 border-l-2 border-destructive bg-destructive/10 p-3 text-sm">
@@ -180,25 +189,22 @@ function Formulario({ datos, esGeneral, onCerrar, onGuardado, onRecargar, onOcup
             <SelectTrigger {...accesibilidad('modo_codigos')} className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="incluye">Incluye estos códigos</SelectItem><SelectItem value="excluye">Todos excepto estos códigos</SelectItem></SelectContent>
           </Select>)}
-          {campo('codigos', modo === 'incluye' ? 'Códigos incluidos' : 'Códigos excluidos', <Input {...accesibilidad('codigos')} value={codigos} onChange={e => setCodigos(e.target.value)} required />)}
-          <p className="text-xs text-muted-foreground">Hasta 50 códigos, separados por comas, espacios o punto y coma. Se quitan ceros iniciales y duplicados. Una deuda puede coincidir con varias clasificaciones.</p>
-          {campo('perfil', 'Rangos de mora', <Select value={heredar ? 'general' : 'propio'} onValueChange={valor => setHeredar(valor === 'general')} disabled={guardando || conflicto}>
-            <SelectTrigger id="mora-perfil" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="general">Usar configuración general</SelectItem><SelectItem value="propio">Definir rangos propios</SelectItem></SelectContent>
-          </Select>)}
+          {campo('codigos', modo === 'incluye' ? 'Códigos incluidos' : 'Códigos excluidos', <Input {...accesibilidad('codigos')} value={codigos} onChange={e => setCodigos(e.target.value)} placeholder="7502, 7503" required />)}
+          <div className="flex items-center gap-2">
+            <Switch id="mora-heredar" checked={heredar} onCheckedChange={setHeredar} />
+            <Label htmlFor="mora-heredar">Usar rangos generales</Label>
+          </div>
         </>}
-        {propios && <div className="grid gap-4 sm:grid-cols-2">
-          {campo(esGeneral ? 'temprana_hasta' : 'configuracion.temprana_hasta', 'Temprana: último día', <Input {...accesibilidad(esGeneral ? 'temprana_hasta' : 'configuracion.temprana_hasta')} type="number" min={0} max={2147483645} step={1} value={temprana} onChange={e => setTemprana(e.target.value)} required />)}
-          {campo(esGeneral ? 'inicial_hasta' : 'configuracion.inicial_hasta', 'Inicial: último día', <Input {...accesibilidad(esGeneral ? 'inicial_hasta' : 'configuracion.inicial_hasta')} type="number" min={Number(temprana) + 1} max={2147483646} step={1} value={inicial} onChange={e => setInicial(e.target.value)} required />)}
-        </div>}
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm font-medium">Rangos de mora (días)</legend>
+          {fila('Temprana', <><span className="w-10 text-right">0</span><span aria-hidden>–</span>{limite('temprana_hasta', 'Temprana: último día', t, setTemprana, 0, 2147483645)}</>)}
+          {fila('Inicial', <><span className="w-10 text-right">{desde(t)}</span><span aria-hidden>–</span>{limite('inicial_hasta', 'Inicial: último día', i, setInicial, Number(t) + 1, 2147483646)}</>)}
+          {fila('Tardía', <><span className="w-10 text-right">{desde(i)}</span><span>en adelante</span></>)}
+          {(['temprana_hasta', 'inicial_hasta'] as const).flatMap(clave => errorCampo(prefijo + clave).length
+            ? [<p key={clave} id={`error-${prefijo + clave}`} role="alert" className="text-sm text-destructive">{errorCampo(prefijo + clave).join(' ')}</p>] : [])}
+        </fieldset>
         {errores.limites && <p role="alert" className="text-sm text-destructive">{errores.limites[0]}</p>}
         {errores.configuracion && <p role="alert" className="text-sm text-destructive">{errores.configuracion.join(' ')}</p>}
-        <div className="rounded-sm border border-border bg-muted/40 p-3 text-sm" aria-live="polite">
-          <p className="mb-2 font-medium">Rangos resultantes (días)</p>
-          {vista ? <dl className="grid grid-cols-2 gap-2">{['Temprana', 'Inicial', 'Tardía'].map((nombre, indice) => <div key={nombre} className="contents"><dt>{nombre}</dt><dd>{vista[indice]}</dd></div>)}</dl>
-            : <p>Completá límites válidos para ver los rangos.</p>}
-          <p className="mt-3 text-xs text-muted-foreground">Los inicios se calculan automáticamente, sin huecos ni superposiciones. Los cambios se aplican en la próxima consulta de Cartera.</p>
-        </div>
       </fieldset>
     </div>
     <footer className="flex justify-end gap-2 border-t border-border p-4">

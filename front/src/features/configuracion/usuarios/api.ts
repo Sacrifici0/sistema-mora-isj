@@ -7,7 +7,7 @@ export type CuentaUsuario = {
 }
 export type ListadoUsuarios = {
   data: CuentaUsuario[]
-  meta: { current_page: number; last_page: number; total: number }
+  meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null }
 }
 export type FiltrosUsuarios = { q: string; estado: string; rol_id: string; page: number }
 export type DatosUsuario = { nombre: string; email: string; roles: number[]; password?: string }
