@@ -48,17 +48,20 @@ y deriva `/api` y `/sanctum` a Laravel y `/app` a Reverb. Para el despliegue con
 dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build`.
 
 Cada push a `main` publica las imágenes `ghcr.io/sacrifici0/sistema-mora-isj-api` y
-`ghcr.io/sacrifici0/sistema-mora-isj-web` (etiquetas `latest` y el SHA del commit). En el
-servidor solo hacen falta `compose.prod.yaml` y un `.env` con `APP_KEY` definida:
+`ghcr.io/sacrifici0/sistema-mora-isj-web` (etiquetas `latest` y el SHA del commit), y cada
+tag `v*` agrega la etiqueta de versión (por ejemplo `v1.0.0`). En el servidor solo hacen
+falta `compose.prod.yaml` y un `.env` con `APP_KEY` definida. Los workers se detienen
+mientras corren las migraciones:
 
 ```sh
 docker login ghcr.io          # token con read:packages si el paquete es privado
+export TAG=v1.0.0             # o el SHA de un commit; sin TAG se usa latest
 docker compose -f compose.prod.yaml pull
-docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml stop worker worker-institucional worker-cobros scheduler
+docker compose -f compose.prod.yaml up -d db api
 docker compose -f compose.prod.yaml exec api php artisan migrate --force
+docker compose -f compose.prod.yaml up -d
 ```
-
-Para fijar una versión: `TAG=v1.0.0 docker compose -f compose.prod.yaml up -d` (también acepta el SHA de un commit).
 
 Las dependencias PHP se instalan en el volumen `php_vendor`, compartido por los servicios
 del backend. Así se evita leer miles de archivos de `vendor` mediante el montaje de
