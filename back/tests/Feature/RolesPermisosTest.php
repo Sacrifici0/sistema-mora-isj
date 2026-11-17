@@ -6,6 +6,7 @@ use App\Models\Auditoria;
 use App\Models\Rol;
 use App\Models\User;
 use App\Services\Auditoria\Auditor;
+use App\Services\Seguridad\CatalogoPermisos;
 use Database\Seeders\AuthSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -44,7 +45,8 @@ class RolesPermisosTest extends TestCase
         $this->getJson(self::URL)->assertForbidden();
         $this->putJson(self::URL, [])->assertForbidden();
         $admin = $this->admin();
-        $this->getJson(self::URL)->assertOk()->assertJsonCount(4, 'data.roles')->assertJsonCount(13, 'data.permisos');
+        $respuesta = $this->getJson(self::URL)->assertOk()->assertJsonCount(4, 'data.roles');
+        $this->assertSame(array_keys(CatalogoPermisos::todos()), $respuesta->json('data.permisos.*.nombre'));
         $admin->forceFill(['debe_cambiar_password' => true])->save();
         $this->getJson(self::URL)->assertForbidden();
     }
