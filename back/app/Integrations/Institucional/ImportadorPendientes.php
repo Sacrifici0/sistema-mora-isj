@@ -155,13 +155,15 @@ final class ImportadorPendientes
                 default => 'No se pudo completar la importación. Revisá la configuración y la integridad de los datos.',
             };
         }
+        // Con avisos de paginación pudo haber filas omitidas: no sirve para afirmar ausencias (GenerarCorte).
+        $parcial = $parcial || $estado === 'cancelada' || isset($resumen['avisos']);
         DB::table('importaciones_institucionales')->where('id', $id)->where('estado', 'en_curso')->update([
-            'parcial' => $parcial || $estado === 'cancelada',
+            'parcial' => $parcial,
             'estado' => $estado, 'resumen' => json_encode($resumen, JSON_THROW_ON_ERROR),
             'error' => $error, 'fecha_fin' => now(),
         ]);
 
-        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $parcial || $estado === 'cancelada', 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
+        return ['id' => $id, 'origen' => $origen, 'estado' => $estado, 'parcial' => $parcial, 'limite' => $limite, 'resumen' => $resumen, 'total' => $total, 'error' => $error];
     }
 
     /**

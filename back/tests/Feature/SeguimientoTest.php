@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Integrations\Institucional\ImportadorPendientes;
 use App\Models\Accion;
 use App\Models\Auditoria;
 use App\Models\CorteMuestra;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -205,6 +207,28 @@ class SeguimientoTest extends TestCase
         $corte = $this->crearMuestra([$padron])->cortes()->first();
 
         $this->assertSame('sin_referencia', $this->fila($corte, $padron)->estado_observacion);
+    }
+
+    public function test_una_importacion_con_cambio_de_total_no_sirve_de_referencia(): void
+    {
+        config(['services.institucional.base_url' => 'https://institucional.test',
+            'services.institucional.usuario' => 'usuario', 'services.institucional.password' => 'secreto']);
+        $omitido = $this->padron('99999');
+        // Identidades sintéticas; el total informado cambia entre páginas (F1).
+        $fila = fn (int $cm) => ['CM' => $cm, 'NUMERO_PADRON' => (string) $cm, 'PADTIPO' => 'COM', 'PERSONA' => 'Persona ficticia',
+            'DOCUMENTO' => null, 'TELEFONO' => null, 'EMAIL' => '', 'IMPORTE_DEUDA' => '10', 'TRIBUTOS_DEUDA' => '1',
+            'ANIOS_DEUDA' => '2026', 'CONVENIO' => 'NO', 'DEUDA_DESDE' => '2026-01-01', 'ULTIMO_VENCIMIENTO' => '2026-10-01'];
+        $pagina = fn (array $filas, int $numero, int $total) => ['data' => $filas, 'meta' => ['total' => $total,
+            'current_page' => $numero, 'per_page' => 1000, 'last_page' => (int) ceil($total / 1000), 'has_more' => $numero * 1000 < $total]];
+        Http::preventStrayRequests();
+        Http::fakeSequence()->push($pagina(array_map($fila, range(1, 1000)), 1, 1001))->push($pagina([$fila(1001), $fila(1002)], 2, 1002));
+
+        $r = app(ImportadorPendientes::class)->importarOrigen('Geo Tributo');
+
+        $this->assertSame(['con_incidencias', true], [$r['estado'], $r['parcial']]);
+        $this->assertTrue((bool) DB::table('importaciones_institucionales')->where('id', $r['id'])->value('parcial'));
+        $corte = $this->crearMuestra([$omitido])->cortes()->first();
+        $this->assertSame('sin_referencia', $this->fila($corte, $omitido)->estado_observacion);
     }
 
     public function test_el_nivel_es_null_si_las_clasificaciones_discrepan(): void
