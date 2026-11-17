@@ -14,6 +14,7 @@ import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCar
 import type { FiltrosCartera } from './types/cartera'
 import { NuevaGestionPanel } from './components/NuevaGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
+import { Paginacion } from '@/shared/ui/Paginacion'
 
 export function CarteraPage() {
   const { puede } = useAuth()
@@ -28,8 +29,6 @@ export function CarteraPage() {
 
   const [revision, setRevision] = useState(0)
   const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
-  const primeraPaginaVisible = meta ? Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4)) : 1
-  const paginas = meta ? Array.from({ length: Math.min(5, meta.last_page) }, (_, i) => primeraPaginaVisible + i) : []
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
@@ -112,53 +111,13 @@ export function CarteraPage() {
       </div>
 
       {meta && meta.total > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border bg-background pt-3 text-sm text-muted-foreground">
-          <span className="tabular-nums">
-            {formatearEntero(meta.from ?? 0)} a {formatearEntero(meta.to ?? 0)} de {formatearEntero(meta.total)} deudas
-          </span>
-
-          <nav aria-label="Paginación" aria-busy={cargando} className="flex flex-wrap items-center gap-1">
-            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page <= 1} onClick={() => aplicar({ page: 1 })}>
-              Primera
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 rounded-sm"
-              disabled={cargando || meta.current_page <= 1}
-              onClick={() => aplicar({ page: meta.current_page - 1 })}
-            >
-              Anterior
-            </Button>
-            <span className="px-2 text-xs tabular-nums sm:sr-only sm:px-0" role="status">Página {meta.current_page} de {meta.last_page}</span>
-            {paginas.map((pagina) => (
-              <Button
-                key={pagina}
-                size="sm"
-                variant={pagina === meta.current_page ? 'secondary' : 'ghost'}
-                className="hidden h-8 min-w-8 rounded-sm tabular-nums sm:inline-flex"
-                aria-label={`Ir a la página ${pagina}`}
-                aria-current={pagina === meta.current_page ? 'page' : undefined}
-                disabled={cargando}
-                onClick={() => { if (pagina !== meta.current_page) aplicar({ page: pagina }) }}
-              >
-                {pagina}
-              </Button>
-            ))}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 rounded-sm"
-              disabled={cargando || meta.current_page >= meta.last_page}
-              onClick={() => aplicar({ page: meta.current_page + 1 })}
-            >
-              Siguiente
-            </Button>
-            <Button size="sm" variant="ghost" className="hidden h-8 rounded-sm sm:inline-flex" disabled={cargando || meta.current_page >= meta.last_page} onClick={() => aplicar({ page: meta.last_page })}>
-              Última
-            </Button>
-          </nav>
-        </div>
+        <Paginacion
+          meta={meta}
+          sustantivo="deudas"
+          cargando={cargando}
+          onCambiar={(page) => aplicar({ page })}
+          className="shrink-0 border-t border-border bg-background pt-3"
+        />
       )}
 
       <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} />

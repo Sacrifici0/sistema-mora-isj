@@ -27,3 +27,13 @@ export const formatearFecha = (valor: string | null) =>
 /** Instante de la API (ISO en UTC) en hora local: "21/10/2026, 14:05". */
 export const formatearFechaHora = (valor: string | null) =>
   valor ? fechaHora.format(new Date(valor)) : SIN_DATO
+
+const anios = new Intl.NumberFormat('es-UY', { maximumFractionDigits: 1 })
+
+/** Días de mora; más de 365 se muestran en años con un decimal ("1,5 años"). */
+export const formatearDiasMora = (dias: number | null) => {
+  if (dias === null) return 'Sin calcular'
+  if (dias <= 365) return dias === 1 ? '1 día' : `${formatearEntero(dias)} días`
+  const texto = anios.format(dias / 365)
+  return texto === '1' ? '1 año' : `${texto} años`
+}
