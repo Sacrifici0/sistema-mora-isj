@@ -107,7 +107,7 @@ export function EditarGestionPanel({
             </SheetTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Gestión #{gestion.id} · Padrón {gestion.deuda.cm ?? 'Sin dato'}
+              Gestión #{gestion.id} · Padrón {gestion.deuda.numero_padron ?? 'Sin dato'}
             </p>
           </div>
 
@@ -165,11 +165,6 @@ export function EditarGestionPanel({
                   ))}
                 </SelectContent>
               </Select>
-
-              <p className="text-xs text-muted-foreground">
-                Seleccioná «No respondió» si todavía no se obtuvo
-                una respuesta del contribuyente.
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -197,11 +192,6 @@ export function EditarGestionPanel({
                   ))}
                 </SelectContent>
               </Select>
-
-              <p className="text-xs text-muted-foreground">
-                Indica qué ocurrió como consecuencia de la gestión.
-                Podés actualizarlo mientras esté registrada.
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -248,7 +238,7 @@ export function EditarGestionPanel({
 
             <Button
               type="submit"
-              disabled={guardando || gestion.estado !== 'REGISTRADA'}
+              disabled={guardando || !['REGISTRADA', 'OBSERVADA'].includes(gestion.estado)}
             >
               {guardando ? 'Guardando...' : 'Guardar cambios'}
             </Button>

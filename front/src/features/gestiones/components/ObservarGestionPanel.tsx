@@ -58,12 +58,6 @@ export function ObservarGestionPanel({
           Observar gestión
         </SheetTitle>
 
-        <p className="mt-2 text-sm text-muted-foreground">
-          Indicá por qué esta gestión necesita una corrección.
-          El comentario quedará registrado junto con tu usuario
-          y la fecha de la revisión.
-        </p>
-
         <form onSubmit={confirmar} className="mt-5 space-y-4">
           <div className="space-y-2">
             <label
@@ -83,7 +77,7 @@ export function ObservarGestionPanel({
               value={observacion}
               onChange={(e) => setObservacion(e.target.value)}
               disabled={guardando}
-              placeholder="Explicá qué información falta o qué debe corregirse..."
+              placeholder="Qué falta o qué hay que corregir"
               className="w-full rounded-sm border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
             />
           </div>

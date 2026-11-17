@@ -61,6 +61,7 @@ class HistorialGestionesService
             $patron = '%'.$filtros['q'].'%';
             $query->whereHas('deuda.padron', function (Builder $p) use ($patron) {
                 $p->where('cm', 'ILIKE', $patron)
+                    ->orWhere('numero_padron', 'ILIKE', $patron)
                     ->orWhereHas('contribuyente', function (Builder $c) use ($patron) {
                         $c->where('nombre', 'ILIKE', $patron)
                             ->orWhere('documento', 'ILIKE', $patron)

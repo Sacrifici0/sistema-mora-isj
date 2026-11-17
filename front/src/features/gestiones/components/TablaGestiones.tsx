@@ -1,9 +1,10 @@
 
+import { CaretRight } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/shared/lib/utils'
 import { SIN_DATO, formatearFechaHora } from '@/shared/lib/formato'
+import { FechaHora } from '@/shared/ui/FechaHora'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import type { Gestion } from '../types/gestiones'
 import { etiquetaRespuesta } from '../lib/respuestas'
@@ -18,18 +19,11 @@ const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
   { titulo: 'Detalle', oculto: true },
 ]
 
+/** OBSERVADA pide una corrección y se puede editar: es advertencia, no falla. Peligro queda para errores. */
+const VARIANTE_ESTADO: Record<string, 'exito' | 'advertencia'> = { VALIDADA: 'exito', OBSERVADA: 'advertencia' }
+
 export function EstadoGestion({ estado }: { estado: string }) {
-  return (
-    <Badge
-      variant={estado === 'VALIDADA' ? 'secondary' : 'outline'}
-      className={cn(
-        'rounded-sm',
-        estado === 'OBSERVADA' && 'border-peligro/40 text-peligro',
-      )}
-    >
-      {etiquetaEstado(estado)}
-    </Badge>
-  )
+  return <Badge variant={VARIANTE_ESTADO[estado] ?? 'outline'}>{etiquetaEstado(estado)}</Badge>
 }
 
 export function TablaGestiones({
@@ -44,13 +38,13 @@ export function TablaGestiones({
   return (
     <div className="max-h-[calc(100svh-13rem)] overflow-auto border-y border-border bg-card">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
-        <thead>
-          <tr className="sticky top-0 z-10 border-b border-border bg-card">
+        <thead className="tabla-encabezado">
+          <tr>
             {COLUMNAS.map(({ titulo, oculto }) => (
               <th
                 key={titulo}
                 scope="col"
-                className="whitespace-nowrap px-2.5 py-2.5 text-left text-xs font-medium text-muted-foreground"
+                className="whitespace-nowrap px-2.5 py-2.5 text-left"
               >
                 {oculto ? (
                   <span className="sr-only">{titulo}</span>
@@ -88,11 +82,7 @@ export function TablaGestiones({
                 className="px-3 py-12 text-center"
               >
                 <p className="font-medium">
-                  No hay gestiones registradas con estos filtros.
-                </p>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Probá con otro período o quitá alguno de los filtros aplicados.
+                  No hay gestiones con estos filtros.
                 </p>
               </td>
             </tr>
@@ -106,31 +96,18 @@ export function TablaGestiones({
               >
                 {/* FECHA */}
                 <td className="px-2.5 py-2.5 align-top">
-                  <div className="whitespace-nowrap tabular-nums">
-                    {formatearFechaHora(fila.fecha_hora)}
-                  </div>
+                  <FechaHora valor={fila.fecha_hora} />
                 </td>
 
-                {/* CONTRIBUYENTE, PADRÓN Y CM */}
-                  <td className="px-2.5 py-2.5 align-top">
-                    <div className="font-medium">
-                      {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
-                    </div>
-
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      Padrón:{' '}
-                      <span className="font-mono">
-                        {fila.deuda.numero_padron ?? SIN_DATO}
-                      </span>
-                    </div>
-
-                    <div className="text-xs text-muted-foreground">
-                      CM:{' '}
-                      <span className="font-mono">
-                        {fila.deuda.cm ?? SIN_DATO}
-                      </span>
-                    </div>
-                  </td>
+                {/* CONTRIBUYENTE Y PADRÓN */}
+                <td className="px-2.5 py-2.5 align-top">
+                  <div className="font-medium">
+                    {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
+                  </div>
+                  <div className="font-mono text-xs text-muted-foreground">
+                    {fila.deuda.numero_padron ?? SIN_DATO}
+                  </div>
+                </td>
 
                 {/* ACCIÓN Y CANAL */}
                 <td className="px-2.5 py-2.5 align-top">
@@ -170,6 +147,7 @@ export function TablaGestiones({
                     aria-label={`Ver detalle de la gestión del ${formatearFechaHora(fila.fecha_hora)}`}
                   >
                     Ver detalle
+                    <CaretRight aria-hidden />
                   </Button>
                 </td>
               </tr>

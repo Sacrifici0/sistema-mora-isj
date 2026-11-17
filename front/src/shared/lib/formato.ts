@@ -37,3 +37,8 @@ export const formatearDiasMora = (dias: number | null) => {
   const texto = anios.format(dias / 365)
   return texto === '1' ? '1 año' : `${texto} años`
 }
+
+const hora = new Intl.DateTimeFormat('es-UY', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Hora local de un instante de la API: "14:05". */
+export const formatearHora = (valor: string | null) => (valor ? hora.format(new Date(valor)) : SIN_DATO)

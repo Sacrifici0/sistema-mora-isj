@@ -40,17 +40,16 @@ export type DetalleGestion = Gestion & {
   revisiones: RevisionGestion[]
 }
 
-/** Fechas en aaaa-mm-dd, como las espera la API. */
+/** Estado de la vista en la URL; '' es sin filtro. Fechas en aaaa-mm-dd, como las espera la API. */
 export type FiltrosGestiones = {
-  q?: string
-  desde?: string
-  hasta?: string
-  user_id?: number
-  tipo_accion_id?: number
-  canal_id?: number
-  estado?: string
-  page?: number
-  per_page?: number
+  q: string
+  desde: string
+  hasta: string
+  user_id: string
+  tipo_accion_id: string
+  canal_id: string
+  estado: string
+  page: number
 }
 
 export type OpcionesFiltrosGestiones = {
