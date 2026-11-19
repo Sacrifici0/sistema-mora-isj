@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowCounterClockwise, ArrowsClockwise, Check, CircleNotch } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowsClockwise, Check, CircleNotch, ListChecks } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -44,8 +44,8 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
   }
   if (!revision && detalle.confirmaciones_pago.length === 0) return null
 
-  return <section aria-label="Revisión de cobros y pago" className="space-y-3 text-sm">
-    <h3 className="font-semibold">Revisión de cobros y pago</h3>
+  return <section aria-label="Revisión de cobros y pago" className={`space-y-3 border-l-4 p-4 text-sm ${revision?.estado === 'abierta' ? 'border-amber-600 bg-amber-500/10' : 'border-primary bg-primary/5'}`}>
+    <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><ListChecks className="size-4" aria-hidden />Revisión de cobros y pago</h3>
     <p className="text-xs text-muted-foreground">La ausencia y los cobros no confirman el pago automáticamente. Revisá el historial, las fechas y los importes antes de decidir. La confirmación es manual y conserva el usuario, la fecha y la evidencia utilizada.</p>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {revision && <>

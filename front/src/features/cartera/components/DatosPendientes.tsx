@@ -56,6 +56,18 @@ export function DatosPendientes({ datos }: { datos: DatosDeudaInformada }) {
   </section>
 }
 
+export function AvisosPendientes({ datos }: { datos: DatosDeudaInformada }) {
+  const avisos = Object.entries(campos).filter(([campo]) => {
+    const estado = datos.estado_campos_institucionales?.[campo]
+    return estado === 'no_informado' || estado === 'invalido'
+  })
+  if (!avisos.length) return null
+  return <section className="space-y-2 border-l-2 border-amber-600 pl-3 text-sm">
+    <h4 className="font-medium">Observaciones de la última consulta</h4>
+    {avisos.map(([campo, etiqueta]) => <p key={campo}>{etiqueta}<EstadoCampo estado={datos.estado_campos_institucionales?.[campo]} /></p>)}
+  </section>
+}
+
 export function DireccionPadron({ datos }: { datos: DireccionInformada }) {
   return <section className="space-y-2 text-sm">
     <h3 className="font-semibold">Dirección del padrón</h3>

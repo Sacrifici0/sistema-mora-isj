@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowClockwise, ArrowLeft, Eye } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowLeft, Eye, ChartBar, Receipt, MapPin, IdentificationCard, ClockCounterClockwise } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -8,8 +8,9 @@ import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { formatearSinMoneda } from '@/shared/lib/decimal'
 import { formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { obtenerDetalleDeuda } from './api/cartera'
-import { PadronYContactos, ResumenDeuda, SeguimientoDeuda } from './components/SeccionesDeuda'
+import { ContribuyenteDeuda, PadronDeuda, ResumenDeuda, SeguimientoDeuda } from './components/SeccionesDeuda'
 import type { DetalleDeuda } from './types/cartera'
+import { Facturas } from './components/Facturas'
 
 export default function DetalleDeudaPage() {
   const { deudaId = '' } = useParams()
@@ -25,14 +26,18 @@ export default function DetalleDeudaPage() {
   </article>
 }
 
-const tarjetas = 'mt-4 grid min-w-0 items-start gap-4 hidden:hidden lg:grid-cols-2 [&>*]:min-w-0 [&>*]:rounded-lg [&>*]:border [&>*]:border-border [&>*]:bg-card [&>*]:p-4 sm:[&>*]:p-5'
+const pestanas = [
+  ['resumen', 'Resumen', ChartBar], ['facturas', 'Facturas', Receipt], ['padron', 'Padrón', MapPin],
+  ['contribuyente', 'Contribuyente', IdentificationCard], ['seguimiento', 'Seguimiento', ClockCounterClockwise],
+] as const
+const columnas = 'grid min-w-0 items-start gap-6 hidden:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 [&>*]:min-w-0 [&>:nth-child(2)]:border-t [&>:nth-child(2)]:pt-5 lg:[&>:nth-child(2)]:border-t-0 lg:[&>:nth-child(2)]:border-l lg:[&>:nth-child(2)]:pl-8 lg:[&>:nth-child(2)]:pt-0 [&>:nth-child(n+3)]:border-t [&>:nth-child(n+3)]:pt-5'
 
 function Ficha({ id }: { id: number }) {
   const { pathname, search, hash } = useLocation()
   const navegar = useNavigate()
   const [revision, setRevision] = useState(0)
   const [resultado, setResultado] = useState<{ revision: number; detalle?: DetalleDeuda; error?: string }>()
-  const tab = hash === '#seguimiento' ? 'seguimiento' : hash === '#padron' ? 'padron' : 'resumen'
+  const tab = pestanas.find(([valor]) => hash === `#${valor}`)?.[0] ?? 'resumen'
   const seleccionar = (valor: string) => navegar({ pathname, search, hash: valor === 'resumen' ? '' : `#${valor}` }, { replace: true })
 
   useEffect(() => {
@@ -74,15 +79,17 @@ function Ficha({ id }: { id: number }) {
       <p><strong>Requiere revisión.</strong> {detalle.ausencia_detectada_en ? 'La deuda no figura en la última carga válida. La ausencia no confirma un pago.' : 'La deuda reapareció después de una resolución anterior.'}</p>
       {tab !== 'seguimiento' && <Button variant="outline" size="sm" onClick={() => seleccionar('seguimiento')}><Eye aria-hidden />Ver revisión</Button>}
     </aside>}
-    <Tabs value={tab} onValueChange={seleccionar}>
-      <TabsList aria-label="Detalle de la deuda" className="h-auto flex-wrap justify-start">
-        <TabsTrigger value="resumen">Resumen</TabsTrigger>
-        <TabsTrigger value="padron">Padrón y contactos</TabsTrigger>
-        <TabsTrigger value="seguimiento">Seguimiento</TabsTrigger>
+    <Tabs value={tab} onValueChange={seleccionar} className="ficha-cuenta">
+      <TabsList aria-label="Detalle de la deuda" className="flex w-full justify-start rounded-none border-0 border-b bg-transparent p-0">
+        {pestanas.map(([valor, texto, Icono]) => <TabsTrigger key={valor} value={valor} className="flex items-center gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none focus-visible:-outline-offset-2"><Icono className="size-4" aria-hidden />{texto}</TabsTrigger>)}
       </TabsList>
-      <TabsContent value="resumen" className={tarjetas}><ResumenDeuda detalle={detalle} /></TabsContent>
-      <TabsContent value="padron" className={tarjetas}><PadronYContactos detalle={detalle} /></TabsContent>
-      <TabsContent value="seguimiento" className={tarjetas}><SeguimientoDeuda detalle={detalle} onActualizar={() => setRevision(r => r + 1)} /></TabsContent>
+      <TabsContent value="resumen" className="grid min-w-0 items-start gap-6 hidden:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10"><ResumenDeuda detalle={detalle} /></TabsContent>
+      <TabsContent value="facturas" forceMount hidden={tab !== 'facturas'} className="mt-4 min-w-0">
+        <Facturas cm={detalle.padron.cm} />
+      </TabsContent>
+      <TabsContent value="padron" className={columnas}><PadronDeuda detalle={detalle} /></TabsContent>
+      <TabsContent value="contribuyente" className="space-y-6"><ContribuyenteDeuda detalle={detalle} /></TabsContent>
+      <TabsContent value="seguimiento" className="space-y-6"><SeguimientoDeuda detalle={detalle} onActualizar={() => setRevision(r => r + 1)} /></TabsContent>
     </Tabs>
   </>
 }

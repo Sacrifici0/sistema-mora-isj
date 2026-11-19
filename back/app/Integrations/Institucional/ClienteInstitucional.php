@@ -108,6 +108,18 @@ class ClienteInstitucional
         yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, $alCambiarTotal, conEvidencia: true);
     }
 
+    public function facturas(array $filtros): array
+    {
+        $respuesta = $this->http()->retry(1)->timeout(15)->get('facturas', $filtros)->throw();
+        $datos = $respuesta->json('data');
+        $total = $respuesta->json('meta.total');
+        if (! is_array($datos) || ! array_is_list($datos) || ! is_int($total) || $total < 0) {
+            throw new RuntimeException('Respuesta institucional de facturas inválida.');
+        }
+
+        return ['data' => $datos, 'meta' => ['total' => $total]];
+    }
+
     /** Tope de seguridad: con 1000 por pagina cubre diez millones de registros. */
     private const MAXIMO_PAGINAS = 10_000;
 

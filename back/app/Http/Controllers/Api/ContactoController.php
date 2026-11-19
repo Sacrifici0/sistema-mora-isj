@@ -39,6 +39,7 @@ class ContactoController extends Controller
     {
         [$campo, $modelo] = $this->contexto($ambito, $entidad);
         $datos = $this->validar($request);
+        $this->validarTitularidad($datos);
         $contacto = DB::transaction(function () use ($campo, $modelo, $datos) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
             $this->sinDuplicados($campo, $modelo->id, $datos);
@@ -61,6 +62,7 @@ class ContactoController extends Controller
             DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
             $contacto = Contacto::lockForUpdate()->findOrFail($contacto->id);
             abort_if($contacto->estado !== 'activo', 422, 'No se puede editar un contacto dado de baja.');
+            $this->validarTitularidad($datos, $contacto);
             $campo = $contacto->padron_id ? 'padron_id' : 'contribuyente_id';
             $this->sinDuplicados($campo, $contacto->$campo, $datos, $contacto->id);
             $antes = $contacto->toArray();
@@ -111,6 +113,13 @@ class ContactoController extends Controller
         }
 
         return $datos;
+    }
+
+    private function validarTitularidad(array $datos, ?Contacto $actual = null): void
+    {
+        if (($datos['principal'] ?? $actual?->principal) && ($datos['pertenece_a_tercero'] ?? $actual?->pertenece_a_tercero)) {
+            throw ValidationException::withMessages(['principal' => 'Un contacto de un tercero no puede ser el contacto principal.']);
+        }
     }
 
     private function sinDuplicados(string $campo, int $id, array $datos, ?int $excepto = null): void

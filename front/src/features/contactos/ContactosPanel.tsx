@@ -101,18 +101,18 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
 
   return <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="flex items-center gap-2 text-sm font-semibold"><AddressBook className="size-4" aria-hidden />Contactos {ambito === 'padrones' ? 'del padrón' : 'del contribuyente'}</h3>
+      <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />Contactos {ambito === 'padrones' ? 'del padrón' : 'del contribuyente'}</h3>
        {editable && <Button size="sm" variant="outline" disabled={guardando || cargando} onClick={e => { disparador.current = e.currentTarget; setError(''); setValidar(false); setTituloEditor('Agregar contacto'); setEditor('nuevo'); setFormulario(nuevo) }}><Plus aria-hidden />Agregar contacto</Button>}
     </div>
     {error && editor === null && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando contactos…</p> : <>
-      {!contactos.length && <p className="text-sm text-muted-foreground">Sin contactos registrados.</p>}
+      {!error && !contactos.length && <p className="border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground">Sin contactos registrados.{editable && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
       <ul className="divide-y divide-border">
         {contactos.map(contacto => {
           const Icono = contacto.tipo === 'Celular' ? DeviceMobile : contacto.tipo === 'Email' ? Envelope : contacto.tipo === 'Carta' ? MapPin : Phone
           return <li key={contacto.id} className="space-y-1 py-3 text-sm">
-          <p className="flex items-start gap-2 break-words font-medium"><Icono className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0">{contacto.valor}{contacto.estado !== 'activo' && ' · Eliminado'}</span></p>
-          <p className="text-xs text-muted-foreground">{etiquetas[contacto.tipo] ?? contacto.tipo}{contacto.principal && ' · Principal'}{contacto.pertenece_a_tercero && ' · Pertenece a un tercero'}</p>
+           <p className="flex flex-wrap items-center gap-2 font-semibold"><Icono className="size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{contacto.valor}{contacto.estado !== 'activo' && ' · Eliminado'}</span>{contacto.principal && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Principal</span>}</p>
+           <p className="text-xs text-muted-foreground">{etiquetas[contacto.tipo] ?? contacto.tipo}{contacto.pertenece_a_tercero && ' · Pertenece a un tercero'}</p>
           <p className="text-xs text-muted-foreground">
             {contacto.clave_institucional ? 'Contacto importado · Sin verificación automática' : 'Contacto cargado por un usuario'}
             {contacto.modificado_manualmente && contacto.clave_institucional && ' · Modificado por un usuario'}
@@ -129,7 +129,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
               setValidar(false)
               setEditor(contacto.id)
               setTituloEditor('Editar contacto')
-              setFormulario({ tipo: contacto.tipo, valor: contacto.valor, titular_descripcion: contacto.titular_descripcion ?? '', principal: contacto.principal, pertenece_a_tercero: contacto.pertenece_a_tercero })
+              setFormulario({ tipo: contacto.tipo, valor: contacto.valor, titular_descripcion: contacto.titular_descripcion ?? '', principal: contacto.principal && !contacto.pertenece_a_tercero, pertenece_a_tercero: contacto.pertenece_a_tercero })
             }}><PencilSimple aria-hidden />Editar</Button>
             <Button size="sm" variant="ghost" disabled={guardando} onClick={() => void ejecutar(() => api.delete(`/contactos/${contacto.id}`))}><Trash aria-hidden />Eliminar</Button>
           </div>}
@@ -155,11 +155,11 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
         <Label htmlFor={`${id}-persona`}>Persona o referencia</Label>
         <Input id={`${id}-persona`} maxLength={255} disabled={guardando} value={formulario.titular_descripcion} onChange={e => setFormulario({ ...formulario, titular_descripcion: e.target.value })} />
         <div className="flex items-center gap-2">
-          <Checkbox id={`${id}-principal`} checked={formulario.principal} disabled={guardando} onCheckedChange={valor => setFormulario({ ...formulario, principal: valor === true })} />
+          <Checkbox id={`${id}-principal`} checked={formulario.principal} disabled={guardando} onCheckedChange={valor => setFormulario({ ...formulario, principal: valor === true, pertenece_a_tercero: valor === true ? false : formulario.pertenece_a_tercero })} />
           <Label htmlFor={`${id}-principal`}>Contacto principal</Label>
         </div>
         <div className="flex items-center gap-2">
-          <Checkbox id={`${id}-tercero`} checked={formulario.pertenece_a_tercero} disabled={guardando} onCheckedChange={valor => setFormulario({ ...formulario, pertenece_a_tercero: valor === true })} />
+          <Checkbox id={`${id}-tercero`} checked={formulario.pertenece_a_tercero} disabled={guardando} onCheckedChange={valor => setFormulario({ ...formulario, pertenece_a_tercero: valor === true, principal: valor === true ? false : formulario.principal })} />
           <Label htmlFor={`${id}-tercero`}>Pertenece a un tercero</Label>
         </div>
         <div className="flex gap-2">

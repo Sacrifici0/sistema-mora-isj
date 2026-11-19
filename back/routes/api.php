@@ -70,6 +70,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
     });
     Route::middleware('can:ver_cartera')->group(function () {
+        Route::get('/facturas', \App\Http\Controllers\Api\FacturasController::class);
         Route::middleware('can:confirmar_pagos')->group(function () {
             $revision = \App\Http\Controllers\Api\RevisionPendienteController::class;
             Route::post('/revisiones-pendientes/{revision}/consultar-cobros', [$revision, 'consultar'])->whereNumber('revision')->middleware('throttle:6,1');
