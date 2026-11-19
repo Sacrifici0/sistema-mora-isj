@@ -3,7 +3,7 @@ import { ArrowClockwise, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { api } from '@/shared/api/http'
-import { formatearImporteInformado } from '@/shared/lib/decimal'
+import { formatearSinMoneda } from '@/shared/lib/decimal'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { fechaVisible } from '@/shared/lib/fecha'
 
@@ -58,7 +58,7 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
         {pagina === 1 && indice === 0 && <p className="text-xs font-medium text-muted-foreground">Último cobro informado disponible</p>}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><p className="font-medium">{fechaVisible(cobro.fecha_cobro)}{cobro.hora_cobro ? ` · ${cobro.hora_cobro}` : ''}</p><p className="break-all text-xs text-muted-foreground">Cobro n.º {cobro.numero_cobro}</p></div>
-          <p className="font-medium tabular-nums">{formatearImporteInformado(cobro.importe_informado)}</p>
+          <p className="font-medium tabular-nums">{formatearSinMoneda(cobro.importe_informado)}</p>
         </div>
         <p className="text-xs text-muted-foreground">Consultado: {formatearFechaHora(cobro.ultima_consulta_en)} · {datos.fuente?.nombre}</p>
         <p className="text-xs text-muted-foreground">Motivo informado: {cobro.motivo_anulacion ?? 'No informado'}</p>

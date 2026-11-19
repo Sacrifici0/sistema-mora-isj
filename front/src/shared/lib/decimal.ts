@@ -1,11 +1,14 @@
 /** Presentación monetaria exacta del decimal recibido, sin conversión a punto flotante. */
-export function formatearImporteInformado(valor: string | null | undefined): string {
+function presentarDecimal(valor: string | null | undefined, prefijo: string): string {
   if (valor == null || !/^-?\d+(\.\d+)?$/.test(valor)) return '-'
   const negativo = valor.startsWith('-')
   const [entero = '', decimales = ''] = valor.replace(/^-/, '').split('.')
   const agrupado = entero.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return `${negativo ? '-' : ''}$ ${agrupado},${decimales.padEnd(2, '0')}`
+  return `${negativo ? '-' : ''}${prefijo}${agrupado},${decimales.padEnd(2, '0')}`
 }
+
+export const formatearImporteInformado = (valor: string | null | undefined) => presentarDecimal(valor, '$ ')
+export const formatearSinMoneda = (valor: string | null | undefined) => presentarDecimal(valor, '')
 
 /** Suma de importes conocidos en centésimos, sin redondeo binario. */
 export function sumarImportes(valores: (string | null)[]): string | null {

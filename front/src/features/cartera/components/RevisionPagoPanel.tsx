@@ -7,7 +7,7 @@ import { api } from '@/shared/api/http'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { fechaVisible } from '@/shared/lib/fecha'
-import { formatearImporteInformado } from '@/shared/lib/decimal'
+import { formatearSinMoneda } from '@/shared/lib/decimal'
 import type { DetalleDeuda } from '../types/cartera'
 
 const estados: Record<string, string> = {
@@ -62,7 +62,7 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
           {intento.error && <p>{intento.error}</p>}
           {intento.evidencias.map(e => <div key={e.id} className="space-y-1 rounded-sm bg-muted p-3">
             <p>Cobro n.º {e.datos.NUMERO_COBRO ?? 'Sin número'} · {fechaVisible(e.datos.FECHA_COBRO ?? '') || 'Sin fecha válida'}</p>
-            <p>Importe: {formatearImporteInformado(e.datos.IMPORTE_TOTAL ?? null)} · Motivo: {e.datos.MOTIVO_ANULACION ?? 'No informado'}</p>
+            <p>Importe: {formatearSinMoneda(e.datos.IMPORTE_TOTAL ?? null)} · Motivo: {e.datos.MOTIVO_ANULACION ?? 'No informado'}</p>
             <p>CM {e.datos.CM ?? 'No informado'} · Padrón {e.datos.NUMERO_PADRON ?? 'No informado'}</p>
             {e.incidencias.map((incidencia, i) => <p key={i}>{incidencia}</p>)}
           </div>)}

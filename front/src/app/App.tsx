@@ -11,6 +11,7 @@ import { destinoInicial, puedeAcceder } from '@/shared/auth/accesos'
 const LoginPage = lazy(() => import('@/features/auth/LoginPage').then(m => ({ default: m.LoginPage })))
 const CambiarPasswordPage = lazy(() => import('@/features/auth/CambiarPasswordPage').then(m => ({ default: m.CambiarPasswordPage })))
 const CarteraPage = lazy(() => import('@/features/cartera/CarteraPage').then(m => ({ default: m.CarteraPage })))
+const DetalleDeudaPage = lazy(() => import('@/features/cartera/DetalleDeudaPage'))
 const SincronizacionPage = lazy(() => import('@/features/sincronizacion/SincronizacionPage').then(m => ({ default: m.SincronizacionPage })))
 const ContribuyentePage = lazy(() => import('@/features/contribuyentes/ContribuyentePage').then(m => ({ default: m.ContribuyentePage })))
 const ConfiguracionPage = lazy(() => import('@/features/configuracion/ConfiguracionPage').then(m => ({ default: m.ConfiguracionPage })))
@@ -75,6 +76,7 @@ function Rutas() {
       <Route element={<AppLayout />}>
         <Route path="/sin-accesos" element={inicio === '/sin-accesos' ? <AccesoDenegado sinAccesos /> : <Navigate to={inicio} replace />} />
         <Route path="/cartera" element={puedeAcceder(usuario, '/cartera') ? <CarteraPage /> : <AccesoDenegado />} />
+        <Route path="/cartera/:deudaId" element={puedeAcceder(usuario, '/cartera') ? <DetalleDeudaPage /> : <AccesoDenegado />} />
         <Route path="/contribuyentes/:id" element={puedeAcceder(usuario, '/contribuyentes') ? <ContribuyentePage /> : <AccesoDenegado />} />
         {/* `:id` opcional: abrir el detalle no remonta la página. */}
         <Route path="/gestiones/:id?" element={puedeAcceder(usuario, '/gestiones') ? <HistorialGestionesPage /> : <AccesoDenegado />} />

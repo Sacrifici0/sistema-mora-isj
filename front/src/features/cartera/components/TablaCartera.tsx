@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ClockCounterClockwise, Coins, Eye, NotePencil } from '@phosphor-icons/react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
@@ -61,11 +61,11 @@ type Props = {
   pagadas?: boolean
   filas: FilaCartera[]
   cargando: boolean
-  onVerDetalle: (id: number) => void
   onGestionar: (id: number) => void
 }
 
-export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, onGestionar }: Props) {
+export function TablaCartera({ filas, cargando, pagadas = false, onGestionar }: Props) {
+  const { search } = useLocation()
   const { puede } = useAuth()
   return (
     <div className="cartera-tabla overflow-auto border-t border-border bg-card">
@@ -182,7 +182,7 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                     {fila.cantidad_gestiones === 0 ? 'Sin gestiones' : fila.cantidad_gestiones === 1 ? '1 gestión' : `${formatearEntero(fila.cantidad_gestiones)} gestiones`}
                   </span>
                   {fila.tiene_pagos_informados && <Tooltip>
-                    <TooltipTrigger asChild><button type="button" onClick={() => onVerDetalle(fila.id)} aria-label="Ver cobros informados" className="mb-1 inline-flex items-center gap-1 rounded-sm text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"><Coins className="size-4" aria-hidden />Cobros informados</button></TooltipTrigger>
+                    <TooltipTrigger asChild><Link to={`/cartera/${fila.id}${search}#seguimiento`} aria-label="Ver cobros informados" className="mb-1 inline-flex items-center gap-1 rounded-sm text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"><Coins className="size-4" aria-hidden />Cobros informados</Link></TooltipTrigger>
                     <TooltipContent>Hay cobros con motivo PAGO. No se descuentan del saldo institucional ni confirman por sí solos la cancelación total.</TooltipContent>
                   </Tooltip>}
                   {fila.estado === 'pagada' && <span className="block font-medium text-emerald-700 dark:text-emerald-400">Pagada · {formatearFecha(fila.pago_confirmado_en ?? null)}<span className="block font-normal">{fila.pago_confirmado_por ?? 'Sin confirmación registrada'}</span></span>}
@@ -194,10 +194,9 @@ export function TablaCartera({ filas, cargando, pagadas = false, onVerDetalle, o
                       variant="ghost"
                       size="sm"
                       className="h-7 rounded-sm text-xs"
-                      onClick={() => onVerDetalle(fila.id)}
+                      asChild
                     >
-                      <Eye aria-hidden />
-                      Ver detalle
+                      <Link to={`/cartera/${fila.id}${search}`}><Eye aria-hidden />Ver detalle</Link>
                     </Button>
 
                     {fila.estado !== 'pagada' && puede('registrar_acciones') && <Button

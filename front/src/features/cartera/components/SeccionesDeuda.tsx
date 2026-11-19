@@ -1,127 +1,39 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import type { ReactNode } from 'react'
+import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { Ayuda } from '@/shared/ui/Ayuda'
-import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
+import { formatearSinMoneda as formatearImporte } from '@/shared/lib/decimal'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
-import { obtenerDetalleDeuda } from '../api/cartera'
 import type { DetalleDeuda } from '../types/cartera'
 import { CobrosInformados } from './CobrosInformados'
 import { HistorialPendientes } from './HistorialPendientes'
 import { DatosPendientes, DireccionPadron } from './DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { RevisionPagoPanel } from './RevisionPagoPanel'
 
-type Props = {
-  deudaId: number | null
-  onCerrar: () => void
-  onActualizada?: () => void
-}
+type Props = { detalle: DetalleDeuda }
 
-export function DetalleDeudaPanel(props: Props) {
-  return <PresenciaPanel>{props.deudaId !== null && <ContenidoDetalleDeuda {...props} />}</PresenciaPanel>
-}
-
-function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
-  const [recarga, setRecarga] = useState(0)
-  const [resultado, setResultado] = useState<{ id: number; detalle?: DetalleDeuda; error?: string } | null>(null)
-  const cargando = deudaId !== null && resultado?.id !== deudaId
-  const botonCerrarRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (deudaId === null) return
-
-    let vigente = true
-
-    obtenerDetalleDeuda(deudaId).then(
-      (datos) => {
-        if (vigente) setResultado({ id: deudaId, detalle: datos })
-      },
-      (e) => {
-        if (vigente)
-          setResultado({
-            id: deudaId,
-            error: e instanceof Error ? e.message : 'No se pudo cargar el detalle de la deuda.'
-          })
-      }
-    )
-
-    return () => {
-      vigente = false
-    }
-  }, [deudaId, recarga])
-
-  const detalle = resultado?.id === deudaId ? resultado.detalle : undefined
-  const error = resultado?.id === deudaId ? resultado.error : undefined
-  const persona = detalle?.padron.contribuyente
-  const observacion = detalle?.observacion_institucional
-
-  if (deudaId === null) return null
-
-  return (
-    <Sheet open onOpenChange={abierto => { if (!abierto) onCerrar() }}>
-      <SheetContent className="max-w-lg" aria-describedby={undefined} onOpenAutoFocus={evento => { evento.preventDefault(); botonCerrarRef.current?.focus() }}>
-        <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
-          <div>
-            <SheetTitle className="text-base font-semibold">
-              Detalle de deuda
-            </SheetTitle>
-            {detalle && (
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {persona?.nombre ?? 'Persona pendiente de identificación'} · CM <span className="font-mono">{detalle.padron.cm}</span> · {detalle.fuente?.nombre ?? SIN_DATO}
-              </p>
-            )}
-          </div>
-          <Button ref={botonCerrarRef} variant="ghost" size="icon" onClick={onCerrar} aria-label="Cerrar detalle">
-            <X className="size-4" aria-hidden />
-          </Button>
-        </header>
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {cargando ? (
-            <div role="status" aria-label="Cargando detalle" className="space-y-6">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="space-y-2.5">
-                  <Skeleton className="h-4 w-32" />
-                  {Array.from({ length: 4 }).map((_, j) => (
-                    <Skeleton key={j} className="h-3.5 w-full" />
-                  ))}
-                </div>
-              ))}
-            </div>
-          ) : error ? (
-            <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
-              {error}
-            </p>
-          ) : detalle ? (
-            <div className="space-y-7">
-              <Seccion
-                titulo="Deuda"
-                ayuda={detalle.actualizado_institucional_en && <p>Deuda agregada informada por la API, sin moneda, detalle de facturas ni condiciones del convenio.</p>}
-              >
+export function ResumenDeuda({ detalle }: Props) {
+  return <>
+              <Seccion titulo="Composición de la deuda" ayuda={detalle.actualizado_institucional_en && <p>La fuente informa una deuda agregada, sin moneda ni desglose por factura.</p>}>
                 <Datos>
-                  <Dato etiqueta="Estado local" valor={etiquetaEstado(detalle.estado)} />
-                  <Dato etiqueta="Clasificación del deudor" valor={detalle.clasificaciones_deudor.map(clase => clase.nombre).join(' · ') || 'Sin clasificación'} />
-                  <Dato etiqueta="Tributo" valor={detalle.tributo?.nombre} />
-                  <Dato etiqueta="Códigos informados" valor={detalle.tributos_informados} />
-                  <Dato etiqueta="Años informados" valor={detalle.anios_informados} />
-                  <Dato etiqueta="Fuente" valor={detalle.fuente?.nombre} />
-                  <Dato etiqueta="Segmentos actuales" valor={detalle.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || 'Sin segmento'} />
-                  <Dato etiqueta="Días de mora" valor={formatearDiasMora(detalle.dias_mora)} />
-                  <Dato etiqueta="Primer vencimiento" valor={formatearFecha(detalle.fecha_primera_vencida)} />
-                  <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />
-                  <Dato etiqueta="Importe total" valor={formatearImporte(detalle.importe_total)} numerico />
-                  <Dato etiqueta="Importe vencido" valor={formatearImporte(detalle.importe_vencido)} numerico />
-                  <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : SIN_DATO} />
-                  <Dato etiqueta="Última consulta de pendientes" valor={formatearFechaHora(detalle.actualizado_institucional_en)} />
+                  {detalle.anios_informados && <Dato etiqueta="Años informados" valor={detalle.anios_informados} />}
+                  {detalle.fecha_ultimo_vencimiento && <Dato etiqueta="Último vencimiento" valor={formatearFecha(detalle.fecha_ultimo_vencimiento)} />}
+                  {detalle.importe_total !== null && <Dato etiqueta="Importe total" valor={formatearImporte(detalle.importe_total)} numerico />}
+                  <Dato etiqueta="Convenio informado" valor={detalle.convenio_informado === 'SI' ? 'Sí' : detalle.convenio_informado === 'NO' ? 'No' : 'No informado'} />
                 </Datos>
+                {detalle.actualizado_institucional_en && <div className="mt-5 border-t border-border pt-4"><DatosPendientes datos={detalle} /></div>}
               </Seccion>
-              <DatosPendientes datos={detalle} />
-              <RevisionPagoPanel key={`${detalle.id}-${recarga}`} detalle={detalle} onActualizar={() => { setRecarga(v => v + 1); onActualizada?.() }} />
+              <Clasificacion detalle={detalle} />
+              {detalle.facturas.length > 0 && <Facturas detalle={detalle} />}
+  </>
+}
+
+export function SeguimientoDeuda({ detalle, onActualizar }: Props & { onActualizar: () => void }) {
+  return <>
+              <RevisionPagoPanel detalle={detalle} onActualizar={onActualizar} />
+              <CobrosInformados padronId={detalle.padron.id} />
+              {(detalle.actualizado_institucional_en || detalle.total_revisiones_pendientes > 0) &&
               <Seccion titulo="Presencia en pendientes">
                 {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}
                 <Datos>
@@ -140,13 +52,22 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                     {revision.anterior_id !== null && <p>Vinculada al caso anterior n.º {revision.anterior_id}.</p>}
                   </li>)}</ul>
                 </details>}
-              </Seccion>
-              <HistorialPendientes key={`historial-${detalle.padron.id}`} padronId={detalle.padron.id} />
+              </Seccion>}
+              {detalle.actualizado_institucional_en && <HistorialPendientes padronId={detalle.padron.id} />}
+              <Gestiones detalle={detalle} />
+  </>
+}
 
-              <Seccion
+function Clasificacion({ detalle }: Props) {
+  return <Seccion
                 titulo="Clasificación y mora actual"
                 ayuda={<p>El importe es conjunto: no se desglosa por clasificación. La mora se cuenta desde el primer vencimiento informado.</p>}
               >
+                <Datos>
+                  {detalle.tributo && <Dato etiqueta="Tributo" valor={detalle.tributo.nombre} />}
+                  <Dato etiqueta="Códigos informados" valor={detalle.tributos_informados} />
+                  <Dato etiqueta="Segmentos actuales" valor={detalle.segmentos_mora.map(s => s.nombre).join(' · ') || 'Sin segmento'} />
+                </Datos>
                 {detalle.clasificacion_explicacion.motivo && <p className="text-sm">{detalle.clasificacion_explicacion.motivo}</p>}
                 {detalle.mora_explicacion.motivo && <p className="mt-2 text-sm">{detalle.mora_explicacion.motivo}</p>}
                 {detalle.mora_explicacion.usa_general_sin_clase && <p className="mt-2 text-xs text-muted-foreground">Se utiliza la configuración general de mora cuando está disponible.</p>}
@@ -162,33 +83,39 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                   ))}
                 </ul>
               </Seccion>
+}
 
-              <CobrosInformados key={`cobros-${detalle.padron.id}`} padronId={detalle.padron.id} />
-
+export function PadronYContactos({ detalle }: Props) {
+  const persona = detalle.padron.contribuyente
+  const observacion = detalle.observacion_institucional
+  return <>
               <Seccion titulo="Contribuyente">
+                {persona ?
                 <Datos>
-                  <Dato etiqueta="Vinculación" valor={persona ? 'Persona vinculada' : 'Pendiente de vinculación'} />
                   <Dato etiqueta="Nombre" valor={persona?.nombre} />
                   <Dato etiqueta="Código" valor={persona?.codigo_contribuyente} mono />
                   <Dato etiqueta="Documento" valor={persona?.documento} mono />
                   <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(persona?.tipo_persona)} />
                   <Dato etiqueta="Estado" valor={etiquetaEstado(persona?.estado)} />
-                </Datos>
+                </Datos> : <p className="text-sm">Persona pendiente de vinculación.</p>}
+                {persona && persona.convenios.length > 0 && <Convenios detalle={detalle} />}
               </Seccion>
 
               <Seccion titulo="Padrón">
                 <Datos>
                   <Dato etiqueta="CM" valor={detalle.padron.cm} mono />
                   <Dato etiqueta="Número de padrón" valor={detalle.padron.numero_padron} mono />
-                  <Dato etiqueta="Matrícula" valor={detalle.padron.matricula} mono />
-                  <Dato etiqueta="Bloque" valor={detalle.padron.bloque} />
-                  <Dato etiqueta="Unidad" valor={detalle.padron.unidad} />
+                  {detalle.padron.matricula && <Dato etiqueta="Matrícula" valor={detalle.padron.matricula} mono />}
+                  {detalle.padron.bloque && <Dato etiqueta="Bloque" valor={detalle.padron.bloque} />}
+                  {detalle.padron.unidad && <Dato etiqueta="Unidad" valor={detalle.padron.unidad} />}
                   <Dato etiqueta="Localidad" valor={detalle.padron.localidad} />
                   <Dato etiqueta="Tipo" valor={detalle.actualizado_institucional_en ? detalle.padron.pad_tipo : etiquetaTipoPadron(detalle.padron.pad_tipo)} />
                   <Dato etiqueta="Estado" valor={etiquetaEstado(detalle.padron.estado)} />
                 </Datos>
+                <div className="mt-4"><DireccionPadron datos={detalle.padron} /></div>
               </Seccion>
-
+              <ContactosPanel ambito="padrones" entidadId={detalle.padron.id} />
+              {persona && <ContactosPanel ambito="contribuyentes" entidadId={persona.id} />}
               {observacion && <Seccion titulo="Última información institucional" ayuda={<p>Los contactos informados no están verificados ni reemplazan a los operativos. Una observación pendiente puede diferir de lo guardado.</p>}>
                 <p className="mb-3 text-xs text-muted-foreground">{detalle.fuente?.nombre} · {formatearFechaHora(observacion.fecha)} · {observacion.endpoint}</p>
                 {observacion.documentos_ficticios && <p className="mb-3 text-sm">Modo de documentos ficticios: no se exige el dígito verificador para vincular una persona.</p>}
@@ -205,7 +132,11 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                 {observacion.incidencias.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{observacion.incidencias.map((texto, i) => <li key={i}>{texto}</li>)}</ul> : <p className="text-sm text-muted-foreground">Sin incidencias.</p>}
               </Seccion>}
 
-              <Seccion titulo={`Facturas (${detalle.facturas.length})`}>
+  </>
+}
+
+function Facturas({ detalle }: Props) {
+  return <Seccion titulo={`Facturas registradas (${detalle.facturas.length})`}>
                 <Lista
                   items={detalle.facturas}
                   vacio={detalle.actualizado_institucional_en ? 'La fuente informa una deuda agregada sin desglose de facturas.' : 'Sin facturas registradas.'}
@@ -223,11 +154,10 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                 />
               </Seccion>
 
-              <DireccionPadron datos={detalle.padron} />
-              <ContactosPanel key={`padron-${detalle.padron.id}`} ambito="padrones" entidadId={detalle.padron.id} />
-              {persona && <ContactosPanel key={`persona-${persona.id}`} ambito="contribuyentes" entidadId={persona.id} />}
+}
 
-              <Seccion titulo={`Gestiones (${detalle.acciones.length})`}>
+function Gestiones({ detalle }: Props) {
+  return <Seccion titulo={`Gestiones (${detalle.acciones.length})`}>
                 <Lista
                   items={detalle.acciones}
                   vacio="Sin gestiones registradas."
@@ -243,7 +173,11 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                 />
               </Seccion>
 
-              <Seccion titulo={`Convenios locales (${persona?.convenios.length ?? 0})`}>
+}
+
+function Convenios({ detalle }: Props) {
+  const persona = detalle.padron.contribuyente
+  return <Seccion titulo={`Convenios locales del contribuyente (${persona?.convenios.length ?? 0})`}>
                 <Lista
                   items={persona?.convenios ?? []}
                   vacio="Sin convenios registrados."
@@ -255,12 +189,6 @@ function ContenidoDetalleDeuda({ deudaId, onCerrar, onActualizada }: Props) {
                   )}
                 />
               </Seccion>
-            </div>
-          ) : null}
-        </div>
-      </SheetContent>
-    </Sheet>
-  )
 }
 
 function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: ReactNode; children: ReactNode }) {
@@ -276,14 +204,14 @@ function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: ReactNod
 }
 
 function Datos({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">{children}</dl>
+  return <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">{children}</dl>
 }
 
 function Dato({ etiqueta, valor, mono, numerico }: { etiqueta: string; valor?: string | null; mono?: boolean; numerico?: boolean }) {
   return (
     <>
       <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-xs leading-5', numerico && 'tabular-nums')}>{valor || SIN_DATO}</dd>
+      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-xs leading-5', numerico && 'tabular-nums')}>{valor || 'No informado'}</dd>
     </>
   )
 }

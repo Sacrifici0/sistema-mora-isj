@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { formatearImporteInformado } from '@/shared/lib/decimal'
+import { formatearSinMoneda } from '@/shared/lib/decimal'
 import { Ayuda } from '@/shared/ui/Ayuda'
 
 export type EstadoCampos = Record<string, 'informado' | 'no_informado' | 'invalido'> | null
@@ -47,7 +47,7 @@ export function DatosPendientes({ datos }: { datos: DatosDeudaInformada }) {
         return <Fragment key={campo}>
           <dt className="text-muted-foreground">{etiqueta}</dt>
           <dd className="tabular-nums">{['deuda_facturas', 'saldo_a_favor', 'credito_descontado'].includes(campo)
-            ? formatearImporteInformado(valor === null ? null : String(valor)) : valor ?? 'Sin información'}
+             ? valor === null ? 'No informado' : formatearSinMoneda(String(valor)) : valor ?? 'No informado'}
             <EstadoCampo estado={datos.estado_campos_institucionales?.[campo]} />
           </dd>
         </Fragment>

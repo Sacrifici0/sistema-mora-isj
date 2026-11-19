@@ -12,7 +12,6 @@ import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { useCartera } from './api/useCartera'
 import { TablaCartera } from './components/TablaCartera'
-import { DetalleDeudaPanel } from './components/DetalleDeudaPanel'
 import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCartera'
 import type { FiltrosCartera } from './types/cartera'
 import { NuevaGestionPanel } from './components/NuevaGestionPanel'
@@ -83,7 +82,6 @@ export function CarteraPage() {
     setQAplicada(url.q)
     setBusqueda(url.q)
   }
-  const [deudaSeleccionada, setDeudaSeleccionada] = useState<number | null>(null)
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const [revision, setRevision] = useState(0)
@@ -104,7 +102,7 @@ export function CarteraPage() {
   }
 
   return (
-    <Tabs value={filtros.seccion ?? 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas', revision_pendientes: undefined }); setDeudaSeleccionada(null); setDeudaAGestionar(null) }} className="flex min-h-0 flex-1 flex-col">
+    <Tabs value={filtros.seccion ?? 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas', revision_pendientes: undefined }); setDeudaAGestionar(null) }} className="flex min-h-0 flex-1 flex-col">
       <TabsList aria-label="Secciones de cartera" className="self-start">
         <TabsTrigger value="activas">Activas</TabsTrigger>
         <TabsTrigger value="pagadas">Pagadas</TabsTrigger>
@@ -162,7 +160,7 @@ export function CarteraPage() {
         </p>
       )}
 
-      <TablaCartera filas={filas} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} onVerDetalle={setDeudaSeleccionada} onGestionar={setDeudaAGestionar} />
+      <TablaCartera filas={filas} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} onGestionar={setDeudaAGestionar} />
       </div>
 
       {meta && meta.total > 0 && (
@@ -176,7 +174,6 @@ export function CarteraPage() {
       )}
 
       </TabsContent>
-      <DetalleDeudaPanel deudaId={deudaSeleccionada} onCerrar={() => setDeudaSeleccionada(null)} onActualizada={() => setRevision(v => v + 1)} />
       {puede('registrar_acciones') && (
         <NuevaGestionPanel
           deudaId={deudaAGestionar}

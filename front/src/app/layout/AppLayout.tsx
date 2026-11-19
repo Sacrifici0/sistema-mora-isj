@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactElement } from 'react'
+import { Suspense, useState, useSyncExternalStore, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { puedeAcceder } from '@/shared/auth/accesos'
 import { CircleNotch, Moon, SidebarSimple, SignOut, Sun } from '@phosphor-icons/react'
@@ -145,11 +145,20 @@ function ConTooltip({ activo, etiqueta, children }: { activo: boolean; etiqueta:
   )
 }
 
+const pantallaEstrecha = () => window.matchMedia('(max-width: 639px)')
+function escucharAncho(actualizar: () => void) {
+  const consulta = pantallaEstrecha()
+  consulta.addEventListener('change', actualizar)
+  return () => consulta.removeEventListener('change', actualizar)
+}
+
 function Rail() {
   const { usuario } = useAuth()
   const { historial } = useImportaciones()
   const sincronizando = historial.some(enCurso)
-  const [contraida, setContraida] = useState(leerContraida)
+  const [preferenciaContraida, setContraida] = useState(leerContraida)
+  const movil = useSyncExternalStore(escucharAncho, () => pantallaEstrecha().matches)
+  const contraida = movil || preferenciaContraida
   const elementos = usuario ? itemsVisibles(navegacion, (ruta) => puedeAcceder(usuario, ruta)) : []
 
   function alternar() {
@@ -197,7 +206,7 @@ function Rail() {
           </div>
         ))}
 
-        <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
+        {!movil && <ConTooltip activo={contraida} etiqueta={etiquetaAlternar}>
           <button
             type="button"
             onClick={alternar}
@@ -211,7 +220,7 @@ function Rail() {
             <SidebarSimple className="size-5 shrink-0" aria-hidden />
             {!contraida && <span className="truncate">Contraer</span>}
           </button>
-        </ConTooltip>
+        </ConTooltip>}
       </div>
     </nav>
   )
