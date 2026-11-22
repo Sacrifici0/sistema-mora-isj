@@ -2,3 +2,6 @@
 
 # Historial de tinker con HOME de Windows mal resuelto
 back/C/
+
+# Certificado TLS del servidor (compose.prod.yaml)
+certs/

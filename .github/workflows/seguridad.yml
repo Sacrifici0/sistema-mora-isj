@@ -111,21 +111,23 @@ jobs:
           sed -i -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' \
             -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
             -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/" .env
+          mkdir certs && openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost             -keyout certs/tls.key -out certs/tls.crt && chmod 644 certs/tls.key
           sudo apt-get install -y -qq nmap > /dev/null
           nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-antes.txt
           docker compose -f compose.prod.yaml up -d --build --wait db api reverb proxy
           docker compose -f compose.prod.yaml exec -T api php artisan migrate --force
-      - name: Nmap (solo debe aparecer el 8080)
+      - name: Nmap (solo deben aparecer el 80 y el 443)
         run: |
           nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-despues.txt
           NUEVOS=$(comm -13 puertos-antes.txt puertos-despues.txt | tr '\n' ' ')
           echo "Puertos nuevos: $NUEVOS"
-          test "$NUEVOS" = "8080/open "
+          test "$NUEVOS" = "443/open 80/open "
+          curl -sI http://localhost/ | grep -q "^HTTP/1.1 301"
       - name: ZAP baseline
         run: |
           mkdir -p zap && chmod 777 zap
           docker run --rm --network host -v "$PWD/zap:/zap/wrk" -v "$PWD/.zap/rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
-            zap-baseline.py -t http://localhost:8080/sistema-mora-imsj/ -c rules.tsv -I -r zap.html -J zap.json
+            zap-baseline.py -t https://localhost/sistema-mora-imsj/ -c rules.tsv -I -r zap.html -J zap.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

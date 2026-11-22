@@ -50,8 +50,19 @@ dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build
 Cada push a `main` publica las imágenes `ghcr.io/sacrifici0/sistema-mora-isj-api` y
 `ghcr.io/sacrifici0/sistema-mora-isj-web` (etiquetas `latest` y el SHA del commit), y cada
 tag `v*` agrega la etiqueta de versión (por ejemplo `v1.0.0`). En el servidor solo hacen
-falta `compose.prod.yaml` y un `.env` con `APP_KEY` definida. Los workers se detienen
-mientras corren las migraciones:
+falta `compose.prod.yaml`, un `.env` con `APP_KEY` definida y el certificado TLS en
+`certs/`. El proxy publica HTTPS en el 443 y en el 80 solo redirige a `https://`. En el `.env`
+del servidor van `APP_URL=https://...` y `SESSION_SECURE_COOKIE=true`. Sin un certificado de
+la CA institucional, se genera uno autofirmado (los navegadores lo advierten hasta importarlo):
+
+```sh
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=192.168.0.115 \
+  -addext subjectAltName=IP:192.168.0.115 -keyout certs/tls.key -out certs/tls.crt
+sudo chown 101 certs/tls.key && chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
+```
+
+Los workers se detienen mientras corren las migraciones:
 
 ```sh
 docker login ghcr.io          # token con read:packages si el paquete es privado

@@ -14,5 +14,5 @@ USER nginx
 COPY infra/nginx/prod.conf /etc/nginx/conf.d/default.conf
 COPY infra/nginx/seguridad.conf /etc/nginx/snippets/seguridad.conf
 COPY --from=build /app/dist /usr/share/nginx/html/sistema-mora-imsj
-EXPOSE 8080
+EXPOSE 8080 8443
 
