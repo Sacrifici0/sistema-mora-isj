@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Los tests usan contraseñas inventadas para probar validaciones (HAL-20261121-01, falso positivo).
+# Solo se excluye la regla genérica; un token con formato real (AWS, GitHub, etc.) se sigue detectando.
+[[allowlists]]
+description = "Contraseñas de prueba en tests de Laravel"
+targetRules = ["generic-api-key"]
+paths = ['''^back/tests/''']

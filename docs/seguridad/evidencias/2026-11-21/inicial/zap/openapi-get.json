@@ -1,0 +1,4668 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "mora",
+  "version": "1"
+ },
+ "servers": [
+  {
+   "url": "http://proxy:80/sistema-mora-imsj"
+  }
+ ],
+ "paths": {
+  "/api/auditoria": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/auditoria/filtros": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/auditoria/{auditoria}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "auditoria",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/canales": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/cartera": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/cartera/resumen": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/cartera/{deuda}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "deuda",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/cobros": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/cobros/{cobro}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "cobro",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/clasificaciones-mora": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/clasificaciones-mora/{clasificacion}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "clasificacion",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/mora-general": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/roles-permisos": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/sincronizacion": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/usuarios": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/usuarios/roles": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/configuracion/usuarios/{usuario}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "usuario",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/contribuyentes": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/contribuyentes/{contribuyente}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "contribuyente",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/deudas/{deuda}/acciones-disponibles": {
+   "get": {
+    "parameters": [
+     {
+      "name": "deuda",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/facturas": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/gestiones": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/gestiones/filtros": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/gestiones/{accion}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "accion",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/health": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/me": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/muestras": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/muestras/previsualizar": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/muestras/{muestra}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "muestra",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/muestras/{muestra}/comparacion": {
+   "get": {
+    "parameters": [
+     {
+      "name": "muestra",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/muestras/{muestra}/cortes": {
+   "get": {
+    "parameters": [
+     {
+      "name": "muestra",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/padrones": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/padrones/{padron}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "padron",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/padrones/{padron}/cobros": {
+   "get": {
+    "parameters": [
+     {
+      "name": "padron",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/padrones/{padron}/historial-pendientes": {
+   "get": {
+    "parameters": [
+     {
+      "name": "padron",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/cobros": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/cobros/{ejecucion}/incidencias": {
+   "get": {
+    "parameters": [
+     {
+      "name": "ejecucion",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/estado": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/importaciones": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/importaciones/{ejecucion}/incidencias": {
+   "get": {
+    "parameters": [
+     {
+      "name": "ejecucion",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/sincronizacion/{sincronizacion}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "sincronizacion",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "example": 1
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/tipos-accion": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/tipos-accion/catalogos": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/{ambito}/{entidad}/contactos": {
+   "get": {
+    "parameters": [
+     {
+      "name": "ambito",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "contribuyentes"
+      }
+     },
+     {
+      "name": "entidad",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "orden",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "direccion",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "estado",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "desde",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "hasta",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "segmento",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "fuente_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     },
+     {
+      "name": "tipo",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "a"
+      }
+     },
+     {
+      "name": "usuario_id",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "example": "1"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/login": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "email": {
+          "type": "string",
+          "example": "x@ejemplo.uy"
+         },
+         "password": {
+          "type": "string",
+          "example": "x"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  }
+ }
+}

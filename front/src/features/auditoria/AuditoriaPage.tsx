@@ -35,7 +35,7 @@ export function AuditoriaPage() {
     if (registroId === null) return actualizarUrl(cambios)
     const reinicio = 'page' in cambios ? {} : { page: DEFECTOS.page }
     const query = escribirEstadoUrl(new URLSearchParams(search), { ...filtros, ...reinicio, ...cambios }, DEFECTOS).toString()
-    navegar(`/auditoria${query ? `?${query}` : ''}`)
+    void navegar(`/auditoria${query ? `?${query}` : ''}`)
   }
 
   const masFiltros = [filtros.desde, filtros.hasta, filtros.entidad].filter(Boolean).length

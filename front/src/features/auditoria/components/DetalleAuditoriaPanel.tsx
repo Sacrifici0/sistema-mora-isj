@@ -26,7 +26,7 @@ type Cambio = {
 }
 
 function compararValores(antes: Record<string, unknown> | null, despues: Record<string, unknown> | null): Cambio[] {
-  const campos = Array.from(new Set([...Object.keys(antes ?? {}), ...Object.keys(despues ?? {})])).sort()
+  const campos = Array.from(new Set([...Object.keys(antes ?? {}), ...Object.keys(despues ?? {})])).sort((a, b) => a.localeCompare(b, 'es'))
   return campos.map(campo => {
     const antesTexto = aTexto(antes?.[campo])
     const despuesTexto = aTexto(despues?.[campo])

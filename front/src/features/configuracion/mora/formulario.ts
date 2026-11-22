@@ -3,7 +3,7 @@ export function normalizarCodigos(texto: string): string[] {
   if (valores.length === 0 || valores.some(valor => !/^[0-9]{1,20}$/.test(valor))) {
     throw new Error('Ingresá códigos de 1 a 20 dígitos, separados por comas, espacios o punto y coma.')
   }
-  const codigos = [...new Set(valores.map(valor => valor.replace(/^0+/, '') || '0'))].sort()
+  const codigos = [...new Set(valores.map(valor => valor.replace(/^0+/, '') || '0'))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   if (codigos.length > 50) throw new Error('Podés ingresar hasta 50 códigos diferentes.')
   return codigos
 }

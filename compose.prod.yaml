@@ -18,7 +18,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-mora}
       POSTGRES_USER: ${DB_USERNAME:-mora}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definí DB_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -59,7 +59,7 @@ services:
       context: .
       dockerfile: infra/nginx/Dockerfile
     ports:
-      - "${HOST_PORT:-8080}:80"
+      - "${HOST_PORT:-8080}:8080"
     depends_on: [api, reverb]
     restart: unless-stopped
 

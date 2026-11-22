@@ -1,0 +1,136 @@
+name: Seguridad
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TRIVY: aquasec/trivy:0.76.2
+  GITLEAKS: zricethezav/gitleaks:v8.30.1
+  ZAP: ghcr.io/zaproxy/zaproxy:stable
+
+jobs:
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (árbol e historial)
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+  dependencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy fs (dependencias, secretos y configuración)
+        run: >
+          docker run --rm -v "$PWD:/src" "$TRIVY" fs --quiet --exit-code 1 --ignore-unfixed
+          --severity HIGH,CRITICAL --scanners vuln,secret,misconfig /src
+      - name: SBOM CycloneDX
+        if: always()
+        run: docker run --rm -v "$PWD:/src" "$TRIVY" fs --quiet --format cyclonedx -o /src/sbom.cdx.json /src
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+  imagenes:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - nombre: api
+            dockerfile: infra/php/Dockerfile
+            target: prod
+          - nombre: web
+            dockerfile: infra/nginx/Dockerfile
+            target: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          load: true
+          tags: mora-${{ matrix.nombre }}:ci
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+      - name: Trivy image
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --exit-code 1
+          --ignore-unfixed --severity HIGH,CRITICAL mora-${{ matrix.nombre }}:ci
+
+  sast:
+    runs-on: ubuntu-latest
+    services:
+      sonarqube:
+        image: sonarqube:community
+        ports: ['9000:9000']
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: SonarQube efímero y análisis
+        run: |
+          S=http://localhost:9000
+          for _ in $(seq 1 60); do
+            curl -sf "$S/api/system/status" | grep -q '"status":"UP"' && break
+            sleep 5
+          done
+          # Instancia descartable del job: la clave de admin nueva no sale del runner.
+          CLAVE="Ci!$(openssl rand -hex 16)"
+          curl -sf -u admin:admin -X POST "$S/api/users/change_password" \
+            --data-urlencode login=admin --data-urlencode previousPassword=admin --data-urlencode "password=$CLAVE"
+          TOKEN=$(curl -sf -u "admin:$CLAVE" -X POST "$S/api/user_tokens/generate" -d name=ci -d type=GLOBAL_ANALYSIS_TOKEN | jq -r .token)
+          echo "::add-mask::$TOKEN"
+          docker run --rm --network host -e SONAR_HOST_URL=$S -e SONAR_TOKEN="$TOKEN" -v "$PWD:/usr/src" \
+            sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true
+          curl -sf -u "admin:$CLAVE" "$S/api/issues/search?componentKeys=sistema-mora-isj&resolved=false&ps=500" > sonar-issues.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonar-issues
+          path: sonar-issues.json
+          if-no-files-found: ignore
+
+  dast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stack de producción con secretos descartables
+        run: |
+          cp back/.env.example .env
+          sed -i -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' \
+            -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
+            -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/" .env
+          sudo apt-get install -y -qq nmap > /dev/null
+          nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-antes.txt
+          docker compose -f compose.prod.yaml up -d --build --wait db api reverb proxy
+          docker compose -f compose.prod.yaml exec -T api php artisan migrate --force
+      - name: Nmap (solo debe aparecer el 8080)
+        run: |
+          nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-despues.txt
+          NUEVOS=$(comm -13 puertos-antes.txt puertos-despues.txt | tr '\n' ' ')
+          echo "Puertos nuevos: $NUEVOS"
+          test "$NUEVOS" = "8080/open "
+      - name: ZAP baseline
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" -v "$PWD/.zap/rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
+            zap-baseline.py -t http://localhost:8080/sistema-mora-imsj/ -c rules.tsv -I -r zap.html -J zap.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap
+          path: zap/
+      - if: always()
+        run: docker compose -f compose.prod.yaml down -v
