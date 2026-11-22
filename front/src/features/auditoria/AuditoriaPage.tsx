@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { etiquetaOperacionAuditoria } from '@/shared/lib/etiquetas'
+import { BarraFiltros, CajaResultados, CampoBusqueda, EstadoResultados, FiltroSelect } from '@/shared/ui/BarraFiltros'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
 import { escribirEstadoUrl } from '@/shared/lib/estadoUrl'
 import { Paginacion } from '@/shared/ui/Paginacion'
@@ -39,32 +38,40 @@ export function AuditoriaPage() {
     navegar(`/auditoria${query ? `?${query}` : ''}`)
   }
 
-  const buscar = (e: FormEvent) => {
-    e.preventDefault()
-    aplicar({ q: busqueda.trim() })
+  const masFiltros = [filtros.desde, filtros.hasta, filtros.entidad].filter(Boolean).length
+  const usuario = opciones?.usuarios.find(u => String(u.id) === filtros.user_id)?.nombre
+  const aplicados = [
+    filtros.q && `«${filtros.q}»`,
+    usuario && `usuario ${usuario}`,
+    filtros.tipo_operacion && etiquetaOperacionAuditoria(filtros.tipo_operacion).toLowerCase(),
+    filtros.resultado && (filtros.resultado === 'EXITOSA' ? 'resultado exitoso' : 'resultado fallido'),
+    masFiltros > 0 && (masFiltros === 1 ? '1 filtro más' : `${masFiltros} filtros más`),
+  ].filter(Boolean) as string[]
+  const limpiar = () => {
+    setBusqueda('')
+    aplicar({ q: '', desde: '', hasta: '', user_id: '', entidad: '', tipo_operacion: '', resultado: '' })
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <form className="flex items-center gap-2" onSubmit={buscar} role="search">
-          <div className="relative">
-            <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Acción, usuario o registro" aria-label="Buscar operaciones" maxLength={100} className="h-8 w-72 rounded-sm pl-8" />
-          </div>
-          <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
-            <MagnifyingGlass aria-hidden />
-            Buscar
-          </Button>
-        </form>
-        <FiltrosAuditoriaMenu filtros={filtros} opciones={opciones} onAplicar={aplicar} />
-      </div>
+      <BarraFiltros>
+        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => aplicar({ q })} ayuda="Acción, usuario o registro" maxLength={100} />
+        <FiltroSelect etiqueta="Usuario" valor={filtros.user_id} opciones={opciones?.usuarios.map(u => ({ valor: String(u.id), texto: u.nombre })) ?? []} onCambiar={v => aplicar({ user_id: v })} />
+        <FiltroSelect etiqueta="Operación" valor={filtros.tipo_operacion} opciones={(opciones?.tipos_operacion ?? []).map(t => ({ valor: t, texto: etiquetaOperacionAuditoria(t) }))} onCambiar={v => aplicar({ tipo_operacion: v })} />
+        <FiltroSelect etiqueta="Resultado" valor={filtros.resultado} opciones={[{ valor: 'EXITOSA', texto: 'Exitosa' }, { valor: 'FALLIDA', texto: 'Fallida' }]} onCambiar={v => aplicar({ resultado: v })} />
+        <FiltrosAuditoriaMenu filtros={filtros} activos={masFiltros} opciones={opciones} onAplicar={aplicar} />
+      </BarraFiltros>
       {error && (
         <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           {error}
         </p>
       )}
-      <TablaAuditoria filas={filas} cargando={cargando} onVerDetalle={idFila => navegar(`/auditoria/${idFila}${search}`)} />
+      <CajaResultados
+        etiqueta="Operaciones"
+        estado={<EstadoResultados cargando={cargando} total={meta?.total} singular="operación" plural="operaciones" aplicados={aplicados} onLimpiar={limpiar} />}
+      >
+        <TablaAuditoria filas={filas} cargando={cargando} onVerDetalle={idFila => navegar(`/auditoria/${idFila}${search}`)} />
+      </CajaResultados>
       {meta && meta.total > 0 && (
         <Paginacion meta={meta} sustantivo="operaciones" cargando={cargando} onCambiar={page => aplicar({ page })} />
       )}

@@ -1,3 +1,4 @@
+import { Plus } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -96,14 +97,14 @@ export function ClasificacionesMoraPage() {
   return <section className="space-y-5" aria-labelledby="titulo-clasificaciones">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="titulo-clasificaciones" className="text-lg font-semibold">Clasificaciones de mora</h2>
-      <Button id="nueva-clasificacion" onClick={() => setEditor('nuevo')} disabled={cargando || !general}>Nueva clasificación</Button>
+      <Button id="nueva-clasificacion" onClick={() => setEditor('nuevo')} disabled={cargando || !general}><Plus aria-hidden />Nueva clasificación</Button>
     </div>
     {general && <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-muted/30 p-4">
       <div><h3 className="text-sm font-medium">Configuración general de respaldo</h3><p className="mt-1 text-sm text-muted-foreground">{etiquetasRangos(general).map((rango, i) => `${['Temprana', 'Inicial', 'Tardía'][i]}: ${rango} días`).join(' · ')}</p></div>
       <Button variant="outline" onClick={() => setEditor('general')}>Editar rangos generales</Button>
     </div>}
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 p-3 text-sm"><p>{error}</p><Button variant="outline" onClick={recargar}>Actualizar listado</Button></div>}
-    {cargando ? <SkeletonConfiguracion mensaje="Cargando clasificaciones…" columnas={8} /> : <div className="overflow-x-auto border-y border-border">
+    {cargando ? <SkeletonConfiguracion mensaje="Cargando clasificaciones…" columnas={8} /> : <CajaResultados etiqueta="Clasificaciones" estado={<EstadoResultados cargando={false} total={listado?.meta.total} singular="clasificación" plural="clasificaciones" />}><div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">Clasificaciones, reglas de códigos y rangos de mora en días</caption>
         <thead className="tabla-encabezado"><tr>{['Clasificación', 'PADTIPO', 'Regla y códigos', 'Temprana', 'Inicial', 'Tardía', 'Estado', 'Acciones'].map(etiqueta => <th key={etiqueta} scope="col" className="whitespace-nowrap px-3 py-3">{etiqueta}</th>)}</tr></thead>
@@ -141,7 +142,7 @@ export function ClasificacionesMoraPage() {
           })}
         </tbody>
       </table>
-    </div>}
+    </div></CajaResultados>}
     {listado && listado.meta.total > 0 && <Paginacion meta={listado.meta} sustantivo="clasificaciones" onCambiar={setPagina} />}
     <PresenciaPanel>{editor !== null && <EditorClasificacion key={editor} seleccion={editor} onCerrar={() => setEditor(null)} onGuardado={() => {
       if (editor === 'nuevo') setPagina(1)
@@ -151,3 +152,4 @@ export function ClasificacionesMoraPage() {
   </section>
 }
 import { SkeletonConfiguracion } from '../SkeletonConfiguracion'
+import { CajaResultados, EstadoResultados } from '@/shared/ui/BarraFiltros'

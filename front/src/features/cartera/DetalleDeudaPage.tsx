@@ -16,8 +16,8 @@ export default function DetalleDeudaPage() {
   const { deudaId = '' } = useParams()
   const { search } = useLocation()
   const id = Number(deudaId)
-  return <article className="mx-auto w-full max-w-7xl space-y-4">
-    <Button variant="ghost" size="sm" asChild>
+  return <article className="w-full max-w-7xl space-y-4">
+    <Button asChild className="font-semibold">
       <Link to={`/cartera${search}`}><ArrowLeft aria-hidden />Volver a cartera</Link>
     </Button>
     {/^[1-9]\d*$/.test(deudaId) && Number.isSafeInteger(id)
@@ -62,15 +62,16 @@ function Ficha({ id }: { id: number }) {
   return <>
     <header className="space-y-1">
       <h2 className="break-words font-heading text-2xl font-semibold">Deuda del padrón CM {detalle.padron.cm}</h2>
-      <p className="text-sm text-muted-foreground">{detalle.padron.contribuyente
-        ? detalle.padron.contribuyente.nombre ?? 'Nombre no informado' : 'Persona pendiente de vinculación'} · {detalle.fuente?.nombre ?? 'Fuente no informada'}</p>
+      <p className="text-sm text-muted-foreground">{detalle.fuente?.nombre ?? 'Fuente no informada'}</p>
     </header>
-    <dl className="grid gap-5 rounded-lg border border-border border-l-4 border-l-primary bg-card p-5 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
+    <dl className="flex flex-wrap justify-between gap-x-10 gap-y-5 pt-2 pb-6">
       <div className="min-w-0">
         <dt className="text-sm text-muted-foreground">{detalle.estado === 'pagada' ? 'Último importe informado' : 'Importe de deuda informado'}</dt>
         <dd className="break-words font-heading text-3xl font-semibold tabular-nums">{detalle.importe_vencido === null ? 'No informado' : formatearSinMoneda(detalle.importe_vencido)}</dd>
         {detalle.actualizado_institucional_en && <dd className="text-xs text-muted-foreground">Última consulta: {formatearFechaHora(detalle.actualizado_institucional_en)}</dd>}
       </div>
+      <Indicador etiqueta="Contribuyente" valor={detalle.padron.contribuyente
+        ? detalle.padron.contribuyente.nombre ?? 'Nombre no informado' : 'Persona pendiente de vinculación'} />
       <Indicador etiqueta="Antigüedad de la mora" valor={formatearDiasMora(detalle.dias_mora)} />
       <Indicador etiqueta="Primer vencimiento" valor={detalle.fecha_primera_vencida ? formatearFecha(detalle.fecha_primera_vencida) : 'No informado'} />
       <Indicador etiqueta="Estado local" valor={etiquetaEstado(detalle.estado)} />
@@ -95,8 +96,8 @@ function Ficha({ id }: { id: number }) {
 }
 
 function Indicador({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return <div>
+  return <div className="min-w-0">
     <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
-    <dd className="mt-1 text-lg font-semibold tabular-nums">{valor}</dd>
+    <dd className="mt-1 break-words text-lg font-semibold tabular-nums">{valor}</dd>
   </div>
 }

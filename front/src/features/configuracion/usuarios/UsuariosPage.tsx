@@ -1,19 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowClockwise, ArrowCounterClockwise, CaretDown, DotsThree, Key, MagnifyingGlass, PencilSimple, Plus, Prohibit } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
+import { ArrowClockwise, ArrowCounterClockwise, DotsThree, Key, PencilSimple, Plus, Prohibit } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { useAuth } from '@/shared/auth/useAuth'
 import { etiquetaRol } from '@/shared/lib/etiquetas'
 import { formatearFechaHora } from '@/shared/lib/formato'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
-import { cn } from '@/shared/lib/utils'
 import { Paginacion } from '@/shared/ui/Paginacion'
+import { BarraFiltros, CajaResultados, CampoBusqueda, EstadoResultados, FiltroSelect } from '@/shared/ui/BarraFiltros'
 import { listarRoles, listarUsuarios, type FiltrosUsuarios, type ListadoUsuarios, type RolUsuario } from './api'
 import { EditorUsuario, type SeleccionUsuario } from './EditorUsuario'
 import { SkeletonConfiguracion } from '../SkeletonConfiguracion'
@@ -43,31 +39,34 @@ export function UsuariosPage() {
       }).catch(e => { if (!controlador.signal.aborted) setResultado({ clave, error: e instanceof Error ? e.message : 'No se pudieron cargar los usuarios.' }) })
     return () => controlador.abort()
   }, [filtros, clave, actualizar])
-  function buscar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    actualizar({ q: String(new FormData(e.currentTarget).get('q') ?? '').trim() })
+  const [busqueda, setBusqueda] = useState(filtros.q)
+  const [qPrevia, setQPrevia] = useState(filtros.q)
+  // Atrás o un enlace cambian `q` en la URL: el campo la sigue.
+  if (qPrevia !== filtros.q) {
+    setQPrevia(filtros.q)
+    setBusqueda(filtros.q)
   }
+  const rol = roles.find(r => String(r.id) === filtros.rol_id)
+  const aplicados = [
+    filtros.q && `«${filtros.q}»`,
+    filtros.estado && (filtros.estado === 'activo' ? 'estado activo' : 'estado inactivo'),
+    rol && `rol ${etiquetaRol(rol.nombre)}`,
+  ].filter(Boolean) as string[]
   return <section className="space-y-4" aria-labelledby="titulo-usuarios">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="titulo-usuarios" className="text-lg font-semibold">Usuarios</h2>
       <Button id="nuevo-usuario" className="h-8 gap-1.5 rounded-sm" onClick={() => setEditor({ modo: 'nuevo' })}><Plus className="size-3.5" aria-hidden />Nuevo usuario</Button>
     </div>
-    <div className="flex flex-wrap items-center gap-2">
-      {/* key: si la URL cambia (Atrás), el campo muestra la búsqueda vigente. */}
-      <form key={filtros.q} onSubmit={buscar} role="search" className="flex items-center gap-2">
-        <div className="relative">
-          <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input name="q" defaultValue={filtros.q} maxLength={255} placeholder="Nombre o correo" aria-label="Buscar usuarios" className="h-8 w-64 rounded-sm pl-8" />
-        </div>
-        <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">Buscar</Button>
-      </form>
-      <FiltrosUsuariosMenu filtros={filtros} roles={roles} onAplicar={actualizar} />
-    </div>
+    <BarraFiltros>
+      <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="Nombre o correo" maxLength={255} />
+      <FiltroSelect etiqueta="Estado" valor={filtros.estado} opciones={[{ valor: 'activo', texto: 'Activos' }, { valor: 'inactivo', texto: 'Inactivos' }]} onCambiar={estado => actualizar({ estado })} />
+      <FiltroSelect etiqueta="Rol" valor={filtros.rol_id} opciones={roles.map(r => ({ valor: String(r.id), texto: etiquetaRol(r.nombre) }))} onCambiar={rol_id => actualizar({ rol_id })} />
+    </BarraFiltros>
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
       <span>{error}</span>
       <Button variant="secondary" className="h-8 gap-1.5 rounded-sm" onClick={() => setIntento(n => n + 1)}><ArrowClockwise className="size-3.5" aria-hidden />Reintentar</Button>
     </div>}
-    {cargando ? <SkeletonConfiguracion mensaje="Cargando usuarios…" columnas={5} /> : <div className="overflow-x-auto border-y border-border">
+    {cargando ? <SkeletonConfiguracion mensaje="Cargando usuarios…" columnas={5} /> : <CajaResultados etiqueta="Usuarios" estado={<EstadoResultados cargando={cargando} total={listado?.meta.total} singular="usuario" plural="usuarios" aplicados={aplicados} onLimpiar={() => { setBusqueda(''); actualizar({ q: '', estado: '', rol_id: '' }) }} />}><div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Usuarios, roles, estado y acciones de administración</caption>
         <thead className="tabla-encabezado"><tr>
@@ -108,7 +107,7 @@ export function UsuariosPage() {
           })}
         </tbody>
       </table>
-    </div>}
+    </div></CajaResultados>}
     {listado && listado.meta.total > 0 && <Paginacion meta={listado.meta} sustantivo="usuarios" cargando={cargando} onCambiar={page => actualizar({ page })} />}
     <PresenciaPanel>{editor && <EditorUsuario key={editor.modo === 'nuevo' ? 'nuevo' : `${editor.modo}-${editor.id}`} seleccion={editor} onCerrar={() => setEditor(null)} onGuardado={() => {
       setEditor(null)
@@ -117,33 +116,3 @@ export function UsuariosPage() {
   </section>
 }
 
-function FiltrosUsuariosMenu({ filtros, roles, onAplicar }: { filtros: FiltrosUsuarios; roles: RolUsuario[]; onAplicar: (cambio: Partial<FiltrosUsuarios>) => void }) {
-  const [abierto, setAbierto] = useState(false)
-  const activos = [filtros.estado, filtros.rol_id].filter(Boolean).length
-  const selector = (id: string, etiqueta: string, valor: string, opciones: { valor: string; texto: string }[], cambiar: (valor: string) => void) => <div className="grid gap-1.5">
-    <Label htmlFor={id}>{etiqueta}</Label>
-    <Select value={valor || 'todos'} onValueChange={v => cambiar(v === 'todos' ? '' : v)}>
-      <SelectTrigger id={id} className="h-8 w-full rounded-sm"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="todos">Todos</SelectItem>
-        {opciones.map(opcion => <SelectItem key={opcion.valor} value={opcion.valor}>{opcion.texto}</SelectItem>)}
-      </SelectContent>
-    </Select>
-  </div>
-  return <Popover open={abierto} onOpenChange={setAbierto}>
-    <PopoverTrigger asChild>
-      <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-sm" aria-label={activos === 0 ? 'Filtros' : activos === 1 ? 'Filtros, 1 activo' : `Filtros, ${activos} activos`}>
-        Filtros
-        {activos > 0 && <span className="rounded-sm bg-secondary px-1.5 text-xs tabular-nums text-foreground">{activos}</span>}
-        <CaretDown className={cn('size-3.5 transition-transform motion-reduce:transition-none', abierto && 'rotate-180')} aria-hidden />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent align="start" className="w-72 space-y-4 rounded-sm p-4">
-      {selector('filtro-estado-usuario', 'Estado', filtros.estado, [{ valor: 'activo', texto: 'Activos' }, { valor: 'inactivo', texto: 'Inactivos' }], estado => onAplicar({ estado }))}
-      {selector('filtro-rol-usuario', 'Rol', filtros.rol_id, roles.map(rol => ({ valor: String(rol.id), texto: etiquetaRol(rol.nombre) })), rol_id => onAplicar({ rol_id }))}
-      <div className="flex justify-end border-t border-border pt-3">
-        <Button variant="ghost" size="sm" className="h-8 rounded-sm" disabled={activos === 0} onClick={() => onAplicar({ estado: '', rol_id: '' })}>Limpiar filtros</Button>
-      </div>
-    </PopoverContent>
-  </Popover>
-}

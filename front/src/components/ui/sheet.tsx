@@ -21,7 +21,7 @@ export function SheetContent({ className, children, centrado = false, superpuest
     <DialogPrimitive.Content
       {...props}
       className={cn('panel-superficie fixed flex w-full flex-col bg-card text-card-foreground shadow-xl outline-none',
-        centrado ? 'panel-centrado left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border' : 'inset-y-0 right-0 max-w-xl border-l border-border',
+        centrado ? 'panel-centrado left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border' : 'inset-y-3 right-3 w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-border shadow-2xl',
         superpuesto ? 'z-[60]' : 'z-50', className)}
       onCloseAutoFocus={evento => {
         onCloseAutoFocus?.(evento)

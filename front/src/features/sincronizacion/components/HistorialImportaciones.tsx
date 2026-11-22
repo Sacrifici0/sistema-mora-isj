@@ -9,12 +9,14 @@ import { Paginacion } from '@/shared/ui/Paginacion'
 import { enCurso, parametrosEjecucion, type Ejecucion } from '../ejecuciones'
 import { EstadoImportacion, ResumenOrigen } from './ResumenOrigen'
 import { DatosRecibidos } from './DatosRecibidos'
+import { CajaResultados, EstadoResultados } from '@/shared/ui/BarraFiltros'
 
 export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: { historial: Ejecucion[]; onVolver: () => void; onSeleccionar: (fila: Ejecucion) => void }) {
   return <section className="space-y-4" aria-labelledby="titulo-historial-pendientes">
     <Button variant="ghost" onClick={onVolver}><ArrowLeft aria-hidden />Volver a pendientes</Button>
     <h2 id="titulo-historial-pendientes" className="text-xl font-semibold">Historial de pendientes</h2>
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <CajaResultados etiqueta="Ejecuciones" estado={<EstadoResultados cargando={false} total={historial.length} singular="ejecución" plural="ejecuciones" />}>
+    <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="tabla-encabezado"><tr>{['Ejecución', 'Inicio', 'Fin', 'Estado', 'Incidencias', 'Detalle'].map(t => <th key={t} scope="col" className="px-4 py-3">{t}</th>)}</tr></thead>
         <tbody>{historial.map(fila => <tr key={fila.id} className="border-t border-border">
@@ -28,6 +30,7 @@ export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: {
       </table>
       {historial.length === 0 && <p className="p-6 text-sm text-muted-foreground">Todavía no hay ejecuciones registradas.</p>}
     </div>
+    </CajaResultados>
   </section>
 }
 

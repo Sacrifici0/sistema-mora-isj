@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Buildings, CalendarBlank, ChartBar, ClockCounterClockwise, IdentificationCard, MapPin, NotePencil, Receipt } from '@phosphor-icons/react'
 import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { formatearSinMoneda as formatearImporte } from '@/shared/lib/decimal'
@@ -20,13 +19,13 @@ export function ResumenDeuda({ detalle }: Props) {
   const convenio = detalle.convenio_informado === 'SI' ? 'Con convenio' : detalle.convenio_informado === 'NO' ? 'Sin convenio' : 'Convenio no informado'
   return <>
     <section className="min-w-0 space-y-4">
-      <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><Receipt className="size-4 text-primary" aria-hidden />Composición de la deuda</h3>
-      <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-l-4 border-primary bg-primary/5 px-4 py-4">
+      <h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Composición de la deuda</h3>
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-4 rounded-lg bg-muted/50 px-4 py-4">
         {detalle.actualizado_institucional_en && <div>
           <p><strong className="font-heading text-4xl text-primary tabular-nums">{detalle.cant_fact_venc ?? '—'}</strong> {detalle.cant_fact_venc === 1 ? 'factura vencida' : 'facturas vencidas'}</p>
           <p className="text-sm text-muted-foreground">{detalle.cant_fact_con_deuda === null ? 'Total con deuda no informado' : `de ${detalle.cant_fact_con_deuda} ${detalle.cant_fact_con_deuda === 1 ? 'factura' : 'facturas'} con deuda`}</p>
         </div>}
-        <div><p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarBlank className="size-4" aria-hidden />Último vencimiento</p><p className="font-semibold tabular-nums">{detalle.fecha_ultimo_vencimiento ? formatearFecha(detalle.fecha_ultimo_vencimiento) : 'No informado'}</p></div>
+        <div><p className="flex items-center gap-2 text-sm text-muted-foreground">Último vencimiento</p><p className="font-semibold tabular-nums">{detalle.fecha_ultimo_vencimiento ? formatearFecha(detalle.fecha_ultimo_vencimiento) : 'No informado'}</p></div>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 text-sm sm:grid-cols-3">
         <div><dt className="text-xs text-muted-foreground">Período</dt><dd className="font-medium">{periodo || detalle.anios_informados || 'No informado'}</dd></div>
@@ -57,9 +56,9 @@ export function SeguimientoDeuda({ detalle, onActualizar }: Props & { onActualiz
                  <div className="min-w-0 border-t pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"><CobrosInformados padronId={detalle.padron.id} /></div>
                </div>
               {(detalle.actualizado_institucional_en || detalle.total_revisiones_pendientes > 0) &&
-               <section className="space-y-3 border-t pt-5"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><CalendarBlank aria-hidden className="size-4 text-primary" />Presencia en pendientes</h3>
+               <section className="space-y-3 border-t pt-5"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Presencia en pendientes</h3>
                 {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}
-                 <dl className="flex flex-wrap gap-x-10 gap-y-3 border-l-4 border-primary bg-primary/5 px-4 py-3">
+                 <dl className="flex flex-wrap gap-x-10 gap-y-3 rounded-lg bg-muted/50 px-4 py-3">
                    <CampoFicha etiqueta="Última presencia en carga completa" valor={detalle.ultima_presencia_en ? formatearFechaHora(detalle.ultima_presencia_en) : 'Sin registro'} />
                    <CampoFicha etiqueta="Ausencia detectada" valor={detalle.ausencia_detectada_en ? formatearFechaHora(detalle.ausencia_detectada_en) : 'Sin registro'} />
                  </dl>
@@ -83,7 +82,7 @@ export function SeguimientoDeuda({ detalle, onActualizar }: Props & { onActualiz
 function Clasificacion({ detalle }: Props) {
   return <section className="min-w-0 overflow-hidden rounded-md border border-primary/25">
     <div className="space-y-2 bg-primary/10 px-5 py-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-primary"><ChartBar className="size-4" aria-hidden />Clasificación y mora actual</h3>
+      <h3 className="text-sm font-semibold text-primary">Clasificación y mora actual</h3>
       <p className="break-words font-heading text-3xl font-semibold">{detalle.segmentos_mora.map(s => s.nombre).join(' · ') || 'Sin segmento'}</p>
       {detalle.clasificaciones_deudor.map(c => <p key={c.codigo} className="text-sm">{c.nombre}{c.segmento && ` · ${c.segmento.dia_hasta === null ? `Desde ${c.segmento.dia_desde} días` : `${c.segmento.dia_desde}–${c.segmento.dia_hasta} días`}`}</p>)}
     </div>
@@ -114,9 +113,9 @@ export function ContribuyenteDeuda({ detalle }: Props) {
   const persona = detalle.padron.contribuyente
   if (!persona) return <p className="text-sm text-muted-foreground">Contribuyente pendiente de vinculación.</p>
   return <>
-    <section className="space-y-4 border-l-4 border-primary bg-primary/5 px-4 py-4 sm:px-5">
+    <section className="space-y-4 rounded-lg bg-muted/50 px-4 py-4 sm:px-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><IdentificationCard aria-hidden className="size-4 shrink-0 text-primary" /><span className="break-words">{persona.nombre ?? 'Contribuyente sin nombre informado'}</span></h3>
+        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><span className="break-words">{persona.nombre ?? 'Contribuyente sin nombre informado'}</span></h3>
         <span className="rounded-full border bg-background px-2 py-1 text-xs font-medium">{etiquetaEstado(persona.estado)}</span>
       </header>
       <dl className="flex flex-wrap gap-x-10 gap-y-2">
@@ -143,8 +142,8 @@ export function PadronDeuda({ detalle }: Props) {
   const avisos = (['no_informado', 'invalido'] as const).map(estado => ({ estado, campos: (['direccion', 'numero_puerta'] as const).filter(c => estadosDireccion?.[c] === estado).map(c => c === 'direccion' ? 'dirección' : 'número de puerta') })).filter(a => a.campos.length)
   return <>
     <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-primary bg-primary/5 px-4 py-3">
-        <div><h3 className="flex items-center gap-2 font-heading text-xl font-semibold"><Buildings aria-hidden className="size-4 text-primary" />Padrón {p.numero_padron || 'sin número informado'}</h3>
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-3">
+        <div><h3 className="flex items-center gap-2 font-heading text-xl font-semibold">Padrón {p.numero_padron || 'sin número informado'}</h3>
           <p className="text-sm text-muted-foreground">CM {p.cm}</p></div>
         <span className="rounded-full border bg-background px-2 py-1 text-xs font-medium">{etiquetaEstado(p.estado)}</span>
       </header>
@@ -154,7 +153,7 @@ export function PadronDeuda({ detalle }: Props) {
         {p.bloque && <CampoFicha etiqueta="Bloque" valor={p.bloque} />}
         {p.unidad && <CampoFicha etiqueta="Unidad" valor={p.unidad} />}
       </dl>
-      <div className="space-y-3 border-t pt-3"><h4 className="flex items-center gap-2 font-semibold"><MapPin aria-hidden className="size-4 text-primary" />Ubicación</h4>
+      <div className="space-y-3 border-t pt-3"><h4 className="flex items-center gap-2 font-semibold">Ubicación</h4>
         <dl className="grid gap-3 sm:grid-cols-3"><CampoFicha etiqueta="Localidad" valor={p.localidad} /><CampoFicha etiqueta="Dirección" valor={p.direccion} /><CampoFicha etiqueta="Número de puerta" valor={p.numero_puerta} /></dl>
         {avisos.length > 0 && <p className="text-xs text-muted-foreground">{avisos.map(a => `${a.estado === 'invalido' ? 'Valor inválido' : 'Sin dato'} en la última consulta: ${a.campos.join(' y ')}.`).join(' ')} Se conserva el último valor válido, si existe.</p>}
       </div>
@@ -162,7 +161,7 @@ export function PadronDeuda({ detalle }: Props) {
     <ContactosPanel ambito="padrones" entidadId={p.id} soloLectura />
     {observacion && <section className="space-y-4 lg:col-span-full">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><ClockCounterClockwise aria-hidden className="size-4 text-primary" />Última consulta institucional<Ayuda etiqueta="Sobre la consulta institucional"><p>Los contactos informados no están verificados ni reemplazan a los operativos. Una observación pendiente puede diferir de lo guardado.</p></Ayuda></h3>
+        <div><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Última consulta institucional<Ayuda etiqueta="Sobre la consulta institucional"><p>Los contactos informados no están verificados ni reemplazan a los operativos. Una observación pendiente puede diferir de lo guardado.</p></Ayuda></h3>
           <p className="break-words text-xs text-muted-foreground">{[detalle.fuente?.nombre, formatearFechaHora(observacion.fecha), observacion.endpoint].filter(Boolean).join(' · ')}</p></div>
         <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{observacion.resultado === 'pendiente' ? 'Pendiente de guardar' : 'Datos guardados'}</span>
       </header>
@@ -203,7 +202,7 @@ function Facturas({ detalle }: Props) {
 
 function Gestiones({ detalle }: Props) {
   return <section className="min-w-0 space-y-3">
-    <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><NotePencil aria-hidden className="size-4 text-primary" />Gestiones <span className="rounded-full bg-muted px-2 text-sm tabular-nums">{detalle.acciones.length}</span></h3>
+    <h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Gestiones <span className="rounded-full bg-muted px-2 text-sm tabular-nums">{detalle.acciones.length}</span></h3>
     {detalle.acciones.length ? <ul className="ml-2 border-l">{detalle.acciones.map(a => <li key={a.id} className="relative flex flex-wrap items-start justify-between gap-2 pb-4 pl-4 last:pb-0">
       <span aria-hidden className="absolute -left-1 top-2 size-2 rounded-full bg-primary" />
       <div className="min-w-0"><p className="break-words text-sm font-semibold">{a.tipo_accion?.nombre ?? SIN_DATO}</p><p className="text-xs text-muted-foreground">{formatearFechaHora(a.fecha_hora ?? null)}</p></div>

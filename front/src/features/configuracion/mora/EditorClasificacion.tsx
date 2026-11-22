@@ -170,7 +170,7 @@ function Formulario({ datos, esGeneral, onCerrar, onGuardado, onRecargar, onOcup
   const desde = (valor: string) => /^\d+$/.test(valor) ? String(Number(valor) + 1) : '…'
   const limite = (clave: string, etiqueta: string, valor: string, cambiar: (v: string) => void, min: number, max: number) =>
     <Input {...accesibilidad(prefijo + clave)} aria-label={etiqueta} type="number" min={min} max={max} step={1}
-      className="h-8 w-28 rounded-sm tabular-nums" value={valor} onChange={e => cambiar(e.target.value)} disabled={!propios} required={propios} />
+      className="w-28 tabular-nums" value={valor} onChange={e => cambiar(e.target.value)} disabled={!propios} required={propios} />
   const fila = (nombre: string, contenido: ReactNode) => <div className="grid grid-cols-[5rem_1fr] items-center gap-3 text-sm">
     <span className="font-medium">{nombre}</span><div className="flex items-center gap-2 tabular-nums">{contenido}</div>
   </div>

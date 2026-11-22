@@ -72,14 +72,14 @@ export function Seccion({ titulo, children }: { titulo: string; children: ReactN
 }
 
 export function Datos({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">{children}</dl>
+  return <dl className="grid grid-cols-[10rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 text-sm">{children}</dl>
 }
 
-export function Dato({ etiqueta, valor, mono, numerico }: { etiqueta: string; valor?: string | null; mono?: boolean; numerico?: boolean }) {
+export function Dato({ etiqueta, valor, mono, numerico, children }: { etiqueta: string; valor?: string | null; mono?: boolean; numerico?: boolean; children?: ReactNode }) {
   return (
     <>
       <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-xs leading-5', numerico && 'tabular-nums')}>{valor || SIN_DATO}</dd>
+      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-xs leading-5', numerico && 'tabular-nums')}>{children ?? (valor || SIN_DATO)}</dd>
     </>
   )
 }

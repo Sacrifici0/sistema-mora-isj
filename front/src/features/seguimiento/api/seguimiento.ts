@@ -33,8 +33,8 @@ export function generarCorte(muestra: number): Promise<unknown> {
   return api.post(`/muestras/${muestra}/cortes`, {})
 }
 
-export function obtenerComparacion(muestra: number, desde: number, hasta: number, page: number, movimiento?: Movimiento): Promise<Comparacion> {
-  const params = new URLSearchParams({ desde: String(desde), hasta: String(hasta), page: String(page) })
+export function obtenerComparacion(muestra: number, desde: number, hasta: number, page: number, movimiento?: Movimiento, orden: 'cm' | 'variacion' = 'cm'): Promise<Comparacion> {
+  const params = new URLSearchParams({ desde: String(desde), hasta: String(hasta), page: String(page), orden })
   if (movimiento) params.set('movimiento', movimiento)
   return api.get<Comparacion>(`/muestras/${muestra}/comparacion?${params}`)
 }

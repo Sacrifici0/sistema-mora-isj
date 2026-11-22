@@ -54,6 +54,7 @@ class CorteMuestraController extends Controller
             'hasta' => 'required|integer|different:desde',
             'movimiento' => 'nullable|string|in:bajo,subio,sin_cambios,dejo_de_observarse,reaparecio,sin_dato',
             'page' => 'nullable|integer|min:1',
+            'orden' => 'nullable|string|in:cm,variacion',
         ]);
         $desde = $muestra->cortes()->find($datos['desde']);
         $hasta = $muestra->cortes()->find($datos['hasta']);
@@ -64,6 +65,6 @@ class CorteMuestraController extends Controller
             throw ValidationException::withMessages(['hasta' => 'El segundo corte debe ser posterior al primero.']);
         }
 
-        return response()->json($this->comparacion->comparar($desde, $hasta, $datos['movimiento'] ?? null));
+        return response()->json($this->comparacion->comparar($desde, $hasta, $datos['movimiento'] ?? null, $datos['orden'] ?? 'cm'));
     }
 }

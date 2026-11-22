@@ -65,6 +65,7 @@ export function itemsVisibles(items: ItemNav[], puede: (ruta: string) => boolean
 export const navegacion: ItemNav[] = [
   { clave: 'cartera', etiqueta: 'Cartera', icono: House, ruta: '/cartera', prefijos: ['/contribuyentes'] },
   { clave: 'gestiones', etiqueta: 'Gestiones', icono: PhoneCall, ruta: '/gestiones', permiso: 'ver_cartera' },
+  { clave: 'cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/cobros', permiso: 'ver_cartera' },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },

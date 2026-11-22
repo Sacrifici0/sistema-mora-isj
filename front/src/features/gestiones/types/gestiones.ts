@@ -38,6 +38,8 @@ export type DetalleGestion = Gestion & {
   descripcion: string | null
   contacto: { id: number; tipo: string; valor: string } | null
   revisiones: RevisionGestion[]
+  /** Primer cobro vigente del padrón posterior a la gestión: evidencia de que terminó en pago. */
+  cobro_relacionado: { id: number; fecha_cobro: string; importe_informado: string | null } | null
 }
 
 /** Estado de la vista en la URL; '' es sin filtro. Fechas en aaaa-mm-dd, como las espera la API. */

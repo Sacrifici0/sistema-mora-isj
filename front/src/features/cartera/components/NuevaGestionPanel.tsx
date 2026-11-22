@@ -364,7 +364,7 @@ function ContenidoNuevaGestion({
                         rows={5}
                         disabled={guardando}
                         placeholder="Describí la gestión realizada..."
-                        className="w-full rounded-sm border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+                        className="w-full rounded-lg border-[1.5px] border-border-strong bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
                       />
                     </div>
 

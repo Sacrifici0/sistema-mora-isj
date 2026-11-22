@@ -70,7 +70,7 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
       </details>)}
       {autorizada && vigente && (pago ? <form onSubmit={confirmar} className="space-y-3 rounded-sm border border-border p-3">
         <Label htmlFor="observaciones-pago">Observaciones de la revisión</Label>
-        <textarea id="observaciones-pago" className="min-h-20 w-full rounded-sm border border-border bg-background p-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={observaciones} onChange={e => setObservaciones(e.target.value)} />
+        <textarea id="observaciones-pago" className="min-h-20 w-full rounded-lg border-[1.5px] border-border-strong bg-background px-3 py-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={observaciones} onChange={e => setObservaciones(e.target.value)} />
         <div className="flex items-start gap-2"><Checkbox id="pago-verificado" checked={verificado} onCheckedChange={valor => setVerificado(valor === true)} required /><Label htmlFor="pago-verificado" className="text-xs">Revisé la ausencia en pendientes y los cobros asociados, y confirmo esta deuda como pagada.</Label></div>
         <Button type="submit" size="sm" disabled={ocupado || !verificado || !observaciones.trim()}>{ocupado ? <CircleNotch className="animate-spin" aria-hidden /> : <Check aria-hidden />}Confirmar como pagada</Button>
       </form> : <p className="text-xs text-muted-foreground">Se mantiene en revisión. Para confirmar el pago se requiere una consulta completa con un cobro coincidente de motivo PAGO.</p>)}
@@ -84,7 +84,7 @@ export function RevisionPagoPanel({ detalle, onActualizar }: { detalle: DetalleD
       {c.reaparecida_en && <p className="text-xs">La deuda reapareció el {formatearFechaHora(c.reaparecida_en)} y volvió a Activas para revisión.</p>}
       {autorizada && c.id === detalle.confirmacion_pago_id && <form className="space-y-2" onSubmit={e => { e.preventDefault(); void enviar(`/confirmaciones-pago/${c.id}/revertir`, { motivo }) }}>
         <Label htmlFor="motivo-reversion">Motivo de la reversión</Label>
-        <textarea id="motivo-reversion" className="min-h-20 w-full rounded-sm border border-border bg-background p-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={motivo} onChange={e => setMotivo(e.target.value)} />
+        <textarea id="motivo-reversion" className="min-h-20 w-full rounded-lg border-[1.5px] border-border-strong bg-background px-3 py-2 text-sm focus-visible:outline-ring" required maxLength={2000} value={motivo} onChange={e => setMotivo(e.target.value)} />
         <Button type="submit" variant="outline" size="sm" disabled={ocupado || !motivo.trim()}>{ocupado ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowCounterClockwise aria-hidden />}Revertir confirmación</Button>
       </form>}
     </details>)}

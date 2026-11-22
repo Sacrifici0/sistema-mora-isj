@@ -61,7 +61,7 @@ class ComparacionCortes
             ]);
     }
 
-    public function comparar(CorteMuestra $desde, CorteMuestra $hasta, ?string $movimiento = null): array
+    public function comparar(CorteMuestra $desde, CorteMuestra $hasta, ?string $movimiento = null, string $orden = 'cm'): array
     {
         $indicadores = $this->indicadores([$desde->id, $hasta->id]);
 
@@ -75,7 +75,7 @@ class ComparacionCortes
             'efectividad' => $this->efectividad($desde, $hasta),
             'cobros' => $this->cobros($desde, $hasta),
             'avisos' => $this->avisos($desde, $hasta),
-            'detalle' => $this->detalle($desde, $hasta, $movimiento),
+            'detalle' => $this->detalle($desde, $hasta, $movimiento, $orden),
         ];
     }
 
@@ -219,7 +219,8 @@ class ComparacionCortes
         return $avisos;
     }
 
-    private function detalle(CorteMuestra $desde, CorteMuestra $hasta, ?string $movimiento): LengthAwarePaginator
+    /** Con orden «variacion» la primera página trae los padrones cuya deuda más cambió, para muestras grandes. */
+    private function detalle(CorteMuestra $desde, CorteMuestra $hasta, ?string $movimiento, string $orden = 'cm'): LengthAwarePaginator
     {
         return $this->pares($desde, $hasta)
             ->join('padrones as p', 'p.id', '=', 'a.padron_id')
@@ -234,6 +235,7 @@ class ComparacionCortes
                 a.revision_abierta AS revision_desde, b.revision_abierta AS revision_hasta,
                 a.confirmacion_pago AS confirmacion_desde, b.confirmacion_pago AS confirmacion_hasta,
                 ('.self::MOVIMIENTO_SQL.') AS movimiento')
+            ->when($orden === 'variacion', fn ($q) => $q->orderByRaw('ABS(b.importe_vencido - a.importe_vencido) DESC NULLS LAST'))
             ->orderBy('p.cm')->orderBy('a.padron_id')
             ->paginate(25)->appends(request()->query())->through(function ($fila) {
                 $fila->confirmacion_desde = $fila->confirmacion_desde ? json_decode($fila->confirmacion_desde, true) : null;

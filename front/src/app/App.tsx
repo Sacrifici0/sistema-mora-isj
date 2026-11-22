@@ -16,6 +16,7 @@ const SincronizacionPage = lazy(() => import('@/features/sincronizacion/Sincroni
 const ContribuyentePage = lazy(() => import('@/features/contribuyentes/ContribuyentePage').then(m => ({ default: m.ContribuyentePage })))
 const ConfiguracionPage = lazy(() => import('@/features/configuracion/ConfiguracionPage').then(m => ({ default: m.ConfiguracionPage })))
 const HistorialGestionesPage = lazy(() => import('@/features/gestiones/HistorialGestionesPage').then(m => ({ default: m.HistorialGestionesPage })))
+const CobrosPage = lazy(() => import('@/features/cobros/CobrosPage').then(m => ({ default: m.CobrosPage })))
 const AuditoriaPage = lazy(() => import('@/features/auditoria/AuditoriaPage').then(m => ({ default: m.AuditoriaPage })))
 const MuestraPage = lazy(() => import('@/features/seguimiento/MuestraPage').then(m => ({ default: m.MuestraPage })))
 const SeguimientoPage = lazy(() => import('@/features/seguimiento/SeguimientoPage').then(m => ({ default: m.SeguimientoPage })))
@@ -80,6 +81,7 @@ function Rutas() {
         <Route path="/contribuyentes/:id" element={puedeAcceder(usuario, '/contribuyentes') ? <ContribuyentePage /> : <AccesoDenegado />} />
         {/* `:id` opcional: abrir el detalle no remonta la página. */}
         <Route path="/gestiones/:id?" element={puedeAcceder(usuario, '/gestiones') ? <HistorialGestionesPage /> : <AccesoDenegado />} />
+        <Route path="/cobros/:id?" element={puedeAcceder(usuario, '/cobros') ? <CobrosPage /> : <AccesoDenegado />} />
         <Route path="/auditoria/:id?" element={puedeAcceder(usuario, '/auditoria') ? <AuditoriaPage /> : <AccesoDenegado />} />
         <Route
           path="/seguimiento"

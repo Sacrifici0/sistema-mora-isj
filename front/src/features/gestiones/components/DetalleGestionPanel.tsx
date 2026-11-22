@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from 'react'
-import { Check, CircleNotch, Flag, PencilSimple } from '@phosphor-icons/react'
+import { Check, CircleNotch, Coins, Flag, PencilSimple } from '@phosphor-icons/react'
+import { Link } from 'react-router'
+import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Button } from '@/components/ui/button'
@@ -19,7 +21,7 @@ import {
 } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
 import { identificarPadron } from '../lib/padron'
-import { formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
+import { formatearFecha, formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { etiquetaRespuesta } from '../lib/respuestas'
 import { etiquetaResultado } from '../lib/resultados'
@@ -158,6 +160,9 @@ export function DetalleGestionPanel({
     onActualizada?.()
   }
 
+  const puedeEditar = puede('registrar_acciones') && !!detalle && ['REGISTRADA', 'OBSERVADA'].includes(detalle.estado)
+  const puedeRevisar = puede('validar_acciones') && detalle?.estado === 'REGISTRADA'
+
   return (
     <>
       <PanelLateral
@@ -184,167 +189,80 @@ export function DetalleGestionPanel({
           <ErrorPanel mensaje={error} />
         ) : detalle ? (
           <div className="space-y-7">
-
-            {/* BOTÓN EDITAR */}
-            {puede('registrar_acciones') && ['REGISTRADA', 'OBSERVADA'].includes(detalle.estado) && (
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  onClick={() => setEditando(true)}
-                >
-                  <PencilSimple aria-hidden />
-                  Editar gestión
-                </Button>
-              </div>
-            )}
-
-            {/* DATOS DE LA GESTIÓN */}
             <Seccion titulo="Gestión">
               <Datos>
-                <Dato
-                  etiqueta="Fecha y hora"
-                  valor={formatearFechaHora(detalle.fecha_hora)}
-                />
-
-                <Dato
-                  etiqueta="Acción"
-                  valor={detalle.tipo_accion?.nombre}
-                />
-
-                <Dato
-                  etiqueta="Canal"
-                  valor={detalle.canal?.nombre}
-                />
-
-                <Dato
-                  etiqueta="Contacto"
-                  valor={
-                    detalle.contacto
-                      ? `${etiquetaEstado(detalle.contacto.tipo)}: ${detalle.contacto.valor}`
-                      : null
-                  }
-                />
-
-                <Dato
-                  etiqueta="Respuesta"
-                  valor={etiquetaRespuesta(detalle.respuesta)}
-                />
-
-                <Dato
-                  etiqueta="Resultado"
-                  valor={etiquetaResultado(detalle.resultado)}
-                />
-
-                <dt className="text-muted-foreground">
-                  Estado
-                </dt>
-
-                <dd>
-                  <EstadoGestion estado={detalle.estado} />
-                </dd>
+                <Dato etiqueta="Estado"><EstadoGestion estado={detalle.estado} /></Dato>
+                <Dato etiqueta="Fecha y hora" valor={formatearFechaHora(detalle.fecha_hora)} numerico />
+                <Dato etiqueta="Acción" valor={detalle.tipo_accion?.nombre} />
+                <Dato etiqueta="Canal" valor={detalle.canal?.nombre} />
+                <Dato etiqueta="Contacto" valor={detalle.contacto ? `${etiquetaEstado(detalle.contacto.tipo)}: ${detalle.contacto.valor}` : null} />
+                <Dato etiqueta="Respuesta" valor={etiquetaRespuesta(detalle.respuesta)} />
+                <Dato etiqueta="Resultado" valor={etiquetaResultado(detalle.resultado)} />
+                <Dato etiqueta="Realizada por" valor={detalle.usuario?.nombre} />
+                {detalle.cobro_relacionado && (
+                  <Dato etiqueta="Cobro">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="tabular-nums">{formatearImporte(detalle.cobro_relacionado.importe_informado)} el {formatearFecha(detalle.cobro_relacionado.fecha_cobro)}</span>
+                      <Button variant="outline" size="sm" asChild><Link to={`/cobros/${detalle.cobro_relacionado.id}`}><Coins aria-hidden />Ver cobro</Link></Button>
+                    </span>
+                  </Dato>
+                )}
               </Datos>
             </Seccion>
 
-            {/* RESPONSABLE */}
-            <Seccion titulo="Responsable">
-              <Datos>
-                <Dato
-                  etiqueta="Realizada por"
-                  valor={detalle.usuario?.nombre}
-                />
-              </Datos>
-            </Seccion>
-
-            {/* DESCRIPCIÓN */}
             <Seccion titulo="Descripción">
               <p className="whitespace-pre-line text-sm">
                 {detalle.descripcion || 'Sin descripción.'}
               </p>
             </Seccion>
 
-            {/* HISTORIAL DE REVISIONES */}
-            <Seccion
-              titulo={`Revisiones (${detalle.revisiones.length})`}
-            >
+            <Seccion titulo={`Revisiones (${detalle.revisiones.length})`}>
               <Lista
                 items={detalle.revisiones}
                 vacio="Todavía no tiene revisiones."
                 render={(revision) => (
                   <>
                     <div className="min-w-0">
-                      <div className="font-medium">
-                        {revision.usuario?.nombre ?? SIN_DATO}
-                      </div>
-
-                      <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatearFechaHora(revision.fecha_hora)}
-                      </div>
-
-                      {revision.observacion && (
-                        <p className="mt-1.5 whitespace-pre-line text-sm">
-                          {revision.observacion}
-                        </p>
-                      )}
+                      <div className="font-medium">{revision.usuario?.nombre ?? SIN_DATO}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">{formatearFechaHora(revision.fecha_hora)}</div>
+                      {revision.observacion && <p className="mt-1.5 whitespace-pre-line text-sm">{revision.observacion}</p>}
                     </div>
-
                     <EstadoGestion estado={revision.resultado} />
                   </>
                 )}
               />
             </Seccion>
 
-            {/* BOTONES VALIDAR Y OBSERVAR */}
-            {puede('validar_acciones') && detalle.estado === 'REGISTRADA' && (
-              <div className="space-y-3 border-t border-border pt-5">
-                <p className="text-sm font-medium">
-                  Revisión de la gestión{' '}
+            {errorRevision && <p role="alert" className="text-sm text-destructive">{errorRevision}</p>}
+
+            {/* Todas las acciones juntas al pie, alineadas a la derecha. */}
+            {(puedeEditar || puedeRevisar) && (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-5">
+                {puedeRevisar && (
                   <Ayuda etiqueta="Sobre la revisión de la gestión">
-                    <p>Revisá que la acción, la respuesta y el resultado estén correctamente registrados.</p>
-                    <p>Validar u observar una gestión no modifica la deuda ni confirma pagos.</p>
+                    <p>Revisá que la acción, la respuesta y el resultado estén correctamente registrados. Validar u observar no modifica la deuda ni confirma pagos.</p>
+                    <p>Observar: indicá qué falta corregir. La gestión queda observada y se puede editar; al editarla vuelve a registrada.</p>
+                    <p>Validar: confirma que la revisaste y aprobaste. Una vez validada, no se puede editar.</p>
                   </Ayuda>
-                </p>
-
-                {errorRevision && (
-                  <p
-                    role="alert"
-                    className="text-sm text-destructive"
-                  >
-                    {errorRevision}
-                  </p>
                 )}
-
-                <div className="flex flex-wrap justify-end gap-2">
-                  <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={validando}
-                    onClick={() => setObservando(true)}
-                  >
-                    <Flag aria-hidden />
-                     Observar gestión
+                {puedeEditar && (
+                  <Button type="button" variant="outline" onClick={() => setEditando(true)}>
+                    <PencilSimple aria-hidden />
+                    Editar
                   </Button>
-                  <Ayuda etiqueta="Qué hace observar una gestión">
-                    <p>Indicá qué falta o qué debe corregirse. Se guardarán el motivo, tu nombre y la fecha de revisión.</p>
-                    <p>La gestión quedará observada y podrá editarse. Al editarla, volverá a registrada para una nueva revisión.</p>
-                  </Ayuda>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    disabled={validando}
-                    onClick={confirmarValidacion}
-                  >
-                    {validando ? <CircleNotch className="animate-spin" aria-hidden /> : <Check aria-hidden />}
-                    {validando ? 'Validando…' : 'Validar gestión'}
-                  </Button>
-                  <Ayuda etiqueta="Qué hace validar una gestión">
-                    <p>Confirma que revisaste y aprobaste la gestión. Se guardarán tu nombre y la fecha de revisión.</p>
-                    <p>Una vez validada, la gestión no se podrá editar.</p>
-                  </Ayuda>
-                  </div>
-                </div>
+                )}
+                {puedeRevisar && (
+                  <>
+                    <Button type="button" variant="outline" disabled={validando} onClick={() => setObservando(true)}>
+                      <Flag aria-hidden />
+                      Observar
+                    </Button>
+                    <Button type="button" disabled={validando} onClick={confirmarValidacion}>
+                      {validando ? <CircleNotch className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Check aria-hidden />}
+                      {validando ? 'Validando…' : 'Validar'}
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </div>

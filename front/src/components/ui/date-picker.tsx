@@ -16,6 +16,7 @@ type DatePickerProps = {
   hasta?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
+  className?: string
 }
 
 export function DatePicker({
@@ -28,6 +29,7 @@ export function DatePicker({
   hasta,
   'aria-describedby': descripcion,
   'aria-invalid': invalido,
+  className,
 }: DatePickerProps) {
   const [abierto, setAbierto] = useState(false)
   const fecha = fechaDesdeApi(value)
@@ -45,7 +47,7 @@ export function DatePicker({
           aria-label={`${etiqueta}: ${fechaVisible(value) || 'sin seleccionar'}`}
           aria-describedby={descripcion}
           aria-invalid={invalido}
-          className={cn('h-9 w-full justify-start font-normal', !fecha && 'text-muted-foreground')}
+          className={cn('h-10 w-full justify-start rounded-lg border-[1.5px] font-normal', !fecha && 'text-muted-foreground', className)}
         >
           <CalendarBlank className="size-4 text-muted-foreground" aria-hidden />
           {fecha ? fechaVisible(value) : 'Seleccioná una fecha'}

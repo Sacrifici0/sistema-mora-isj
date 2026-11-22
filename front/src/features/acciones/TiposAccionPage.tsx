@@ -16,6 +16,7 @@ import {
   obtenerCatalogos,
 } from './api/tiposAccion'
 import { FilaTipoAccion } from './components/FilaTipoAccion'
+import { CajaResultados, EstadoResultados } from '@/shared/ui/BarraFiltros'
 
 const mensajeDeError = (e: unknown) =>
   e instanceof Error ? e.message : 'No se pudo completar la operación.'
@@ -107,7 +108,7 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
               onChange={(e) => setDescripcion(e.target.value)}
               maxLength={500}
               rows={3}
-              className="w-full resize-y rounded-sm border border-border-strong bg-transparent px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30"
+              className="w-full resize-y rounded-lg border-[1.5px] border-border-strong bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30"
               aria-invalid={!!errores.descripcion}
               aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
             />
@@ -120,22 +121,22 @@ function FormularioTipo({ tipo, onGuardado, onCancelar }: FormularioTipoProps) {
         </div>
 
         <footer className="flex justify-end gap-2 border-t border-border px-6 py-4">
-          <Button type="button" variant="ghost" className="h-8 gap-1.5 rounded-sm" onClick={onCancelar}>
-            <X className="size-3.5" aria-hidden />
+          <Button type="button" variant="ghost" onClick={onCancelar}>
+            <X aria-hidden />
             Cancelar
           </Button>
           <Button
             type="submit"
-            className="h-8 gap-1.5 rounded-sm leading-none"
+           
             disabled={guardando || nombre.trim() === ''}
             aria-busy={guardando}
           >
             {guardando ? (
-              <CircleNotch className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+              <CircleNotch className="animate-spin motion-reduce:animate-none" aria-hidden />
             ) : tipo ? (
-              <Check className="size-3.5" aria-hidden />
+              <Check aria-hidden />
             ) : (
-              <Plus className="size-3.5" aria-hidden />
+              <Plus aria-hidden />
             )}
             {guardando ? 'Guardando…' : tipo ? 'Guardar cambios' : 'Agregar'}
           </Button>
@@ -206,8 +207,8 @@ export function TiposAccionPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Tipos de acción</h2>
-        <Button className="h-8 gap-1.5 rounded-sm leading-none" onClick={() => setFormulario('nuevo')}>
-          <Plus className="size-3.5" aria-hidden />
+        <Button onClick={() => setFormulario('nuevo')}>
+          <Plus aria-hidden />
           Nuevo tipo
         </Button>
       </div>
@@ -215,8 +216,8 @@ export function TiposAccionPage() {
       {error && (
         <div role="alert" className="flex items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
           <span>{error}</span>
-          <Button variant="secondary" className="h-8 gap-1.5 rounded-sm" onClick={recargar}>
-            <ArrowClockwise className="size-3.5" aria-hidden />
+          <Button variant="secondary" onClick={recargar}>
+            <ArrowClockwise aria-hidden />
             Reintentar
           </Button>
         </div>
@@ -234,7 +235,7 @@ export function TiposAccionPage() {
         />
       )}</PresenciaPanel>
 
-      {cargando ? <SkeletonConfiguracion mensaje="Cargando tipos de acción…" columnas={segmentos.length + 3} /> : <div className="max-h-[calc(100svh-15rem)] overflow-auto border-y border-border bg-card">
+      {cargando ? <SkeletonConfiguracion mensaje="Cargando tipos de acción…" columnas={segmentos.length + 3} /> : <CajaResultados etiqueta="Tipos de acción" estado={<EstadoResultados cargando={false} total={tipos.length} singular="tipo de acción" plural="tipos de acción" />}><div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead className="tabla-encabezado">
             <tr>
@@ -275,7 +276,7 @@ export function TiposAccionPage() {
               ))}
           </tbody>
         </table>
-      </div>}
+      </div></CajaResultados>}
     </div>
   )
 }

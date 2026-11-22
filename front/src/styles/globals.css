@@ -8,27 +8,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* La paginación queda fuera del área desplazable, incluso con zoom o poca altura. */
-.cartera-contenido {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    padding-bottom: 1rem;
-}
-.cartera-contenido > * + * { margin-top: 1rem; }
-@media (min-width: 1024px) and (min-height: 700px) {
-    .cartera-contenido { display: flex; flex-direction: column; overflow: hidden; }
-    .cartera-contenido > * { flex-shrink: 0; }
-    .cartera-contenido > .cartera-tabla { flex: 1; min-height: 0; }
-}
-
 /* Movimiento compartido de paneles y diálogos; Radix espera la salida antes de desmontar. */
-@keyframes panel-entrada { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes panel-entrada { from { transform: translateX(calc(100% + 1rem)); } to { transform: translateX(0); } }
 @keyframes ficha-entrada { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) {
     .ficha-cuenta > [role="tabpanel"][data-state="active"] { animation: ficha-entrada 150ms ease-out; }
 }
-@keyframes panel-salida { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes panel-salida { from { transform: translateX(0); } to { transform: translateX(calc(100% + 1rem)); } }
 @keyframes panel-fondo-entrada { from { opacity: 0; } to { opacity: 1; } }
 @keyframes panel-fondo-salida { from { opacity: 1; } to { opacity: 0; } }
 @keyframes panel-centro-entrada { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
@@ -330,3 +316,8 @@ html[data-theme-changing] *::after {
     caret-color: var(--foreground);
     }
 }
+
+/* Tablas: la primera y la última columna con el mismo margen que la cabecera de la caja de
+   resultados (14 px), para que nada quede pegado al borde. Fuera de @layer: gana a los px-* de cada celda. */
+table:has(> .tabla-encabezado) :is(th, td):first-child { padding-left: 0.875rem; }
+table:has(> .tabla-encabezado) :is(th, td):last-child { padding-right: 0.875rem; }

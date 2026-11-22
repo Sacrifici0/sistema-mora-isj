@@ -13,7 +13,9 @@ function aTexto(valor: unknown): string {
   if (Array.isArray(valor) && valor.every((item) => typeof item === 'string')) {
     return valor.length > 0 ? valor.join('\n') : 'Ninguno'
   }
-  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor)
+  // Un objeto se lee mejor como «campo: valor», uno por línea, que como JSON.
+  if (typeof valor === 'object') return Object.entries(valor).map(([clave, v]) => `${etiquetaEstado(clave)}: ${aTexto(v)}`).join('\n') || 'Ninguno'
+  return String(valor)
 }
 
 type Cambio = {
@@ -42,33 +44,39 @@ function TablaCambios({ cambios }: { cambios: Cambio[] }) {
     return <p className="text-sm text-muted-foreground">La operación no registró valores.</p>
   }
 
+  // En un alta no hay valores previos: alcanza con campo y valor, sin marcar todo como modificado.
+  const alta = cambios.every(c => c.antes === SIN_DATO)
+  const celda = 'whitespace-pre-line px-3 py-2.5 leading-5 [overflow-wrap:anywhere]'
   return (
-    <table className="w-full border-collapse text-sm">
-      <thead>
-        <tr className="border-b border-border text-left text-xs text-muted-foreground">
-          <th scope="col" className="py-2 pr-3 font-medium">Campo</th>
-          <th scope="col" className="py-2 pr-3 font-medium">Antes</th>
-          <th scope="col" className="py-2 font-medium">Después</th>
-        </tr>
-      </thead>
-      <tbody>
-        {cambios.map(c => (
-          <tr
-            key={c.campo}
-            className={cn('border-b border-border align-top last:border-b-0', c.cambio && 'bg-secondary/60')}
-          >
-            <th scope="row" className="py-2 pr-3 text-left font-normal text-muted-foreground">
-              {etiquetaEstado(c.campo)}
-            </th>
-            <td className="whitespace-pre-line break-words py-2 pr-3 leading-5">{c.antes}</td>
-            <td className="whitespace-pre-line break-words py-2 leading-5">
-              {c.despues}
-              {c.cambio && <span className="sr-only"> (modificado)</span>}
-            </td>
+    <div className="border-y border-border">
+      <table className="w-full table-fixed border-collapse text-sm">
+        <thead className="tabla-encabezado">
+          <tr>
+            <th scope="col" className="w-36 px-3 py-2.5 text-left">Campo</th>
+            {alta ? <th scope="col" className="px-3 py-2.5 text-left">Valor</th> : <>
+              <th scope="col" className="px-3 py-2.5 text-left">Antes</th>
+              <th scope="col" className="px-3 py-2.5 text-left">Después</th>
+            </>}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {cambios.map(c => (
+            <tr key={c.campo} className={cn('border-b border-border align-top last:border-b-0', !alta && c.cambio && 'bg-primary/5')}>
+              <th scope="row" className="px-3 py-2.5 text-left font-normal text-muted-foreground">
+                {etiquetaEstado(c.campo)}
+              </th>
+              {alta ? <td className={celda}>{c.despues}</td> : <>
+                <td className={cn(celda, c.cambio && 'text-muted-foreground')}>{c.antes}</td>
+                <td className={cn(celda, c.cambio && 'font-semibold')}>
+                  {c.despues}
+                  {c.cambio && <span className="sr-only"> (modificado)</span>}
+                </td>
+              </>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -126,10 +134,7 @@ export function DetalleAuditoriaPanel({ registroId, onCerrar }: { registroId: nu
                     : etiquetaEntidadAuditoria(detalle.entidad)
                 }
               />
-              <dt className="text-muted-foreground">Resultado</dt>
-              <dd>
-                <ResultadoBadge nivel={detalle.nivel} />
-              </dd>
+              <Dato etiqueta="Resultado"><ResultadoBadge nivel={detalle.nivel} /></Dato>
               <Dato etiqueta="Origen" valor={detalle.fuente === 'SISTEMA' ? 'Sistema' : detalle.fuente === 'WEB' ? 'Interfaz web' : detalle.fuente} />
             </Datos>
           </Seccion>

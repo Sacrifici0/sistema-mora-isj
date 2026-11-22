@@ -24,7 +24,7 @@ export function ResultadoBadge({ nivel }: { nivel: NivelAuditoria }) {
 
 export function TablaAuditoria({ filas, cargando, onVerDetalle }: { filas: RegistroAuditoria[]; cargando: boolean; onVerDetalle: (id: number) => void }) {
   return (
-    <div className="max-h-[calc(100svh-13rem)] overflow-auto border-y border-border bg-card">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[48rem] border-collapse text-sm">
         <thead className="tabla-encabezado">
           <tr>

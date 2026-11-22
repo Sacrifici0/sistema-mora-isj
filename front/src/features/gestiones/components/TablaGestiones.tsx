@@ -1,21 +1,17 @@
 
-import { CaretRight } from '@phosphor-icons/react'
+import { Eye } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SIN_DATO, formatearFechaHora } from '@/shared/lib/formato'
-import { FechaHora } from '@/shared/ui/FechaHora'
+import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import type { Gestion } from '../types/gestiones'
-import { etiquetaRespuesta } from '../lib/respuestas'
-import { identificarPadron } from '../lib/padron'
 
 const COLUMNAS: { titulo: string; oculto?: boolean }[] = [
-  { titulo: 'Fecha y hora' },
+  { titulo: 'Fecha' },
   { titulo: 'Contribuyente' },
   { titulo: 'Acción' },
   { titulo: 'Responsable' },
-  { titulo: 'Respuesta' },
   { titulo: 'Estado' },
   { titulo: 'Detalle', oculto: true },
 ]
@@ -37,7 +33,7 @@ export function TablaGestiones({
   onVerDetalle: (id: number) => void
 }) {
   return (
-    <div className="max-h-[calc(100svh-13rem)] overflow-auto border-y border-border bg-card">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[54rem] border-collapse text-sm">
         <thead className="tabla-encabezado">
           <tr>
@@ -70,7 +66,6 @@ export function TablaGestiones({
                     className="px-2.5 py-3"
                   >
                     <Skeleton className="h-3.5 w-full" />
-                    <Skeleton className="mt-2 h-3 w-2/3" />
                   </td>
                 ))}
               </tr>
@@ -96,59 +91,44 @@ export function TablaGestiones({
                 className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60"
               >
                 {/* FECHA */}
-                <td className="px-2.5 py-2.5 align-top">
-                  <FechaHora valor={fila.fecha_hora} />
+                <td className="px-2.5 py-2.5 align-middle">
+                  <span className="tabular-nums">{formatearFecha(fila.fecha_hora)}</span>
                 </td>
 
                 {/* CONTRIBUYENTE Y PADRÓN */}
-                <td className="px-2.5 py-2.5 align-top">
+                <td className="px-2.5 py-2.5 align-middle">
                   <div className="font-medium">
                     {fila.deuda.contribuyente?.nombre ?? SIN_DATO}
-                  </div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {identificarPadron(fila.deuda)}
                   </div>
                 </td>
 
                 {/* ACCIÓN Y CANAL */}
-                <td className="px-2.5 py-2.5 align-top">
+                <td className="px-2.5 py-2.5 align-middle">
                   <div>
                     {fila.tipo_accion?.nombre ?? SIN_DATO}
-                  </div>
-
-                  <div className="text-xs text-muted-foreground">
-                    {fila.canal?.nombre ?? 'Sin canal'}
                   </div>
                 </td>
 
                 {/* RESPONSABLE */}
-                <td className="px-2.5 py-2.5 align-top">
+                <td className="px-2.5 py-2.5 align-middle">
                   {fila.usuario?.nombre ?? 'Sin responsable'}
                 </td>
 
-                {/* RESPUESTA */}
-                <td className="px-2.5 py-2.5 align-top">
-                  <div>
-                    {etiquetaRespuesta(fila.respuesta)}
-                  </div>
-                </td>
-
                 {/* ESTADO */}
-                <td className="px-2.5 py-2.5 align-top">
+                <td className="px-2.5 py-2.5 align-middle">
                   <EstadoGestion estado={fila.estado} />
                 </td>
 
                 {/* DETALLE */}
-                <td className="px-2.5 py-2 text-right align-top">
+                <td className="px-2.5 py-2.5 text-right align-middle">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="h-7 rounded-sm"
                     onClick={() => onVerDetalle(fila.id)}
                     aria-label={`Ver detalle de la gestión del ${formatearFechaHora(fila.fecha_hora)}`}
                   >
+                    <Eye aria-hidden />
                     Ver detalle
-                    <CaretRight aria-hidden />
                   </Button>
                 </td>
               </tr>

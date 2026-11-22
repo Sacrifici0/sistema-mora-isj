@@ -350,6 +350,11 @@ class SeguimientoTest extends TestCase
         $this->getJson("/api/muestras/{$muestra->id}/comparacion?desde={$a->id}&hasta={$b->id}&movimiento=bajo")
             ->assertOk()->assertJsonPath('detalle.total', 1)->assertJsonPath('detalle.data.0.cm', '1')
             ->assertJsonPath('detalle.data.0.movimiento', 'bajo');
+
+        // Ordenado por variación: primero el que más cambió y los sin dato al final.
+        $this->getJson("/api/muestras/{$muestra->id}/comparacion?desde={$a->id}&hasta={$b->id}&orden=variacion")
+            ->assertOk()->assertJsonPath('detalle.data.0.cm', '1')->assertJsonPath('detalle.data.1.cm', '2')
+            ->assertJsonPath('detalle.data.4.cm', '5');
     }
 
     public function test_gestiones_y_cobros_respetan_los_limites_del_periodo(): void

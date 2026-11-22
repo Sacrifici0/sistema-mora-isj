@@ -1,3 +1,4 @@
+import { Eye, Plus } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Badge } from '@/components/ui/badge'
@@ -5,19 +6,31 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearEntero, formatearFecha } from '@/shared/lib/formato'
+import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
+import { BarraFiltros, CajaResultados, CampoBusqueda, EstadoResultados, FiltroSelect, SinResultados } from '@/shared/ui/BarraFiltros'
 import { listarMuestras } from './api/seguimiento'
 import { CrearMuestraPanel } from './components/CrearMuestraPanel'
 import type { Muestra } from './types/seguimiento'
 
-const COLUMNAS = ['Muestra', 'Criterio', 'Padrones', 'Cortes', 'Último corte', 'Estado']
+const DEFECTOS = { q: '', estado: '' }
+const COLUMNAS = ['Muestra', 'Padrones', 'Cortes', 'Último corte', 'Estado']
 
 export function SeguimientoPage() {
   const { puede } = useAuth()
   const navegar = useNavigate()
+  const [url, actualizar] = useEstadoUrl(DEFECTOS)
+  const [busqueda, setBusqueda] = useState(url.q)
+  const [qPrevia, setQPrevia] = useState(url.q)
   const [muestras, setMuestras] = useState<Muestra[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string>()
   const [creando, setCreando] = useState(false)
+
+  // Atrás o un enlace cambian `q` en la URL: el campo la sigue.
+  if (qPrevia !== url.q) {
+    setQPrevia(url.q)
+    setBusqueda(url.q)
+  }
 
   useEffect(() => {
     let vigente = true
@@ -28,53 +41,67 @@ export function SeguimientoPage() {
     return () => { vigente = false }
   }, [])
 
+  // ponytail: filtro en el navegador porque la API devuelve todas las muestras; paginar en el backend si pasan de unos cientos.
+  const texto = url.q.toLocaleLowerCase('es')
+  const filas = muestras.filter(m => (!url.estado || m.estado === url.estado) && (!texto || m.nombre.toLocaleLowerCase('es').includes(texto) || (m.descripcion ?? '').toLocaleLowerCase('es').includes(texto)))
+  const aplicados = [url.q && `«${url.q}»`, url.estado && (url.estado === 'activa' ? 'estado activa' : 'estado archivada')].filter(Boolean) as string[]
+  const limpiar = () => { setBusqueda(''); actualizar({ q: '', estado: '' }) }
+
   return (
     <div className="space-y-4">
-      {puede('gestionar_seguimiento') && (
-        <div className="flex justify-end">
-          <Button onClick={() => setCreando(true)}>Nueva muestra</Button>
-        </div>
-      )}
+      <BarraFiltros>
+        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="nombre o descripción de la muestra" />
+        <FiltroSelect etiqueta="Estado" valor={url.estado} opciones={[{ valor: 'activa', texto: 'Activas' }, { valor: 'archivada', texto: 'Archivadas' }]} onCambiar={estado => actualizar({ estado })} />
+        {puede('gestionar_seguimiento') && <Button className="h-10 rounded-lg" onClick={() => setCreando(true)}><Plus aria-hidden />Nueva muestra</Button>}
+      </BarraFiltros>
+
       {error && <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
-      <div className="overflow-x-auto border-y border-border bg-card">
-        <table className="w-full min-w-[44rem] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border">
-              {COLUMNAS.map(titulo => <th key={titulo} scope="col" className="whitespace-nowrap px-2.5 py-2.5 text-left text-xs font-medium text-muted-foreground">{titulo}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {cargando && Array.from({ length: 4 }).map((_, i) => (
-              <tr key={i} className="border-b border-border last:border-b-0">
-                {COLUMNAS.map(c => <td key={c} className="px-2.5 py-3"><Skeleton className="h-3.5 w-full" /></td>)}
-              </tr>
-            ))}
-            {!cargando && !error && muestras.length === 0 && (
-              <tr>
-                <td colSpan={COLUMNAS.length} className="px-3 py-12 text-center">
-                  <p className="font-medium">Todavía no hay muestras.</p>
-                </td>
-              </tr>
-            )}
-            {!cargando && muestras.map(muestra => (
-              <tr key={muestra.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
-                <td className="px-2.5 py-2.5 font-medium">
-                  <Link className="underline-offset-2 hover:underline" to={`/seguimiento/${muestra.id}`}>{muestra.nombre}</Link>
-                </td>
-                <td className="px-2.5 py-2.5 text-muted-foreground">
-                  {muestra.criterio.tipo === 'rango'
-                    ? `Inicio de la mora: ${formatearFecha(muestra.criterio.desde)} a ${formatearFecha(muestra.criterio.hasta)}`
-                    : 'Selección individual'}
-                </td>
-                <td className="px-2.5 py-2.5 tabular-nums">{formatearEntero(muestra.padrones_count)}</td>
-                <td className="px-2.5 py-2.5 tabular-nums">{formatearEntero(muestra.cortes_count)}</td>
-                <td className="px-2.5 py-2.5 tabular-nums">{formatearFecha(muestra.ultimo_corte)}</td>
-                <td className="px-2.5 py-2.5"><Badge variant="outline" className="rounded-sm">{muestra.estado === 'activa' ? 'Activa' : 'Archivada'}</Badge></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+
+      <CajaResultados etiqueta="Muestras" estado={<EstadoResultados cargando={cargando} total={filas.length} singular="muestra" plural="muestras" aplicados={aplicados} onLimpiar={limpiar} />}>
+        {!cargando && filas.length === 0
+          ? <SinResultados
+              mensaje={muestras.length === 0 ? 'Todavía no hay muestras de seguimiento.' : 'No hay muestras que coincidan con los filtros.'}
+              ayuda={muestras.length === 0 ? 'Creá una muestra para comparar la deuda antes y después de las gestiones.' : undefined}
+              onLimpiar={aplicados.length > 0 ? limpiar : undefined}
+            />
+          : <div className="overflow-x-auto">
+            <table className="w-full min-w-[44rem] border-collapse text-sm">
+              <thead className="tabla-encabezado">
+                <tr>
+                  {COLUMNAS.map(titulo => <th key={titulo} scope="col" className="whitespace-nowrap px-3 py-2.5 text-left">{titulo}</th>)}
+                  <th scope="col" className="px-3 py-2.5"><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {cargando && Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i} className="border-b border-border last:border-b-0">
+                    {[...COLUMNAS, 'acciones'].map(c => <td key={c} className="px-3 py-3"><Skeleton className="h-3.5 w-full" /></td>)}
+                  </tr>
+                ))}
+                {!cargando && filas.map(muestra => (
+                  <tr key={muestra.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-secondary/60">
+                    <td className="px-3 py-3">
+                      <Link className="font-medium underline-offset-2 hover:text-marca-texto hover:underline" to={`/seguimiento/${muestra.id}`}>{muestra.nombre}</Link>
+                      <span className="block text-xs text-muted-foreground">
+                        {muestra.criterio.tipo === 'rango' ? `Inicio de la mora: ${formatearFecha(muestra.criterio.desde)} a ${formatearFecha(muestra.criterio.hasta)}` : 'Selección individual'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 tabular-nums">{formatearEntero(muestra.padrones_count)}</td>
+                    <td className="px-3 py-3 tabular-nums">{formatearEntero(muestra.cortes_count)}</td>
+                    <td className="px-3 py-3 tabular-nums">{formatearFecha(muestra.ultimo_corte)}</td>
+                    <td className="px-3 py-3"><Badge variant={muestra.estado === 'activa' ? 'exito' : 'secondary'}>{muestra.estado === 'activa' ? 'Activa' : 'Archivada'}</Badge></td>
+                    <td className="px-3 py-3 text-right">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/seguimiento/${muestra.id}`} aria-label={`Ver detalle de la muestra ${muestra.nombre}`}><Eye aria-hidden />Ver detalle</Link>
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>}
+      </CajaResultados>
+
       {creando && <CrearMuestraPanel abierto onCerrar={() => setCreando(false)} onCreada={muestra => navegar(`/seguimiento/${muestra.id}`)} />}
     </div>
   )

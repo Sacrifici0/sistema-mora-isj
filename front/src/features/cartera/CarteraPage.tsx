@@ -1,22 +1,15 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/shared/lib/utils'
+import { useState } from 'react'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatearEntero } from '@/shared/lib/formato'
-import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
-import { Ayuda } from '@/shared/ui/Ayuda'
 import { useCartera } from './api/useCartera'
-import { TablaCartera } from './components/TablaCartera'
+import { TablaCartera, type OrdenCartera } from './components/TablaCartera'
 import { FiltrosCarteraMenu, type SegmentoFiltro } from './components/FiltrosCartera'
 import type { FiltrosCartera } from './types/cartera'
 import { NuevaGestionPanel } from './components/NuevaGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Paginacion } from '@/shared/ui/Paginacion'
+import { BarraFiltros, CajaResultados, CampoBusqueda, EstadoResultados, FiltroSelect, SinResultados } from '@/shared/ui/BarraFiltros'
 
 /** Filtros guardados en la URL: los booleanos van como "1"/"0" y lo vacío es "sin filtro". */
 const DEFECTOS = {
@@ -33,14 +26,19 @@ const DEFECTOS = {
   seccion: 'activas',
   revision_pendientes: '',
   orden: 'mora',
+  direccion: '',
   page: 1,
 }
 type EstadoCartera = typeof DEFECTOS
 
 const numero = (valor: string) => (valor === '' ? undefined : Number(valor))
 const booleano = (valor: string) => (valor === '' ? undefined : valor === '1')
+const ORDENES: OrdenCartera[] = ['mora', 'importe', 'contribuyente']
+/** El contribuyente se lee de la A a la Z; mora e importe, de mayor a menor. */
+const direccionInicial = (orden: OrdenCartera) => (orden === 'contribuyente' ? 'asc' : 'desc')
 
 function aFiltros(url: EstadoCartera): FiltrosCartera {
+  const orden = ORDENES.find(valor => valor === url.orden) ?? 'mora'
   return {
     q: url.q || undefined,
     fuente_id: numero(url.fuente_id),
@@ -54,8 +52,8 @@ function aFiltros(url: EstadoCartera): FiltrosCartera {
     importe_min: numero(url.importe_min),
     seccion: url.seccion === 'pagadas' ? 'pagadas' : 'activas',
     revision_pendientes: (url.revision_pendientes || undefined) as FiltrosCartera['revision_pendientes'],
-    orden: url.orden === 'importe' ? 'importe' : 'mora',
-    direccion: 'desc',
+    orden,
+    direccion: url.direccion === 'asc' || url.direccion === 'desc' ? url.direccion : direccionInicial(orden),
     page: url.page,
     per_page: 25,
   }
@@ -71,6 +69,26 @@ function aUrl(cambio: Partial<FiltrosCartera>): Partial<EstadoCartera> {
   return url as Partial<EstadoCartera>
 }
 
+/** «Estado» agrupa en un solo control tres filtros del backend; elegir uno limpia los otros. */
+const ESTADOS: { valor: string; etiqueta: string; filtro: Partial<FiltrosCartera> }[] = [
+  { valor: 'revision', etiqueta: 'Requiere revisión', filtro: { revision_pendientes: 'abierta' } },
+  { valor: 'reaparecida', etiqueta: 'Con reapariciones', filtro: { revision_pendientes: 'reaparecida' } },
+  { valor: 'sin_vincular', etiqueta: 'Persona sin vincular', filtro: { sin_vincular: true } },
+  { valor: 'vinculada', etiqueta: 'Persona vinculada', filtro: { sin_vincular: false } },
+  { valor: 'con_convenio', etiqueta: 'Con convenio vigente', filtro: { con_convenio: true } },
+  { valor: 'sin_convenio', etiqueta: 'Sin convenio vigente', filtro: { con_convenio: false } },
+]
+const SIN_ESTADO: Partial<FiltrosCartera> = { revision_pendientes: undefined, sin_vincular: undefined, con_convenio: undefined }
+const estadoActual = (filtros: FiltrosCartera) =>
+  ESTADOS.find(({ filtro }) => Object.entries(filtro).every(([clave, valor]) => filtros[clave as keyof FiltrosCartera] === valor))
+
+/** Filtros poco usados del menú «Más filtros»: segmento, origen y estado están a la vista. */
+const contarMasFiltros = (filtros: FiltrosCartera) => [
+  filtros.clasificacion_deudor, filtros.con_contacto, filtros.convenio_informado, filtros.importe_min,
+].filter(valor => valor !== undefined).length
+
+const ETIQUETAS_ORDEN: Record<OrdenCartera, string> = { mora: 'Días de mora', importe: 'Deuda vencida', contribuyente: 'Contribuyente' }
+
 export function CarteraPage() {
   const { puede } = useAuth()
   const [url, actualizar] = useEstadoUrl(DEFECTOS)
@@ -85,7 +103,7 @@ export function CarteraPage() {
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const [revision, setRevision] = useState(0)
-  const { filas, meta, resumen, cargando, cargandoResumen, error } = useCartera(filtros, revision)
+  const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
@@ -95,64 +113,67 @@ export function CarteraPage() {
 
   /** Cambiar un filtro vuelve a la primera página (lo resuelve useEstadoUrl). */
   const aplicar = (cambio: Partial<FiltrosCartera>) => actualizar(aUrl(cambio))
+  const pagadas = filtros.seccion === 'pagadas'
+  const orden = filtros.orden ?? 'mora'
+  const direccion = filtros.direccion ?? 'desc'
 
-  function buscar(evento: FormEvent) {
-    evento.preventDefault()
-    aplicar({ q: busqueda.trim() || undefined })
+  function ordenar(columna: OrdenCartera) {
+    aplicar({ orden: columna, direccion: columna === orden ? (direccion === 'asc' ? 'desc' : 'asc') : direccionInicial(columna) })
+  }
+
+  const segmento = filtros.sin_clasificar ? 'sin' : filtros.segmento_nivel?.toString() ?? ''
+  const nombreSegmento = segmentos.find(s => s.nivel === filtros.segmento_nivel)?.nombre
+  const estado = estadoActual(filtros)
+  const fuente = resumen?.fuentes.find(f => f.id === filtros.fuente_id)
+  const masFiltros = contarMasFiltros(filtros)
+  const aplicados = [
+    filtros.q && `«${filtros.q}»`,
+    segmento === 'sin' ? 'sin segmento' : nombreSegmento && `segmento ${nombreSegmento}`,
+    fuente && `origen ${fuente.nombre}`,
+    estado && estado.etiqueta.toLowerCase(),
+    masFiltros > 0 && (masFiltros === 1 ? '1 filtro más' : `${masFiltros} filtros más`),
+  ].filter(Boolean) as string[]
+
+  function limpiar() {
+    setBusqueda('')
+    aplicar({
+      q: undefined, fuente_id: undefined, segmento_nivel: undefined, sin_clasificar: undefined, ...SIN_ESTADO,
+      clasificacion_deudor: undefined, con_contacto: undefined, convenio_informado: undefined, importe_min: undefined,
+    })
   }
 
   return (
-    <Tabs value={filtros.seccion ?? 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas', revision_pendientes: undefined }); setDeudaAGestionar(null) }} className="flex min-h-0 flex-1 flex-col">
-      <TabsList aria-label="Secciones de cartera" className="self-start">
-        <TabsTrigger value="activas">Activas</TabsTrigger>
-        <TabsTrigger value="pagadas">Pagadas</TabsTrigger>
-      </TabsList>
-      <TabsContent value={filtros.seccion ?? 'activas'} className="mt-3 flex min-h-0 flex-1 flex-col">
-      <div className="cartera-contenido">
-      <ResumenCartera resumen={resumen} cargando={cargandoResumen} pagadas={filtros.seccion === 'pagadas'} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <form className="flex min-w-0 max-w-full items-center gap-2" onSubmit={buscar} role="search">
-          <Input
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="CM, documento, padrón o nombre"
-            aria-label="Buscar en la cartera"
-            className="h-8 w-64 max-w-full rounded-sm"
-          />
-          <Button type="submit" size="sm" variant="secondary" className="h-8 rounded-sm">
-            <MagnifyingGlass aria-hidden />
-            Buscar
-          </Button>
-        </form>
-
-        <Select
-          value={filtros.fuente_id?.toString() ?? 'todos'}
-          onValueChange={(valor) => aplicar({ fuente_id: valor === 'todos' ? undefined : Number(valor) })}
-        >
-          <SelectTrigger aria-label="Filtrar por origen" className="h-8 w-auto min-w-40 gap-2 rounded-sm">
-            <span className="text-muted-foreground">Origen</span>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            {(resumen?.fuentes ?? []).map((fuente) => <SelectItem key={fuente.id} value={String(fuente.id)}>{fuente.nombre}</SelectItem>)}
-          </SelectContent>
-        </Select>
-
-        <FiltrosCarteraMenu filtros={filtros} segmentos={segmentos} clasificaciones={resumen?.clasificaciones_deudor ?? []} onAplicar={aplicar} />
-
-        <Select value={filtros.orden} onValueChange={(orden) => aplicar({ orden: orden as 'mora' | 'importe' })}>
-          <SelectTrigger aria-label="Ordenar" className="ml-auto w-auto gap-2">
-            <span className="text-muted-foreground">Ordenar por</span>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="end">
-            <SelectItem value="mora">Más días de mora</SelectItem>
-            <SelectItem value="importe">Mayor deuda vencida</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+    <div className="space-y-4">
+      <BarraFiltros>
+        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={(q) => aplicar({ q: q || undefined })} ayuda="CM, documento, padrón o nombre" />
+        <FiltroSelect
+          etiqueta="Segmento"
+          valor={segmento}
+          opciones={[...segmentos.map(s => ({ valor: String(s.nivel), texto: s.nombre })), { valor: 'sin', texto: 'Sin segmento' }]}
+          onCambiar={(valor) => aplicar({ segmento_nivel: valor === '' || valor === 'sin' ? undefined : Number(valor), sin_clasificar: valor === 'sin' ? true : undefined, rango_mora_id: undefined })}
+        />
+        <FiltroSelect
+          etiqueta="Origen"
+          valor={filtros.fuente_id?.toString() ?? ''}
+          opciones={(resumen?.fuentes ?? []).map(f => ({ valor: String(f.id), texto: f.nombre }))}
+          onCambiar={(valor) => aplicar({ fuente_id: valor === '' ? undefined : Number(valor) })}
+        />
+        <FiltroSelect
+          etiqueta="Estado"
+          valor={estado?.valor ?? ''}
+          opciones={ESTADOS.filter(e => !pagadas || !e.filtro.revision_pendientes).map(e => ({ valor: e.valor, texto: e.etiqueta }))}
+          onCambiar={(valor) => aplicar({ ...SIN_ESTADO, ...ESTADOS.find(e => e.valor === valor)?.filtro })}
+        />
+        <FiltroSelect
+          etiqueta="Ordenar por"
+          valor={orden}
+          todos={null}
+          alinear="end"
+          opciones={ORDENES.map(o => ({ valor: o, texto: ETIQUETAS_ORDEN[o] }))}
+          onCambiar={(valor) => aplicar({ orden: valor as OrdenCartera, direccion: direccionInicial(valor as OrdenCartera) })}
+        />
+        <FiltrosCarteraMenu filtros={filtros} activos={masFiltros} clasificaciones={resumen?.clasificaciones_deudor ?? []} onAplicar={aplicar} />
+      </BarraFiltros>
 
       {error && (
         <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">
@@ -160,20 +181,31 @@ export function CarteraPage() {
         </p>
       )}
 
-      <TablaCartera filas={filas} cargando={cargando} pagadas={filtros.seccion === 'pagadas'} onGestionar={setDeudaAGestionar} />
-      </div>
+      <CajaResultados
+        etiqueta="Deudas"
+        izquierda={
+          <Tabs value={pagadas ? 'pagadas' : 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas', revision_pendientes: undefined }); setDeudaAGestionar(null) }}>
+            <TabsList aria-label="Secciones de cartera" className="h-auto gap-1 rounded-none border-0 bg-transparent p-0">
+              {(['activas', 'pagadas'] as const).map(valor => (
+                <TabsTrigger key={valor} value={valor} className="h-11 gap-2 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3.5 text-sm font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                  {valor === 'activas' ? 'Activas' : 'Pagadas'}
+                  {meta && (valor === 'pagadas') === pagadas && <span className="ml-1.5 rounded-full bg-primary px-2 text-xs tabular-nums text-primary-foreground">{formatearEntero(meta.total)}</span>}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        }
+        estado={<EstadoResultados cargando={cargando} total={meta?.total} singular="deuda" plural="deudas" aplicados={aplicados} onLimpiar={limpiar} />}
+      >
+        {!cargando && filas.length === 0
+          ? <SinResultados mensaje="No hay deudas que coincidan con los filtros." ayuda="Probá con otra búsqueda o quitá alguno de los filtros aplicados." onLimpiar={aplicados.length > 0 ? limpiar : undefined} />
+          : <TablaCartera filas={filas} cargando={cargando} pagadas={pagadas} orden={orden} direccion={direccion} onOrdenar={ordenar} onGestionar={setDeudaAGestionar} />}
+      </CajaResultados>
 
       {meta && meta.total > 0 && (
-        <Paginacion
-          meta={meta}
-          sustantivo="deudas"
-          cargando={cargando}
-          onCambiar={(page) => aplicar({ page })}
-          className="shrink-0 border-t border-border bg-background pt-3"
-        />
+        <Paginacion meta={meta} sustantivo="deudas" cargando={cargando} onCambiar={(page) => aplicar({ page })} />
       )}
 
-      </TabsContent>
       {puede('registrar_acciones') && (
         <NuevaGestionPanel
           deudaId={deudaAGestionar}
@@ -184,96 +216,6 @@ export function CarteraPage() {
           }}
         />
       )}
-    </Tabs>
-  )
-}
-
-function ResumenCartera({ resumen, cargando, pagadas }: { resumen: ReturnType<typeof useCartera>['resumen']; cargando: boolean; pagadas: boolean }) {
-  if (!resumen) {
-    return (
-      <section aria-label="Resumen de la cartera" aria-busy={cargando} className="min-h-52 space-y-4 rounded-sm border border-border bg-card px-5 py-4 sm:min-h-36">
-        <span role="status" className="sr-only">{cargando ? 'Cargando resumen de la cartera…' : 'Resumen de la cartera no disponible.'}</span>
-        <div aria-hidden="true" className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <div key={i}><Skeleton className="h-4 w-24" /><Skeleton className="mt-1.5 h-7 w-32" /></div>)}
-        </div>
-        <div aria-hidden="true" className="space-y-2">
-          <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-5 w-2/3" />
-        </div>
-      </section>
-    )
-  }
-
-  const total = Number(resumen.deuda_vencida ?? 0)
-  // Solo la barra y el porcentaje usan una proporción aproximada; los importes conservan su decimal.
-  const porcentaje = (importe: string | null) => (total > 0 ? Math.max(0, Math.min(100, (Number(importe) / total) * 100)) : 0)
-
-  return (
-    <section aria-label="Resumen de la cartera" aria-busy={cargando} className="min-h-52 space-y-4 rounded-sm border border-border bg-card px-5 py-4 sm:min-h-36">
-      {cargando && <span role="status" className="sr-only">Actualizando resumen de la cartera…</span>}
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
-        <Kpi
-          etiqueta={pagadas ? 'Último importe informado' : 'Deuda vencida'}
-          valor={formatearImporte(resumen.deuda_vencida)}
-          ayuda={(pagadas || resumen.institucionales > 0 || resumen.sin_importe > 0) && <>
-            {pagadas && <p>Importes históricos conservados: no representan saldo activo ni la suma de cobros recibidos.</p>}
-            {resumen.institucionales > 0 && <p>Muestra institucional parcial, sin moneda informada. Puede incluir deuda compartida por convenios.</p>}
-            {resumen.sin_importe > 0 && <p>{formatearEntero(resumen.sin_importe)} {resumen.sin_importe === 1 ? 'deuda sin importe informado' : 'deudas sin importe informado'}.</p>}
-          </>}
-        />
-        <Kpi etiqueta="Padrones" valor={formatearEntero(resumen.padrones)} />
-        <Kpi etiqueta="Facturas" valor={formatearEntero(resumen.facturas)} />
-        <Kpi etiqueta="Sin segmento" valor={formatearEntero(resumen.sin_clasificar)} />
-      </dl>
-
-      {resumen.segmentos.length > 0 && (
-        <div className="space-y-2">
-          <div aria-hidden className="flex h-2 overflow-hidden rounded-sm bg-muted">
-            {resumen.segmentos.map((segmento) => (
-              <span
-                key={segmento.nivel}
-                className={cn('h-full', colorSegmento[segmento.nivel] ?? 'bg-muted-foreground')}
-                style={{ width: `${porcentaje(segmento.deuda_vencida)}%` }}
-              />
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-            <ul aria-label="Deuda vencida por segmento" className="contents">
-              {resumen.segmentos.map((segmento) => (
-                <li key={segmento.nivel} className="flex items-center gap-2">
-                  <span aria-hidden className={cn('size-2.5 rounded-[2px]', colorSegmento[segmento.nivel] ?? 'bg-muted-foreground')} />
-                  <span className="text-muted-foreground">{segmento.nombre}</span>
-                  <span className="tabular-nums">{formatearImporte(segmento.deuda_vencida)}</span>
-                  <span className="text-muted-foreground tabular-nums">{porcentaje(segmento.deuda_vencida).toFixed(0)}%</span>
-                </li>
-              ))}
-            </ul>
-            {resumen.segmentos_no_sumables && (
-              <Ayuda etiqueta="Sobre los segmentos">
-                <p>Una deuda puede estar en varios segmentos según su clasificación: los subtotales no se suman. El total cuenta cada deuda una vez.</p>
-              </Ayuda>
-            )}
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
-
-function Kpi({ etiqueta, valor, ayuda }: { etiqueta: string; valor: string; ayuda?: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {etiqueta}
-        {ayuda && <Ayuda etiqueta={`Sobre ${etiqueta.toLowerCase()}`}>{ayuda}</Ayuda>}
-      </dt>
-      <dd className="mt-0.5 truncate font-heading text-2xl font-semibold tracking-tight tabular-nums">{valor}</dd>
     </div>
   )
-}
-
-const colorSegmento: Record<number, string> = {
-  1: 'bg-mora-temprana',
-  2: 'bg-mora-inicial',
-  3: 'bg-mora-tardia',
 }
