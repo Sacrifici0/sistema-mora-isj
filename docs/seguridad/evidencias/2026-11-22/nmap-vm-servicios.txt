@@ -1,0 +1,110 @@
+# Nmap 7.98 scan initiated Sun Nov 22 06:23:39 2026 as: /usr/bin/nmap -Pn -sT -sV -p 22,80,443 --script ssl-enum-ciphers,ssl-cert,http-headers,ssh2-enum-algos,ssh-auth-methods -oN /out/nmap-vm-servicios.txt 192.168.0.115
+Nmap scan report for 192.168.0.115
+Host is up (0.0088s latency).
+
+PORT    STATE SERVICE  VERSION
+22/tcp  open  ssh      OpenSSH 9.6p1 Ubuntu 3ubuntu13.20 (Ubuntu Linux; protocol 2.0)
+| ssh-auth-methods: 
+|   Supported authentication methods: 
+|_    publickey
+| ssh2-enum-algos: 
+|   kex_algorithms: (12)
+|       sntrup761x25519-sha512@openssh.com
+|       curve25519-sha256
+|       curve25519-sha256@libssh.org
+|       ecdh-sha2-nistp256
+|       ecdh-sha2-nistp384
+|       ecdh-sha2-nistp521
+|       diffie-hellman-group-exchange-sha256
+|       diffie-hellman-group16-sha512
+|       diffie-hellman-group18-sha512
+|       diffie-hellman-group14-sha256
+|       ext-info-s
+|       kex-strict-s-v00@openssh.com
+|   server_host_key_algorithms: (4)
+|       rsa-sha2-512
+|       rsa-sha2-256
+|       ecdsa-sha2-nistp256
+|       ssh-ed25519
+|   encryption_algorithms: (6)
+|       chacha20-poly1305@openssh.com
+|       aes128-ctr
+|       aes192-ctr
+|       aes256-ctr
+|       aes128-gcm@openssh.com
+|       aes256-gcm@openssh.com
+|   mac_algorithms: (10)
+|       umac-64-etm@openssh.com
+|       umac-128-etm@openssh.com
+|       hmac-sha2-256-etm@openssh.com
+|       hmac-sha2-512-etm@openssh.com
+|       hmac-sha1-etm@openssh.com
+|       umac-64@openssh.com
+|       umac-128@openssh.com
+|       hmac-sha2-256
+|       hmac-sha2-512
+|       hmac-sha1
+|   compression_algorithms: (2)
+|       none
+|_      zlib@openssh.com
+80/tcp  open  http     nginx
+| http-headers: 
+|   Server: nginx
+|   Date: Sun, 22 Nov 2026 06:23:51 GMT
+|   Content-Type: text/html
+|   Content-Length: 162
+|   Connection: close
+|   Location: https://192.168.0.115/
+|   
+|_  (Request type: GET)
+443/tcp open  ssl/http nginx
+| http-headers: 
+|   Server: nginx
+|   Date: Sun, 22 Nov 2026 06:23:51 GMT
+|   Content-Type: text/html
+|   Content-Length: 812
+|   Last-Modified: Sun, 22 Nov 2026 04:55:24 GMT
+|   Connection: close
+|   ETag: "6b0275bc-32c"
+|   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+|   X-Frame-Options: DENY
+|   X-Content-Type-Options: nosniff
+|   Referrer-Policy: strict-origin-when-cross-origin
+|   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+|   Cross-Origin-Opener-Policy: same-origin
+|   Cross-Origin-Resource-Policy: same-origin
+|   Cross-Origin-Embedder-Policy: require-corp
+|   Accept-Ranges: bytes
+|   
+|_  (Request type: HEAD)
+| ssl-cert: Subject: commonName=Sistema de Morosidad IMSJ
+| Subject Alternative Name: IP Address:192.168.0.115, IP Address:127.0.0.1, DNS:localhost
+| Issuer: commonName=Sistema de Morosidad IMSJ
+| Public Key type: rsa
+| Public Key bits: 2048
+| Signature Algorithm: sha256WithRSAEncryption
+| Not valid before: 2026-11-22T06:05:11
+| Not valid after:  2029-02-24T06:05:11
+| MD5:     d946 f04c 4cf6 0712 f849 ca13 4d2b 4b8f
+| SHA-1:   f7ec 428c 9469 a4f7 ff39 1806 61a1 174d 3580 a4e2
+|_SHA-256: 406a db4d 2e92 de9f 6b49 afd7 9a5f 7bb0 0166 b298 4e45 f588 c2a5 bc15 542f 8fde
+| ssl-enum-ciphers: 
+|   TLSv1.2: 
+|     ciphers: 
+|       TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (secp256r1) - A
+|       TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 (secp256r1) - A
+|       TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 (secp256r1) - A
+|     compressors: 
+|       NULL
+|     cipher preference: client
+|   TLSv1.3: 
+|     ciphers: 
+|       TLS_AKE_WITH_AES_128_GCM_SHA256 (X25519MLKEM768) - A
+|       TLS_AKE_WITH_AES_256_GCM_SHA384 (X25519MLKEM768) - A
+|       TLS_AKE_WITH_CHACHA20_POLY1305_SHA256 (X25519MLKEM768) - A
+|     cipher preference: client
+|_  least strength: A
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Sun Nov 22 06:23:52 2026 -- 1 IP address (1 host up) scanned in 13.26 seconds
