@@ -115,9 +115,11 @@ cp compose.prod.yaml compose.prod.yaml.bak && cp .env .env.bak
 # Copiar el compose.prod.yaml nuevo del repositorio (scp o curl del archivo en main).
 
 mkdir -p certs
-openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=192.168.0.115 \
-  -addext subjectAltName=IP:192.168.0.115 -keyout certs/tls.key -out certs/tls.crt
-sudo chown 101 certs/tls.key && chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Sistema de Morosidad IMSJ" \
+  -addext "subjectAltName=IP:192.168.0.115,IP:127.0.0.1,DNS:localhost" \
+  -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+  -addext "extendedKeyUsage=serverAuth" -keyout certs/tls.key -out certs/tls.crt
+sudo chown 101 certs/tls.key && sudo chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
 ```
 
 En el `.env`:
@@ -157,7 +159,12 @@ sesión, abrir Sincronización y confirmar que el estado se actualiza en vivo (W
 ## 7. Confiar en el certificado en los equipos
 
 Mientras no haya certificado de la CA institucional, cada navegador muestra una advertencia.
-Para quitarla, copiar `certs/tls.crt` a cada equipo e importarlo:
+Para quitarla, copiar `certs/tls.crt` a cada equipo e importarlo. El certificado cubre
+`192.168.0.115` y `127.0.0.1` (túnel desde la PC de desarrollo) y lleva `CA:FALSE`: confiar en
+él no permite firmar certificados de otros sitios.
+
+- **PowerShell**: `Import-Certificate -FilePath tls.crt -CertStoreLocation Cert:\CurrentUser\Root`
+  y reiniciar el navegador.
 
 - **Windows**: doble clic en `tls.crt` › Instalar certificado › Equipo local › «Entidades de
   certificación raíz de confianza». Chrome y Edge lo toman de ahí.

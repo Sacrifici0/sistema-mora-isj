@@ -57,9 +57,11 @@ la CA institucional, se genera uno autofirmado (los navegadores lo advierten has
 
 ```sh
 mkdir -p certs
-openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=192.168.0.115 \
-  -addext subjectAltName=IP:192.168.0.115 -keyout certs/tls.key -out certs/tls.crt
-sudo chown 101 certs/tls.key && chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Sistema de Morosidad IMSJ" \
+  -addext "subjectAltName=IP:192.168.0.115,IP:127.0.0.1,DNS:localhost" \
+  -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+  -addext "extendedKeyUsage=serverAuth" -keyout certs/tls.key -out certs/tls.crt
+sudo chown 101 certs/tls.key && sudo chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
 ```
 
 Los workers se detienen mientras corren las migraciones:

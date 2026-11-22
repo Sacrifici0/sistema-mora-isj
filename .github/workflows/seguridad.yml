@@ -123,6 +123,7 @@ jobs:
           echo "Puertos nuevos: $NUEVOS"
           test "$NUEVOS" = "443/open 80/open "
           curl -sI http://localhost/ | grep -q "^HTTP/1.1 301"
+          curl -skI https://localhost/ | grep -qi "^location: /sistema-mora-imsj/"
       - name: ZAP baseline
         run: |
           mkdir -p zap && chmod 777 zap
