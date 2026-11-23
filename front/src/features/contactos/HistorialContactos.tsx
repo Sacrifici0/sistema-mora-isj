@@ -31,20 +31,28 @@ export function HistorialContactos({ ruta, editable }: { ruta: string; editable:
   return <Dialog.Root open={abierto} onOpenChange={v => { if (ocupado !== null) return; if (v) { setDatos(undefined); setError('') }; abrir(v) }}>
     <Dialog.Trigger asChild><Button size="sm" variant="ghost"><ClockCounterClockwise aria-hidden />Historial</Button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="panel-fondo fixed inset-0 z-50 bg-black/50" />
-      <Dialog.Content className="panel-superficie panel-centrado fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-card p-5 shadow-lg">
-        <div className="flex items-center justify-between gap-2"><Dialog.Title className="font-heading text-lg font-semibold">Historial de contactos</Dialog.Title><Dialog.Close asChild><Button size="sm" variant="ghost" disabled={ocupado !== null}><X aria-hidden />Cerrar</Button></Dialog.Close></div>
-        <Dialog.Description className="mb-4 text-sm text-muted-foreground">Contactos activos y dados de baja del contribuyente.</Dialog.Description>
+      <Dialog.Content className="panel-superficie panel-centrado fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border bg-card shadow-lg">
+        <header className="flex shrink-0 items-start justify-between gap-3 bg-marca px-5 py-5 text-white sm:px-6">
+          <div><Dialog.Title className="font-heading text-xl font-semibold tracking-tight">Historial de contactos</Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-white/90">Contactos activos y dados de baja del contribuyente.</Dialog.Description></div>
+          <Dialog.Close asChild><Button size="sm" variant="ghost" className="text-white hover:bg-white/15 hover:text-white focus-visible:outline-white" disabled={ocupado !== null}><X aria-hidden />Cerrar</Button></Dialog.Close>
+        </header>
+        <div className="min-h-0 overflow-y-auto px-5 py-1 sm:px-6 [&>p]:py-4">
         {error && <p role="alert" className="text-sm text-destructive">{error} {!datos && <Button size="sm" variant="outline" onClick={() => { setError(''); actualizar(n => n + 1) }}><ArrowClockwise aria-hidden />Reintentar</Button>}</p>}
         {!datos && !error && <p role="status">Cargando historial…</p>}
         {datos?.length === 0 && <p>Sin contactos registrados.</p>}
         {datos?.map(c => {
           const baja = c.estado === 'baja' ? c.eventos.filter(e => e.accion === 'Baja').pop() : undefined
-          return <section key={c.id} className="space-y-2 border-t py-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="break-all font-semibold">{c.valor}</h3><span>{c.estado === 'activo' ? 'Activo' : 'Dado de baja'}</span></div>
-          <p className="text-muted-foreground">Alta: {c.creador}</p>
-          {baja && <p>Última baja: {formatearFechaHora(baja.fecha)}{baja.motivo && <span className="block">Motivo: {baja.motivo}</span>}</p>}
-          {editable && c.estado === 'baja' && <Button size="sm" variant="outline" disabled={ocupado !== null} onClick={() => void reactivar(c.id)}>{ocupado === c.id ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowCounterClockwise aria-hidden />}Reactivar</Button>}
+          return <section key={c.id} className="space-y-4 border-b py-5 text-sm last:border-b-0">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 font-heading text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{c.valor}</h3>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${c.estado === 'activo' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>{c.estado === 'activo' ? 'Activo' : 'Dado de baja'}</span></div>
+          <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Origen del alta</dt><dd className="mt-1 font-medium">{c.creador}</dd></div>
+            {baja && <div><dt className="text-xs text-muted-foreground">Última baja</dt><dd className="mt-1 font-medium tabular-nums">{formatearFechaHora(baja.fecha)}</dd></div>}
+          </dl>
+          {baja?.motivo && <div className="border-l-2 border-amber-500 bg-muted/60 px-3 py-2"><p className="text-xs text-muted-foreground">Motivo de la baja</p><p className="mt-1 [overflow-wrap:anywhere]">{baja.motivo}</p></div>}
+          {editable && c.estado === 'baja' && <div className="flex justify-end"><Button size="sm" disabled={ocupado !== null} onClick={() => void reactivar(c.id)}>{ocupado === c.id ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowCounterClockwise aria-hidden />}Reactivar contacto</Button></div>}
         </section>})}
+        </div>
       </Dialog.Content></Dialog.Portal>
   </Dialog.Root>
 }
