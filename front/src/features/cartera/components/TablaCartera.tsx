@@ -16,6 +16,7 @@ type Direccion = NonNullable<FiltrosCartera['direccion']>
 const COLUMNAS: { titulo: string; orden?: OrdenCartera; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Padrón' },
   { titulo: 'Contribuyente', orden: 'contribuyente' },
+  { titulo: 'Origen' },
   { titulo: 'Segmento y antigüedad', orden: 'mora' },
   { titulo: 'Deuda vencida', orden: 'importe', derecha: true },
   { titulo: 'Última gestión' },
@@ -98,7 +99,11 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
                     className="block max-w-[18rem] truncate font-medium underline underline-offset-2 hover:text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {fila.contribuyente.nombre ?? 'Nombre no informado'}
-                  </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}
+                   </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}
+                </td>
+
+                <td className="px-3 py-3">
+                  {fila.fuente?.nombre ?? <span className="text-muted-foreground">Sin origen informado</span>}
                 </td>
 
                 <td className="whitespace-nowrap px-3 py-3">

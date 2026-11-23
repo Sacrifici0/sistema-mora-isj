@@ -291,7 +291,7 @@ function FichaPadron({ padron, informados }: { padron: PadronDetalle; informados
             <Cifra etiqueta="Deuda registrada en cartera" valor={formatearImporte(d.importe_vencido)} />
             {informados.has(clavePadron(d.fuente, padron.cm)) && <Cifra etiqueta="Importe informado por documento" valor={formatearImporte(informados.get(clavePadron(d.fuente, padron.cm))?.IMPORTE_DEUDA)} />}
             {d.fecha_primera_vencida && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(d.fecha_primera_vencida) ? formatearFecha(d.fecha_primera_vencida) : 'Fecha a verificar'} />}
-            {fechaValidaMora(d.fecha_primera_vencida) && d.dias_mora != null && <Cifra etiqueta="Antigüedad de la mora" valor={formatearDiasMora(d.dias_mora)} />}
+            {d.dias_mora != null && <Cifra etiqueta="Antigüedad de la mora" valor={formatearDiasMora(d.dias_mora)} />}
           </div>
           <dl className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
             <Dato etiqueta="Tributos" valor={d.tributo ?? d.tributos_informados} />

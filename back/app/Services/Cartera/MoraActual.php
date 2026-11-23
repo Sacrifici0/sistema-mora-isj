@@ -13,7 +13,7 @@ class MoraActual
     {
         $fecha = now('America/Montevideo')->toDateString();
 
-        return "CASE WHEN deudas.fecha_primera_vencida <> DATE '1000-01-01' AND deudas.fecha_primera_vencida <= DATE '$fecha' THEN DATE '$fecha' - deudas.fecha_primera_vencida END";
+        return "CASE WHEN deudas.fecha_primera_vencida <= DATE '$fecha' THEN DATE '$fecha' - deudas.fecha_primera_vencida END";
     }
 
     /** Una fila por clase; si no hay coincidencias, una evaluación general sin clase. */
@@ -87,7 +87,7 @@ class MoraActual
         $clases = [];
         $segmentos = [];
         $motivoMora = $deuda->fecha_primera_vencida === null ? 'Falta el primer vencimiento informado.'
-            : ($deuda->fecha_primera_vencida->format('Y-m-d') === '1000-01-01' ? 'Fecha de primer vencimiento a verificar.' : ($dias === null ? 'El primer vencimiento informado es futuro.' : null));
+            : ($dias === null ? 'El primer vencimiento informado es futuro.' : null);
         foreach ($evaluaciones as $e) {
             $nivel = $e['nivel'];
             $segmento = $nivel === null ? null : [
