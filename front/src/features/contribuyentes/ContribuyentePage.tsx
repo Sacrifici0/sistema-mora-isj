@@ -1,14 +1,14 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArrowClockwise, ArrowLeft, Eye, NotePencil, Receipt, MapPin, Handshake, MagnifyingGlass, CircleNotch } from '@phosphor-icons/react'
+import { useParams } from 'react-router'
+import { BotonVolver } from '@/shared/ui/BotonVolver'
+import { ArrowClockwise, Receipt, MapPin, Handshake, MagnifyingGlass, CircleNotch } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PendientesContribuyente } from './PendientesContribuyente'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
-import { FechaHora } from '@/shared/ui/FechaHora'
+import { GestionesFicha as GestionesPadron } from '@/features/gestiones/components/GestionesFicha'
 import { api } from '@/shared/api/http'
-import { EstadoGestion } from '@/features/gestiones/components/TablaGestiones'
 import type { Gestion, RespuestaGestiones } from '@/features/gestiones/types/gestiones'
 import { formatearSinMoneda } from '@/shared/lib/decimal'
 import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
@@ -82,13 +82,7 @@ function Perfil({ id }: { id?: string }) {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/cartera"
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Volver a la cartera
-      </Link>
+      <BotonVolver destinoDirecto="/cartera" />
 
       {cargando && (
         <div role="status" aria-label="Cargando la ficha" className="space-y-4">
@@ -204,23 +198,6 @@ function PadronesPerfil({ persona, padrones }: { persona: ContribuyenteDetalle; 
     {padrones.length > 1 && accionCobros}
     <DetalleGestionPanel gestionId={seleccion} onCerrar={() => setSeleccion(null)} onActualizada={() => setRevision(r => r + 1)} />
   </section>
-}
-
-function GestionesPadron({ titulo, gestiones, seleccionar }: { titulo: string; gestiones: Gestion[]; seleccionar: (id: number) => void }) {
-  return <section className="space-y-3 px-4 py-5 sm:px-6"><h4 className="font-heading text-lg font-semibold">{titulo}</h4>
-    {!gestiones.length && <p className="text-sm text-muted-foreground">Sin gestiones realizadas.</p>}
-    <ul className="divide-y divide-border">{gestiones.map(g => <li key={g.id} className="grid grid-cols-2 items-start gap-x-4 gap-y-3 py-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,.8fr)_auto] lg:items-center">
-      <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
-        <NotePencil aria-hidden className="size-5 shrink-0 text-primary" />
-        <div className="min-w-0"><p className="break-words font-heading text-base font-semibold">{g.tipo_accion?.nombre ?? g.canal?.nombre ?? 'Gestión'}</p>
-          {g.canal?.nombre && g.tipo_accion?.nombre && g.canal.nombre !== g.tipo_accion.nombre && <p className="text-sm text-muted-foreground">Canal: {g.canal.nombre}</p>}
-        </div>
-      </div>
-      <div className="space-y-1 text-sm"><p className="text-xs text-muted-foreground">Fecha y hora</p><FechaHora valor={g.fecha_hora} /></div>
-      <div className="min-w-0 space-y-1 text-sm"><p className="text-xs text-muted-foreground">Responsable</p><p className="break-words font-medium">{g.usuario?.nombre ?? 'No informado'}</p></div>
-      <div className="space-y-1"><p className="text-xs text-muted-foreground">Estado</p><EstadoGestion estado={g.estado} /></div>
-      <Button size="sm" variant="outline" className="self-end justify-self-end lg:self-center" aria-label={`Ver detalle de la gestión del ${formatearFechaHora(g.fecha_hora)}`} onClick={() => seleccionar(g.id)}><Eye aria-hidden />Ver detalle</Button>
-    </li>)}</ul></section>
 }
 
 function FichaPadron({ padron, gestiones, cobros, seleccionar, accionCobros }: { padron: PadronDetalle; gestiones?: Gestion[]; cobros?: CobroConsultado[]; seleccionar: (id: number) => void; accionCobros: ReactNode }) {

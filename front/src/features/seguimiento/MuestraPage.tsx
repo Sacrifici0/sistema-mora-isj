@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { useVolver } from '@/shared/lib/useVolver'
 import { toast } from 'sonner'
 import { Archive, ArrowCounterClockwise, ArrowLeft, Camera, CircleNotch } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +17,7 @@ import type { Corte, Muestra } from './types/seguimiento'
 const mensajeDeError = (e: unknown) => e instanceof Error ? e.message : 'No se pudo completar la operación.'
 
 export function MuestraPage() {
+  const regresar = useVolver('/seguimiento')
   const id = Number(useParams().id)
   const { puede } = useAuth()
   const puedeGestionar = puede('gestionar_seguimiento')
@@ -49,7 +51,7 @@ export function MuestraPage() {
     }
   }
 
-  const volver = <Button asChild className="font-semibold"><Link to="/seguimiento"><ArrowLeft aria-hidden />Volver a seguimiento</Link></Button>
+  const volver = <Button onClick={regresar} className="font-semibold"><ArrowLeft aria-hidden />Volver</Button>
 
   if (cargando) return <div role="status" aria-label="Cargando muestra" className="space-y-3">{volver}<Skeleton className="h-5 w-64" /><Skeleton className="h-40 w-full" /></div>
   if (error || !muestra) return <div className="space-y-4">{volver}<p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">{error ?? 'No se encontró la muestra.'}</p></div>

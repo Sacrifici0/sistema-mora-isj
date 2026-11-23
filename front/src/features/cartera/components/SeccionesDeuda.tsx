@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react'
-import { SIN_DATO, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { type ReactNode, useState } from 'react'
+import { GestionesFicha } from '@/features/gestiones/components/GestionesFicha'
+import { DetalleGestionPanel } from '@/features/gestiones/components/DetalleGestionPanel'
+import { EnlaceContribuyente } from './EnlaceContribuyente'
+import { formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { Ayuda } from '@/shared/ui/Ayuda'
-import { formatearSinMoneda as formatearImporte } from '@/shared/lib/decimal'
+import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import type { DetalleDeuda } from '../types/cartera'
@@ -46,9 +49,17 @@ export function ResumenDeuda({ detalle }: Props) {
   </>
 }
 
-export function SeguimientoDeuda({ detalle }: Props) {
+export function GestionesDeuda({ detalle, onActualizada }: Props & { onActualizada: () => void }) {
+  const [gestion, seleccionar] = useState<number | null>(null)
   return <>
-              <Gestiones detalle={detalle} />
+              <GestionesFicha titulo="Gestiones realizadas" gestiones={detalle.acciones} seleccionar={seleccionar} />
+              <DetalleGestionPanel gestionId={gestion} onCerrar={() => seleccionar(null)} onActualizada={onActualizada} />
+  </>
+}
+
+export function SeguimientoDeuda({ detalle }: Props) {
+  if (!detalle.actualizado_institucional_en && !detalle.total_revisiones_pendientes) return <p className="text-sm text-muted-foreground">Sin consultas de pendientes registradas.</p>
+  return <>
               {(detalle.actualizado_institucional_en || detalle.total_revisiones_pendientes > 0) &&
                <section className="space-y-3 border-t pt-5"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Presencia en pendientes</h3>
                 {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}
@@ -105,11 +116,11 @@ function Clasificacion({ detalle }: Props) {
 
 export function ContribuyenteDeuda({ detalle }: Props) {
   const persona = detalle.padron.contribuyente
-  if (!persona) return <p className="text-sm text-muted-foreground">Contribuyente pendiente de vinculación.</p>
+  if (!persona) return <p className="text-sm text-muted-foreground">Persona pendiente de vinculación</p>
   return <>
     <section className="space-y-4 rounded-lg bg-muted/50 px-4 py-4 sm:px-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><span className="break-words">{persona.nombre ?? 'Contribuyente sin nombre informado'}</span></h3>
+        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><EnlaceContribuyente persona={persona} /></h3>
         <span className="rounded-full border bg-background px-2 py-1 text-xs font-medium">{etiquetaEstado(persona.estado)}</span>
       </header>
       <dl className="flex flex-wrap gap-x-10 gap-y-2">
@@ -194,16 +205,6 @@ function Facturas({ detalle }: Props) {
 
 }
 
-function Gestiones({ detalle }: Props) {
-  return <section className="min-w-0 space-y-3">
-    <h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Gestiones <span className="rounded-full bg-muted px-2 text-sm tabular-nums">{detalle.acciones.length}</span></h3>
-    {detalle.acciones.length ? <ul className="ml-2 border-l">{detalle.acciones.map(a => <li key={a.id} className="relative flex flex-wrap items-start justify-between gap-2 pb-4 pl-4 last:pb-0">
-      <span aria-hidden className="absolute -left-1 top-2 size-2 rounded-full bg-primary" />
-      <div className="min-w-0"><p className="break-words text-sm font-semibold">{a.tipo_accion?.nombre ?? SIN_DATO}</p><p className="text-xs text-muted-foreground">{formatearFechaHora(a.fecha_hora ?? null)}</p></div>
-      <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{etiquetaEstado(a.estado)}</span>
-    </li>)}</ul> : <p className="border-y bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Sin gestiones registradas.</p>}
-  </section>
-}
 
 function Convenios({ detalle }: Props) {
   const persona = detalle.padron.contribuyente
