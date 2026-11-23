@@ -13,13 +13,14 @@ export function BarraFiltros({ children }: { children: ReactNode }) {
 }
 
 /** Enter aplica la búsqueda; el nombre «Buscar» queda dentro del campo y le da su etiqueta accesible. */
-export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength }: {
+export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength, etiquetaAlReposo = false }: {
   valor: string
   onCambiar: (valor: string) => void
   onBuscar: (valor: string) => void
   /** Qué se puede buscar; se anuncia junto a «Buscar» sin ocupar el campo. */
   ayuda: string
   maxLength?: number
+  etiquetaAlReposo?: boolean
 }) {
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -29,13 +30,14 @@ export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength }: 
     <form className="min-w-64 flex-1" onSubmit={enviar} role="search">
       <label className="flex h-10 items-center gap-2 rounded-lg border-[1.5px] border-border-strong bg-background px-3 text-sm focus-within:ring-2 focus-within:ring-ring">
         <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="shrink-0 font-semibold">Buscar<span className="sr-only"> por {ayuda}</span></span>
+        <span className={etiquetaAlReposo ? 'sr-only' : 'shrink-0 font-semibold'}>Buscar<span className="sr-only"> por {ayuda}</span></span>
         <Input
           type="search"
+          placeholder={etiquetaAlReposo ? 'Buscar' : undefined}
           value={valor}
           onChange={(e) => onCambiar(e.target.value)}
           maxLength={maxLength}
-          className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+          className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus:placeholder:text-transparent focus-visible:ring-0"
         />
       </label>
     </form>
