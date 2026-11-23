@@ -26,6 +26,7 @@ class CarteraIndexRequest extends FormRequest
             'estado' => 'nullable|string|max:40',
             'importe_min' => 'nullable|numeric|min:0',
             'con_contacto' => 'nullable|boolean',
+            'con_gestion' => 'nullable|boolean',
             'con_convenio' => 'nullable|boolean',
             'sin_vincular' => 'nullable|boolean',
             'sin_clasificar' => 'nullable|boolean',

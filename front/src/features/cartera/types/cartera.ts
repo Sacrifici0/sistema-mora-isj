@@ -115,6 +115,7 @@ export type FiltrosCartera = {
   rango_mora_id?: number;
   segmento_nivel?: number;
   con_contacto?: boolean;
+  con_gestion?: boolean;
   con_convenio?: boolean;
   importe_min?: number;
   orden?: 'mora' | 'importe' | 'contribuyente';

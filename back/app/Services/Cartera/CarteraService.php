@@ -230,6 +230,10 @@ class CarteraService
             $query->where('importe_vencido', '>=', $filtros['importe_min']);
         }
 
+        if (isset($filtros['con_gestion'])) {
+            $filtros['con_gestion'] ? $query->has('acciones') : $query->doesntHave('acciones');
+        }
+
         if (isset($filtros['con_contacto'])) {
             if ($filtros['con_contacto']) {
                 $query->where(function ($q) {

@@ -168,6 +168,11 @@ class CarteraTest extends TestCase
 
         $this->assertNotNull($fila['ultima_gestion']);
         $this->assertStringStartsWith('2026-10-05', $fila['ultima_gestion']);
+        $this->getJson('/api/cartera?con_gestion=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $deuda->id);
+        $sinGestion = $this->getJson('/api/cartera?con_gestion=0')->assertOk()->assertJsonCount(2, 'data')->json('data');
+        $this->assertNotContains($deuda->id, array_column($sinGestion, 'id'));
+        $this->getJson('/api/cartera/resumen?con_gestion=1')->assertOk()->assertJsonPath('padrones', 1);
+        $this->getJson('/api/cartera/resumen?con_gestion=0')->assertOk()->assertJsonPath('padrones', 2);
     }
 
     

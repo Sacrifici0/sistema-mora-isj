@@ -30,12 +30,15 @@ export function FiltrosCarteraMenu({ filtros, activos, clasificaciones, onAplica
     <MasFiltros
       activos={activos}
       onLimpiar={() => {
-        onAplicar({ clasificacion_deudor: undefined, con_contacto: undefined, convenio_informado: undefined, importe_min: undefined })
+        onAplicar({ clasificacion_deudor: undefined, con_contacto: undefined, con_gestion: undefined, convenio_informado: undefined, importe_min: undefined })
         setImporteTexto('')
       }}
     >
       <CampoFiltro id="filtro-clasificacion" etiqueta="Clasificación del deudor">
         <SelectFiltro id="filtro-clasificacion" todos="Todas" valor={filtros.clasificacion_deudor ?? ''} opciones={clasificaciones.map(c => ({ valor: c.codigo, texto: c.nombre }))} onCambiar={v => onAplicar({ clasificacion_deudor: v || undefined })} />
+      </CampoFiltro>
+      <CampoFiltro id="filtro-gestiones" etiqueta="Gestiones">
+        <SelectFiltro id="filtro-gestiones" todos="Todas" valor={aOpcion(filtros.con_gestion)} opciones={[{ valor: 'si', texto: 'Con gestión' }, { valor: 'no', texto: 'Sin gestión' }]} onCambiar={v => onAplicar({ con_gestion: aFiltro(v) })} />
       </CampoFiltro>
       <CampoFiltro id="filtro-contacto" etiqueta="Contactos operativos locales">
         <SelectFiltro id="filtro-contacto" valor={aOpcion(filtros.con_contacto)} opciones={[{ valor: 'si', texto: 'Con datos' }, { valor: 'no', texto: 'Sin datos' }]} onCambiar={v => onAplicar({ con_contacto: aFiltro(v) })} />

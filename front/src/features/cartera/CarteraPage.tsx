@@ -20,6 +20,7 @@ const DEFECTOS = {
   sin_clasificar: '',
   sin_vincular: '',
   con_contacto: '',
+  con_gestion: '',
   con_convenio: '',
   convenio_informado: '',
   importe_min: '',
@@ -47,6 +48,7 @@ function aFiltros(url: EstadoCartera): FiltrosCartera {
     sin_clasificar: booleano(url.sin_clasificar),
     sin_vincular: booleano(url.sin_vincular),
     con_contacto: booleano(url.con_contacto),
+    con_gestion: booleano(url.con_gestion),
     con_convenio: booleano(url.con_convenio),
     convenio_informado: (url.convenio_informado || undefined) as FiltrosCartera['convenio_informado'],
     importe_min: numero(url.importe_min),
@@ -84,7 +86,7 @@ const estadoActual = (filtros: FiltrosCartera) =>
 
 /** Filtros poco usados del menú «Más filtros»: segmento, origen y estado están a la vista. */
 const contarMasFiltros = (filtros: FiltrosCartera) => [
-  filtros.clasificacion_deudor, filtros.con_contacto, filtros.convenio_informado, filtros.importe_min,
+  filtros.clasificacion_deudor, filtros.con_contacto, filtros.con_gestion, filtros.convenio_informado, filtros.importe_min,
 ].filter(valor => valor !== undefined).length
 
 const ETIQUETAS_ORDEN: Record<OrdenCartera, string> = { mora: 'Días de mora', importe: 'Deuda vencida', contribuyente: 'Contribuyente' }
@@ -151,7 +153,7 @@ export function CarteraPage() {
     setBusqueda('')
     aplicar({
       q: undefined, fuente_id: undefined, segmento_nivel: undefined, sin_clasificar: undefined, ...SIN_ESTADO,
-      clasificacion_deudor: undefined, con_contacto: undefined, convenio_informado: undefined, importe_min: undefined,
+      clasificacion_deudor: undefined, con_contacto: undefined, con_gestion: undefined, convenio_informado: undefined, importe_min: undefined,
     })
   }
 
