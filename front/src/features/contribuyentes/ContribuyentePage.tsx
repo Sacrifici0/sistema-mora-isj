@@ -37,7 +37,7 @@ export function ContribuyentePage() {
 
 function Perfil({ id }: { id?: string }) {
   const [tab, setTab] = useState('padrones')
-  const [facturasVisitadas, setFacturasVisitadas] = useState(false)
+  const [pendientesVisitados, setPendientesVisitados] = useState({ facturas: false, convenios: false })
   const [contribuyente, setContribuyente] = useState<ContribuyenteDetalle | null>(null)
   const [padrones, setPadrones] = useState<PadronDetalle[]>([])
   const [cargando, setCargando] = useState(true)
@@ -146,7 +146,12 @@ function Perfil({ id }: { id?: string }) {
             </div>
           </section>
           </header>
-          <Tabs value={tab} onValueChange={valor => { setTab(valor); if (valor === 'facturas') setFacturasVisitadas(true) }} className="ficha-cuenta" activationMode="manual">
+          <Tabs value={tab} onValueChange={valor => {
+            setTab(valor)
+            if (valor === 'facturas' || valor === 'convenios') {
+              setPendientesVisitados(prev => prev[valor] ? prev : { ...prev, [valor]: true })
+            }
+          }} className="ficha-cuenta" activationMode="manual">
             <TabsList aria-label="Perfil del contribuyente" className="flex w-full justify-start rounded-none border-0 border-b bg-transparent p-0">
               {pestanas.map(([valor, texto, Icono]) => <TabsTrigger key={valor} value={valor} className="flex items-center gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none focus-visible:-outline-offset-2"><Icono className="size-4" aria-hidden />{texto}</TabsTrigger>)}
             </TabsList>
@@ -173,7 +178,7 @@ function Perfil({ id }: { id?: string }) {
             <CobrosPerfil persona={contribuyente} padrones={padrones} primerVencimiento={primerVencimiento} />
           </TabsContent>
           {(['facturas', 'convenios'] as const).map(tipo => <TabsContent key={tipo} value={tipo}
-            forceMount={tipo === 'facturas' && facturasVisitadas ? true : undefined} hidden={tab !== tipo}>
+            forceMount={pendientesVisitados[tipo] ? true : undefined} hidden={tab !== tipo}>
             {contribuyente.documento?.trim()
                ? tipo === 'facturas' ? <PendientesContribuyente tipo={tipo} consulta={pendientes} /> : <ConveniosPerfil id={contribuyente.id} />
               : <p className="text-sm text-muted-foreground">El contribuyente no tiene documento asociado.</p>}
