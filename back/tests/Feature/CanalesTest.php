@@ -16,7 +16,8 @@ class CanalesTest extends TestCase
 
     public function test_catalogo_administrativo_y_selector_operativo(): void
     {
-        $this->actingAs($this->usuarioCon('administrar_tipos_accion', 'registrar_acciones'));
+        $this->actingAs($this->usuarioCon('administrar_canales', 'registrar_acciones'));
+        $this->getJson('/api/tipos-accion')->assertForbidden();
         $id = $this->postJson(self::RUTA, ['nombre' => 'Presencial'])->assertCreated()->json('id');
         $this->postJson(self::RUTA, ['nombre' => ' presencial '])->assertJsonValidationErrors('nombre');
         $url = self::RUTA.'/'.$id;
@@ -27,7 +28,8 @@ class CanalesTest extends TestCase
         $this->patchJson($url, ['activo' => true])->assertOk();
         $this->getJson('/api/canales')->assertJsonFragment(['nombre' => 'Visita']);
 
-        $this->actingAs($this->usuarioCon('registrar_acciones'));
+        $this->actingAs($this->usuarioCon('administrar_tipos_accion', 'registrar_acciones'));
+        $this->getJson('/api/canales')->assertOk();
         $this->getJson(self::RUTA)->assertForbidden();
         $this->postJson(self::RUTA, ['nombre' => 'Otro'])->assertForbidden();
         $this->patchJson($url, ['activo' => false])->assertForbidden();
@@ -35,7 +37,7 @@ class CanalesTest extends TestCase
 
     public function test_desactivar_exige_reasignar_configuracion_habilitada(): void
     {
-        $this->actingAs($this->usuarioCon('administrar_tipos_accion'));
+        $this->actingAs($this->usuarioCon('administrar_canales'));
         $canal = Canal::factory()->create(['activo' => true]);
         $config = ConfiguracionAccionMora::factory()->create([
             'canal_id' => $canal->id,

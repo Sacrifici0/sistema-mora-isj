@@ -18,6 +18,7 @@ final class CatalogoPermisos
         'validar_acciones' => 'Validar y observar gestiones',
         'configurar_rangos' => 'Configurar rangos de mora',
         'administrar_tipos_accion' => 'Administrar tipos de acción',
+        'administrar_canales' => 'Administrar canales',
         'administrar_clasificaciones_mora' => 'Administrar clasificaciones y rangos de mora',
         'ver_auditoria' => 'Ver auditoría',
         'exportar' => 'Exportar datos',

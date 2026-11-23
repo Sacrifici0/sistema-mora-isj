@@ -3,7 +3,7 @@ type PerfilAcceso = { roles: readonly string[]; permisos: readonly string[] }
 export const permisosConfiguracion: Record<string, string> = {
   'clasificaciones-mora': 'administrar_clasificaciones_mora',
   'tipos-accion': 'administrar_tipos_accion',
-  canales: 'administrar_tipos_accion',
+  canales: 'administrar_canales',
 }
 
 export function puedeAcceder(perfil: PerfilAcceso, ruta: string): boolean {
