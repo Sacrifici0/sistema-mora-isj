@@ -107,6 +107,10 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
 
   const visibles = compacto || ocultarVacio ? contactos.filter(c => c.estado === 'activo') : contactos
   if (ocultarVacio && !error && !visibles.length && !editable) return null
+  if (soloLectura && ocultarVacio && ambito === 'padrones') return <>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {visibles.map(c => <div key={c.id} className="min-w-0 text-sm"><dt className="text-xs text-muted-foreground">{etiquetas[c.tipo] ?? c.tipo}</dt><dd className="break-words font-medium">{c.valor}</dd></div>)}
+  </>
   return <section className={compacto ? 'space-y-1' : 'space-y-3'}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />{compacto ? 'Contactos' : ambito === 'padrones' ? 'Contactos del padrón' : 'Contactos del contribuyente'}</h3>

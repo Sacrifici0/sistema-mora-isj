@@ -6,7 +6,7 @@ import { EstadoGestion } from './TablaGestiones'
 import type { AccionDeuda } from '@/features/cartera/types/cartera'
 
 export function GestionesFicha({ titulo, gestiones, seleccionar }: { titulo: string; gestiones: AccionDeuda[]; seleccionar: (id: number) => void }) {
-  return <section className="space-y-3 px-4 py-5 sm:px-6"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">{titulo}<span className="rounded-full bg-muted px-2 text-sm tabular-nums">{gestiones.length}</span></h3>
+  return <section className="space-y-3 px-4 py-5 sm:px-6"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">{titulo}{gestiones.length > 0 && <span className="rounded-full bg-muted px-2 text-sm tabular-nums">{gestiones.length}</span>}</h3>
     {!gestiones.length && <p className="text-sm text-muted-foreground">Sin gestiones realizadas.</p>}
     <ul className="ml-1 divide-y divide-border border-l border-border">{gestiones.map(g => <li key={g.id} className="grid grid-cols-2 items-start gap-x-4 gap-y-3 py-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,.8fr)_auto] lg:items-center max-lg:pl-4">
       <div className="relative col-span-2 min-w-0 lg:col-span-1 lg:pl-4">

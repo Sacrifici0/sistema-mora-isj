@@ -19,16 +19,28 @@ class ConsultaCobrosPerfilController
         $documento = trim((string) $contribuyente->documento);
         abort_if($documento === '', 422, 'El contribuyente no tiene documento asociado.');
         $padrones = $contribuyente->padrones()->with('fuente')->get();
-        $desde = Deuda::query()->whereIn('padron_id', $padrones->modelKeys())->min('fecha_primera_vencida');
         $hoy = now('America/Montevideo')->startOfDay();
-        abort_if(!$desde || $desde > $hoy->toDateString(), 422, 'No hay un primer vencimiento válido para consultar cobros.');
+        if ($request->hasAny(['desde', 'hasta'])) {
+            $fechas = $request->validate([
+                'desde' => ['required', 'date_format:Y-m-d'],
+                'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde', 'before_or_equal:'.$hoy->toDateString()],
+            ], ['required' => 'Seleccioná ambas fechas.', 'date_format' => 'La fecha debe tener el formato aaaa-mm-dd.',
+                'after_or_equal' => 'Hasta no puede ser anterior a Desde.', 'before_or_equal' => 'Hasta no puede ser posterior a hoy.']);
+            $desde = $fechas['desde'];
+            $hasta = $fechas['hasta'];
+        } else {
+            $desde = Deuda::query()->whereIn('padron_id', $padrones->modelKeys())->min('fecha_primera_vencida');
+            $hasta = $hoy->toDateString();
+            abort_if(!$desde || $desde > $hasta, 422, 'Seleccioná un período para consultar cobros.');
+        }
+        $finExclusivo = \Carbon\CarbonImmutable::parse($hasta, 'America/Montevideo')->addDay()->toDateString();
         $grupos = $padrones->filter(fn ($p) => in_array($p->fuente?->nombre, Fuente::INSTITUCIONALES, true))->groupBy('fuente.nombre');
         abort_if($grupos->isEmpty(), 422, 'Los padrones no tienen una fuente institucional asociada.');
         $data = [];
         try {
             foreach ($grupos as $origen => $grupo) {
                 $porCm = $grupo->keyBy(fn ($p) => CobroInstitucional::identificador($p->cm));
-                foreach ($cliente->paginasCobros($origen, $desde, $hoy->copy()->addDay()->toDateString(), 100, ['documento' => $documento], reintentarHttp: false) as $filas) {
+                foreach ($cliente->paginasCobros($origen, $desde, $finExclusivo, 100, ['documento' => $documento], reintentarHttp: false) as $filas) {
                     foreach ($filas as $fila) {
                         if (($fila['DOCUMENTO'] ?? null) !== $documento) {
                             throw new \UnexpectedValueException('Documento inesperado.');
@@ -46,6 +58,6 @@ class ConsultaCobrosPerfilController
         } catch (HttpClientException|\RuntimeException|\InvalidArgumentException $e) {
             return response()->json(['message' => 'No se pudieron consultar los cobros en la Intendencia.'], 502);
         }
-        return response()->json(['padrones' => (object) $data, 'consultado_en' => now()->toIso8601String(), 'desde' => $desde, 'hasta' => $hoy->toDateString()])->header('Cache-Control', 'no-store');
+        return response()->json(['padrones' => (object) $data, 'consultado_en' => now()->toIso8601String(), 'desde' => $desde, 'hasta' => $hasta])->header('Cache-Control', 'no-store');
     }
 }

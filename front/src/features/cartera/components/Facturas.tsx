@@ -15,7 +15,8 @@ type Factura = RespuestaFacturas['data'][number]
 
 function importe(f: Factura) {
   const simbolo = f.moneda === 'UYU' ? '$' : f.moneda === 'USD' ? 'U$S' : f.moneda
-  return `${simbolo} ${formatearSinMoneda(f.monto)}`
+  const monto = formatearSinMoneda(f.monto)
+  return simbolo ? `${simbolo} ${monto}` : monto
 }
 
 function EstadoVencimiento({ vencida }: Pick<Factura, 'vencida'>) {
@@ -74,12 +75,13 @@ function CamposFiltros({ valor, cambiar }: { valor: Seleccion; cambiar: (valor: 
   </>
 }
 
-export function Facturas({ cm, soloPendientes = false }: { cm: string; soloPendientes?: boolean }) {
+export function Facturas({ cm, origen, soloPendientes = false }: { cm: string; origen: string; soloPendientes?: boolean }) {
   const [seleccion, setSeleccion] = useState<Seleccion>({ estado: 'PENDIENTE', vencimiento: 'todos', convenios: true })
   const [borrador, setBorrador] = useState<Seleccion | null>(null)
   const { estado, vencimiento, convenios } = seleccion
   const [revision, setRevision] = useState(0)
   const resultado = useFacturas(cm, {
+    origen,
     estado: estado === 'todos' ? undefined : estado,
     vencida: vencimiento === 'todos' ? undefined : vencimiento === 'si',
     incluir_convenios: convenios,

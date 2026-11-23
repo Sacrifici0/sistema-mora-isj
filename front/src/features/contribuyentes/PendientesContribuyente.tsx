@@ -9,14 +9,17 @@ import { formatearFecha, SIN_DATO } from '@/shared/lib/formato'
 import { Facturas } from '@/features/cartera/components/Facturas'
 
 type Fila = {
+  origen: string
   CM?: string; NUMERO_PADRON?: string; NUMERO_CONVENIO?: string; CANT_FACT_VENC?: string
   CANT_CUOTAS_VENC?: string; CANT_CUOTAS_CONVENIOS?: string
   ULTIMO_VENCIMIENTO?: string; IMPORTE_DEUDA?: string
 }
 
+const grillaResumen = 'grid grid-cols-2 items-baseline gap-x-4 gap-y-5 border-t pt-4 text-sm tabular-nums sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1.5fr_1fr_1.2fr] [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:break-words [&_dd]:font-heading [&_dd]:font-semibold'
+
 function FacturasPorPadron({ filas }: { filas: Fila[] }) {
   const [indice, setIndice] = useState(0)
-  const [consultados, setConsultados] = useState(() => new Set(filas[0]?.CM ? [filas[0].CM] : []))
+  const [consultados, setConsultados] = useState(() => new Map(filas[0]?.CM ? [[`${filas[0].origen}:${filas[0].CM}`, filas[0]]] : []))
   const fila = filas[indice]
   function seleccionar(valor: string) {
     const i = Number(valor)
@@ -24,35 +27,39 @@ function FacturasPorPadron({ filas }: { filas: Fila[] }) {
     if (!seleccion) return
     setIndice(i)
     const cm = seleccion.CM
-    if (cm) setConsultados(prev => prev.has(cm) ? prev : new Set([...prev, cm]))
+    const clave = `${seleccion.origen}:${cm}`
+    if (cm) setConsultados(prev => prev.has(clave) ? prev : new Map(prev).set(clave, seleccion))
   }
   if (!fila) return null
   return <section className="space-y-4">
     <header className="space-y-5 border-b border-border pb-5">
-      {filas.length === 1 ? <h3 className="font-heading text-lg font-semibold">Padrón {fila.NUMERO_PADRON ?? SIN_DATO}{fila.CM && <span className="text-sm font-normal text-muted-foreground"> · CM {fila.CM}</span>}</h3> :
+      {filas.length > 1 &&
         <Select value={String(indice)} onValueChange={seleccionar}>
           <SelectTrigger aria-label="Seleccionar padrón"><SelectValue /></SelectTrigger>
-          <SelectContent>{filas.map((f, i) => <SelectItem key={i} value={String(i)}>Padrón {f.NUMERO_PADRON ?? SIN_DATO}{f.CM && ` · CM ${f.CM}`}</SelectItem>)}</SelectContent>
+          <SelectContent>{filas.map((f, i) => <SelectItem key={i} value={String(i)}>Padrón {f.NUMERO_PADRON ?? SIN_DATO}{f.CM && ` · CM ${f.CM}`} · {f.origen}</SelectItem>)}</SelectContent>
         </Select>}
-      <dl className="grid grid-cols-2 items-end gap-x-6 gap-y-4 text-sm tabular-nums sm:flex sm:flex-wrap sm:gap-x-12">
-        <div className="col-span-2"><dt className="text-muted-foreground">Importe informado</dt><dd className="mt-1 break-words font-heading text-3xl font-semibold tracking-tight sm:text-4xl">{formatearImporteInformado(fila.IMPORTE_DEUDA ?? null)}</dd></div>
-        <div><dt className="text-muted-foreground">Facturas vencidas</dt><dd className="mt-1 text-xl font-medium">{fila.CANT_FACT_VENC ?? SIN_DATO}</dd></div>
-        <div><dt className="text-muted-foreground">Último vencimiento</dt><dd className="mt-1 text-xl font-medium">{formatearFecha(fila.ULTIMO_VENCIMIENTO ?? null)}</dd></div>
+      <dl aria-label="Resumen del padrón seleccionado" className={grillaResumen}>
+        <div><dt>Padrón</dt><dd className="text-2xl sm:text-3xl">{fila.NUMERO_PADRON ?? SIN_DATO}</dd></div>
+        <div><dt>CM</dt><dd className="text-2xl sm:text-3xl">{fila.CM ?? SIN_DATO}</dd></div>
+        <div><dt>Origen</dt><dd className="text-2xl text-marca-texto sm:text-3xl">{fila.origen}</dd></div>
+        <div><dt>Importe informado</dt><dd className="text-3xl tracking-tight sm:text-4xl">{formatearImporteInformado(fila.IMPORTE_DEUDA ?? null)}</dd></div>
+        <div><dt>Facturas vencidas</dt><dd className="text-2xl sm:text-3xl">{fila.CANT_FACT_VENC ?? SIN_DATO}</dd></div>
+        <div><dt>Último vencimiento</dt><dd className="text-2xl sm:text-3xl">{formatearFecha(fila.ULTIMO_VENCIMIENTO ?? null)}</dd></div>
       </dl>
     </header>
-    {[...consultados].map(cm => <div key={cm} hidden={fila.CM !== cm}><Facturas cm={cm} soloPendientes /></div>)}
+    {[...consultados].map(([clave, f]) => <div key={clave} hidden={clave !== `${fila.origen}:${fila.CM}`}>{f.CM && <Facturas cm={f.CM} origen={f.origen} soloPendientes />}</div>)}
     {!fila.CM && <p className="text-sm text-muted-foreground">Sin CM informado para consultar el detalle.</p>}
   </section>
 }
 
 export function PendientesContribuyente({ id, tipo }: { id: number; tipo: 'facturas' | 'convenios' }) {
   const [revision, setRevision] = useState(0)
-  const [resultado, setResultado] = useState<{ revision: number; filas?: Fila[] }>()
+  const [resultado, setResultado] = useState<{ revision: number; filas?: Fila[]; sinOrigen?: boolean }>()
   const facturas = tipo === 'facturas'
   useEffect(() => {
     const controlador = new AbortController()
-    api.get<{ data: Fila[] }>(`/contribuyentes/${id}/pendientes/${tipo}`, { signal: controlador.signal }).then(
-      ({ data }) => { if (!controlador.signal.aborted) setResultado({ revision, filas: data }) },
+    api.get<{ data: Fila[]; sin_origen: boolean }>(`/contribuyentes/${id}/pendientes/${tipo}`, { signal: controlador.signal }).then(
+      ({ data, sin_origen }) => { if (!controlador.signal.aborted) setResultado({ revision, filas: data, sinOrigen: sin_origen }) },
       () => { if (!controlador.signal.aborted) setResultado({ revision }) },
     )
     return () => controlador.abort()
@@ -61,16 +68,17 @@ export function PendientesContribuyente({ id, tipo }: { id: number; tipo: 'factu
   if (resultado?.revision !== revision) return <CargandoConsulta icono={facturas ? Receipt : Handshake} mensaje={`Consultando ${tipo} pendientes…`} />
   if (!resultado.filas) return <div className="space-y-3"><p role="alert">No se pudieron consultar {facturas ? 'las facturas' : 'los convenios'} pendientes.</p>
     <Button variant="outline" onClick={() => setRevision(r => r + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></div>
-  if (!resultado.filas.length) return <p className="text-sm text-muted-foreground">{facturas ? 'Sin facturas pendientes.' : 'Sin convenios con cuotas vencidas.'}</p>
-  if (facturas) return <FacturasPorPadron filas={resultado.filas} />
-  return <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums">
-    <caption className="pb-3 text-left font-semibold">Convenios con cuotas vencidas</caption>
-    <thead className="tabla-encabezado"><tr>{['Convenio', 'Cuotas vencidas', 'Cuotas del convenio', 'Último vencimiento', 'Importe pendiente'].map(c => <th key={c} scope="col" className="px-4 py-2 last:text-right">{c}</th>)}</tr></thead>
-    <tbody>{resultado.filas.map((fila, i) => <tr key={i} className="border-b border-border [&>td]:px-4 [&>td]:py-2.5">
-      <th scope="row" className="px-4 font-medium">{fila.NUMERO_CONVENIO ?? SIN_DATO}</th>
-      <td>{fila.CANT_CUOTAS_VENC ?? SIN_DATO}</td>
-      <td>{fila.CANT_CUOTAS_CONVENIOS ?? SIN_DATO}</td>
-      <td>{formatearFecha(fila.ULTIMO_VENCIMIENTO ?? null)}</td><td className="text-right">{formatearImporteInformado(fila.IMPORTE_DEUDA ?? null)}</td>
-    </tr>)}</tbody>
-  </table></div>
+  const aviso = resultado.sinOrigen && <p className="text-sm text-muted-foreground">Solo se pueden consultar deudas con origen Geo Tributo o SUCIVE identificado.</p>
+  if (!resultado.filas.length) return aviso || <p className="text-sm text-muted-foreground">{facturas ? 'Sin facturas pendientes.' : 'Sin convenios con cuotas vencidas.'}</p>
+  if (facturas) return <>{aviso}<FacturasPorPadron filas={resultado.filas} /></>
+  return <section className="space-y-5">{aviso}<h3 className="font-heading text-lg font-semibold">Convenios con cuotas vencidas</h3>
+    {resultado.filas.map((fila, i) => <dl key={`${fila.origen}:${fila.NUMERO_CONVENIO ?? i}`} aria-label={`Convenio ${fila.NUMERO_CONVENIO ?? SIN_DATO} de ${fila.origen}`} className={grillaResumen}>
+      <div><dt>Convenio</dt><dd className="text-2xl sm:text-3xl">{fila.NUMERO_CONVENIO ?? SIN_DATO}</dd></div>
+      <div><dt>Origen</dt><dd className="text-2xl text-marca-texto sm:text-3xl">{fila.origen}</dd></div>
+      <div><dt>Cuotas vencidas</dt><dd className="text-2xl sm:text-3xl">{fila.CANT_CUOTAS_VENC ?? SIN_DATO}</dd></div>
+      <div><dt>Importe pendiente</dt><dd className="text-3xl tracking-tight sm:text-4xl">{formatearImporteInformado(fila.IMPORTE_DEUDA ?? null)}</dd></div>
+      <div><dt>Cuotas del convenio</dt><dd className="text-2xl sm:text-3xl">{fila.CANT_CUOTAS_CONVENIOS ?? SIN_DATO}</dd></div>
+      <div><dt>Último vencimiento</dt><dd className="text-2xl sm:text-3xl">{formatearFecha(fila.ULTIMO_VENCIMIENTO ?? null)}</dd></div>
+    </dl>)}
+  </section>
 }

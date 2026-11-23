@@ -108,9 +108,17 @@ class ClienteInstitucional
         yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, $alCambiarTotal, conEvidencia: true);
     }
 
-    public function pendientesPorDocumento(string $tipo, string $documento): array
+    private function prefijoOrigen(string $origen): string
     {
-        $endpoint = match ($tipo) {
+        return match ($origen) {
+            Fuente::GEO_TRIBUTO => '',
+            Fuente::SUCIVE => 'sucive/',
+        };
+    }
+
+    public function pendientesPorDocumento(string $tipo, string $documento, string $origen): array
+    {
+        $endpoint = $this->prefijoOrigen($origen).match ($tipo) {
             'facturas' => 'facturas/pendientes',
             'convenios' => 'convenios/pendientes',
         };
@@ -122,15 +130,15 @@ class ClienteInstitucional
                 if (($fila['DOCUMENTO'] ?? null) !== $documento) {
                     throw new RuntimeException('La respuesta no corresponde al documento consultado.');
                 }
-                $resultado[] = array_intersect_key($fila, $permitidos);
+                $resultado[] = ['origen' => $origen] + array_intersect_key($fila, $permitidos);
             }
         }
         return $resultado;
     }
 
-    public function facturas(array $filtros): array
+    public function facturas(array $filtros, string $origen): array
     {
-        $respuesta = $this->http()->retry(1)->timeout(15)->get('facturas', $filtros)->throw();
+        $respuesta = $this->http()->retry(1)->timeout(15)->get($this->prefijoOrigen($origen).'facturas', $filtros)->throw();
         $datos = $respuesta->json('data');
         $total = $respuesta->json('meta.total');
         if (! is_array($datos) || ! array_is_list($datos) || ! is_int($total) || $total < 0) {

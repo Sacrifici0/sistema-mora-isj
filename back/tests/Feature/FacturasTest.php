@@ -26,12 +26,12 @@ class FacturasTest extends TestCase
         $this->actingAs($this->usuarioCon('ver_cartera'));
         $respuesta = ['data' => [['factura_id' => '636193', 'monto' => '2440.49683']], 'meta' => ['total' => 1]];
         Http::fakeSequence()->push($respuesta)->push(['data' => [], 'meta' => ['total' => 0]]);
-        $query = 'cm=64300&estado=PENDIENTE&vencida=false&incluir_convenios=true';
+        $query = 'origen=Geo%20Tributo&cm=64300&estado=PENDIENTE&vencida=false&incluir_convenios=true';
         $this->getJson('/api/facturas?'.$query)->assertOk()->assertExactJson($respuesta);
         Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://institucional.test/api/v1/utec/facturas?')
             && $r['cm'] === '64300' && $r['estado'] === 'PENDIENTE' && $r['vencida'] === 'false' && $r['incluir_convenios'] === 'true');
-        $this->getJson('/api/facturas?cm=64300')->assertOk()->assertExactJson(['data' => [], 'meta' => ['total' => 0]]);
-        Http::assertSent(fn ($r) => $r->url() === 'https://institucional.test/api/v1/utec/facturas?cm=64300');
+        $this->getJson('/api/facturas?cm=64300&origen=SUCIVE')->assertOk()->assertExactJson(['data' => [], 'meta' => ['total' => 0]]);
+        Http::assertSent(fn ($r) => $r->url() === 'https://institucional.test/api/v1/utec/sucive/facturas?cm=64300');
     }
 
     public function test_falla_institucional_no_se_presenta_como_lista_vacia(): void
@@ -39,7 +39,7 @@ class FacturasTest extends TestCase
         $this->actingAs($this->usuarioCon('ver_cartera'));
         Http::fakeSequence()->push('error interno', 500)->push(['error' => 'sin datos']);
         foreach ([1, 2] as $intento) {
-            $this->getJson('/api/facturas?cm=64300')->assertStatus(502)->assertJsonMissingPath('data');
+            $this->getJson('/api/facturas?cm=64300&origen=SUCIVE')->assertStatus(502)->assertJsonMissingPath('data');
         }
     }
 

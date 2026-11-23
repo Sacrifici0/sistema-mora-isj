@@ -8,6 +8,8 @@ use App\Http\Resources\ContribuyenteResource;
 use App\Services\Contribuyentes\ContribuyenteService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Models\Contribuyente;
+use App\Models\Deuda;
+use App\Models\Fuente;
 use App\Integrations\Institucional\ClienteInstitucional;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\JsonResponse;
@@ -31,12 +33,19 @@ class ContribuyenteController extends Controller
     {
         $documento = trim((string) $contribuyente->documento);
         abort_if($documento === '', 422, 'El contribuyente no tiene documento asociado.');
+        $origenes = Deuda::query()->whereIn('deudas.padron_id', $contribuyente->padrones()->select('id'))
+            ->leftJoin('fuentes', 'fuentes.id', '=', 'deudas.fuente_id')->distinct()->pluck('fuentes.nombre');
+        $admitidos = $origenes->intersect(Fuente::INSTITUCIONALES);
+        $sinOrigen = $origenes->isEmpty() || $origenes->count() !== $admitidos->count();
+        $filas = [];
         try {
-            $filas = $cliente->pendientesPorDocumento($tipo, $documento);
+            foreach ($admitidos as $origen) {
+                array_push($filas, ...$cliente->pendientesPorDocumento($tipo, $documento, $origen));
+            }
         } catch (HttpClientException|\RuntimeException $e) {
             return response()->json(['message' => 'No se pudo consultar el listado en la Intendencia.'], 502);
         }
-        return response()->json(['data' => $filas])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $filas, 'sin_origen' => $sinOrigen])->header('Cache-Control', 'no-store');
     }
 
     public function show(Contribuyente $contribuyente): ContribuyenteResource

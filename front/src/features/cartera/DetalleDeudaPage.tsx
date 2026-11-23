@@ -96,7 +96,9 @@ function Ficha({ id }: { id: number }) {
       <TabsContent value="resumen" className="grid min-w-0 items-start gap-6 hidden:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10"><ResumenDeuda detalle={detalle} /></TabsContent>
       <TabsContent value="gestiones"><GestionesDeuda detalle={detalle} onActualizada={() => setRevision(r => r + 1)} /></TabsContent>
       <TabsContent value="facturas" forceMount hidden={tab !== 'facturas'} className="mt-4 min-w-0">
-        <Facturas cm={detalle.padron.cm} />
+        {detalle.fuente?.nombre === 'Geo Tributo' || detalle.fuente?.nombre === 'SUCIVE'
+          ? <Facturas cm={detalle.padron.cm} origen={detalle.fuente.nombre} />
+          : <p>No hay un origen institucional identificado para consultar las facturas.</p>}
       </TabsContent>
       <TabsContent value="padron" className={columnas}><PadronDeuda detalle={detalle} /></TabsContent>
       <TabsContent value="seguimiento" className="space-y-6"><SeguimientoDeuda detalle={detalle} /></TabsContent>
