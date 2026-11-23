@@ -88,6 +88,7 @@ final class PendienteInstitucional
     public static function deuda(array $fila): array
     {
         return [
+            'persona_informada' => isset($fila['PERSONA']) && trim($fila['PERSONA']) !== '' ? trim($fila['PERSONA']) : null,
             'importe_vencido' => $fila['IMPORTE_DEUDA'],
             'fecha_primera_vencida' => $fila['DEUDA_DESDE'],
             'fecha_ultimo_vencimiento' => $fila['ULTIMO_VENCIMIENTO'],

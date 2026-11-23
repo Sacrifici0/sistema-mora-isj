@@ -8,6 +8,7 @@ import { SIN_DATO, formatearDiasMora, formatearFecha } from '@/shared/lib/format
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera, FiltrosCartera } from '../types/cartera'
+import { EnlaceContribuyente } from './EnlaceContribuyente'
 
 export type OrdenCartera = NonNullable<FiltrosCartera['orden']>
 type Direccion = NonNullable<FiltrosCartera['direccion']>
@@ -94,12 +95,7 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
                 </td>
 
                 <td className="px-3 py-3">
-                  {fila.contribuyente.id !== null ? <Link
-                    to={`/contribuyentes/${fila.contribuyente.id}`}
-                    className="block max-w-[18rem] truncate font-medium underline underline-offset-2 hover:text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {fila.contribuyente.nombre ?? 'Nombre no informado'}
-                   </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}
+                  <div className="max-w-[18rem] truncate font-medium"><EnlaceContribuyente id={fila.contribuyente.id} nombre={fila.institucional ? fila.persona_informada : fila.contribuyente.nombre} /></div>
                 </td>
 
                 <td className="px-3 py-3">

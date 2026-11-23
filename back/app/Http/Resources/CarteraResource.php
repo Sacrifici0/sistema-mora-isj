@@ -15,6 +15,7 @@ class CarteraResource extends JsonResource
             ...app(MoraActual::class)->presentar($this->resource, $this->padron->pad_tipo ?? null),
             'id' => $this->id,
             'cm' => $this->padron->cm ?? null,
+            'persona_informada' => $this->persona_informada,
             'contribuyente' => [
                 'id' => $this->padron->contribuyente->id ?? null,
                 'codigo' => $this->padron->contribuyente->codigo_contribuyente ?? null,

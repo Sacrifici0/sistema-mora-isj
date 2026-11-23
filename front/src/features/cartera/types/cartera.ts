@@ -29,6 +29,7 @@ export type Segmento = Referencia & {
 };
 
 export type FilaCartera = {
+  persona_informada: string | null;
   confirmacion_pago_id?: number | null;
   pago_confirmado_en?: string | null;
   pago_confirmado_por?: string | null;
@@ -185,6 +186,7 @@ export type DetalleDeuda = DatosDeudaInformada & {
   convenio_informado: 'SI' | 'NO' | null
   fecha_ultimo_vencimiento: string | null
   actualizado_institucional_en: string | null
+  persona_informada: string | null
   observacion_institucional: {
     fecha: string
     endpoint: string

@@ -77,10 +77,10 @@ function Ficha({ id }: { id: number }) {
         <dd className="break-words font-heading text-3xl font-semibold tabular-nums">{detalle.importe_vencido === null ? 'No informado' : formatearImporteInformado(detalle.importe_vencido)}</dd>
         {detalle.actualizado_institucional_en && <dd className="text-xs text-muted-foreground">Última consulta: {formatearFechaHora(detalle.actualizado_institucional_en)}</dd>}
       </div>
-      <Indicador etiqueta="Contribuyente" valor={detalle.padron.contribuyente ? <>
-        <EnlaceContribuyente persona={detalle.padron.contribuyente} />
-        {detalle.padron.contribuyente.documento?.trim() && <span className="mt-1 block text-sm font-normal text-muted-foreground">Documento: {detalle.padron.contribuyente.documento}</span>}
-      </> : 'Persona pendiente de vinculación'} />
+      <Indicador etiqueta="Contribuyente" valor={<>
+        <EnlaceContribuyente id={detalle.padron.contribuyente?.id} nombre={detalle.actualizado_institucional_en ? detalle.persona_informada : detalle.padron.contribuyente?.nombre} />
+        {detalle.padron.contribuyente?.documento?.trim() && <span className="mt-1 block text-sm font-normal text-muted-foreground">Documento: {detalle.padron.contribuyente.documento}</span>}
+      </>} />
       <Indicador etiqueta="Antigüedad de la mora" valor={formatearDiasMora(detalle.dias_mora)} />
       <Indicador etiqueta="Primer vencimiento" valor={detalle.fecha_primera_vencida ? formatearFecha(detalle.fecha_primera_vencida) : 'No informado'} />
       <Indicador etiqueta="Estado local" valor={etiquetaEstado(detalle.estado)} />

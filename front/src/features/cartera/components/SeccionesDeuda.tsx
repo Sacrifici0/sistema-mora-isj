@@ -116,11 +116,12 @@ function Clasificacion({ detalle }: Props) {
 
 export function ContribuyenteDeuda({ detalle }: Props) {
   const persona = detalle.padron.contribuyente
-  if (!persona) return <p className="text-sm text-muted-foreground">Persona pendiente de vinculación</p>
+  const nombre = detalle.actualizado_institucional_en ? detalle.persona_informada : persona?.nombre
+  if (!persona) return <EnlaceContribuyente nombre={nombre} />
   return <>
     <section className="space-y-4 rounded-lg bg-muted/50 px-4 py-4 sm:px-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><EnlaceContribuyente persona={persona} /></h3>
+        <h3 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold"><EnlaceContribuyente id={persona.id} nombre={nombre} /></h3>
         <span className="rounded-full border bg-background px-2 py-1 text-xs font-medium">{etiquetaEstado(persona.estado)}</span>
       </header>
       <dl className="flex flex-wrap gap-x-10 gap-y-2">

@@ -3,7 +3,6 @@
 namespace App\Services\Cartera;
 
 use App\Integrations\Institucional\CedulaUruguaya;
-use App\Models\Contribuyente;
 use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\RangoMora;
@@ -31,14 +30,9 @@ class CarteraService
                 $query->orderByRaw('importe_vencido '.$direccion.' NULLS LAST');
                 break;
             case 'contribuyente':
-                $query->orderBy(
-                    Contribuyente::query()
-                        ->select('contribuyentes.nombre')
-                        ->join('padrones', 'padrones.contribuyente_id', '=', 'contribuyentes.id')
-                        ->whereColumn('padrones.id', 'deudas.padron_id')
-                        ->limit(1),
-                    $direccion
-                );
+                $query->orderByRaw('CASE WHEN deudas.actualizado_institucional_en IS NOT NULL THEN deudas.persona_informada
+                    ELSE (SELECT c.nombre FROM padrones p JOIN contribuyentes c ON c.id = p.contribuyente_id
+                          WHERE p.id = deudas.padron_id) END '.$direccion.' NULLS LAST');
                 break;
             case 'mora':
             default:
@@ -194,6 +188,7 @@ class CarteraService
             $query->where(function (Builder $q) use ($patron, $documento) {
                 $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron)
                     ->orWhere('numero_padron', 'ILIKE', $patron)->orWhere('matricula', 'ILIKE', $patron))
+                    ->orWhere('deudas.persona_informada', 'ILIKE', $patron)
                     ->orWhereHas('padron.contribuyente', fn (Builder $c) => $c
                         ->where('codigo_contribuyente', 'ILIKE', $patron)
                         ->orWhere('nombre', 'ILIKE', $patron)->orWhere('documento', 'ILIKE', $patron)

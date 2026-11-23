@@ -17,17 +17,8 @@ class DatabaseSeeder extends Seeder
         $this->call(AuthSeeder::class);
 
         // Fuentes
-        $fuentes = [
-            ['nombre' => Fuente::SUCIVE, 'tipo' => 'externa'],
-            ['nombre' => 'Intendencia', 'tipo' => 'interna'],
-            ['nombre' => 'App Padrones', 'tipo' => 'interna'],
-            ['nombre' => 'App Tributaria', 'tipo' => 'interna'],
-            ['nombre' => 'Terceros', 'tipo' => 'externa'],
-            ['nombre' => Fuente::GEO_TRIBUTO, 'tipo' => 'externa'],
-        ];
-
-        foreach ($fuentes as $fuente) {
-            Fuente::firstOrCreate($fuente);
+        foreach (Fuente::INSTITUCIONALES as $nombre) {
+            Fuente::firstOrCreate(['nombre' => $nombre], ['tipo' => 'externa']);
         }
 
         // Tributos
