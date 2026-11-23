@@ -34,6 +34,6 @@ test('Sincronización y Configuración muestran sus subopciones según el acceso
   const visibles = itemsVisibles(navegacion, (ruta) => puedeAcceder(perfil, ruta))
   assert.deepEqual(visibles.map((i) => [i.clave, i.hijos?.map((h) => h.ruta)]), [
     ['sincronizacion', ['/sincronizacion/pendientes']],
-    ['configuracion', ['/configuracion/tipos-accion']],
+    ['configuracion', ['/configuracion/tipos-accion', '/configuracion/canales']],
   ])
 })

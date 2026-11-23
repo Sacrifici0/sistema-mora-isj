@@ -22,6 +22,7 @@ import { pestanasConfiguracion } from '../../features/configuracion/permisos.ts'
 const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'], Icon> = {
   'clasificaciones-mora': ChartBar,
   'tipos-accion': ListChecks,
+  canales: PaperPlaneTilt,
   usuarios: Users,
   'roles-permisos': ShieldCheck,
   sincronizacion: Clock,

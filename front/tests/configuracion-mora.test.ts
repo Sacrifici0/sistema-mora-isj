@@ -5,15 +5,15 @@ import { etiquetasRangos, limitesValidos, normalizarCodigos } from '../src/featu
 
 test('configuración admite cada permiso independiente y no expone pestañas ajenas', () => {
   assert.deepEqual(configuracionesPermitidas(['ver_cartera', 'configurar_rangos']), [])
-  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion']).map(p => p.valor), ['tipos-accion'])
+  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion']).map(p => p.valor), ['tipos-accion', 'canales'])
   assert.deepEqual(configuracionesPermitidas(['administrar_clasificaciones_mora']).map(p => p.valor), ['clasificaciones-mora'])
-  assert.equal(configuracionesPermitidas(['administrar_tipos_accion', 'administrar_clasificaciones_mora']).length, 2)
+  assert.equal(configuracionesPermitidas(['administrar_tipos_accion', 'administrar_clasificaciones_mora']).length, 3)
 })
 
 test('usuarios exige el rol administrador, incluso si otro rol tiene el permiso nominal', () => {
   assert.deepEqual(configuracionesPermitidas(['administrar_usuarios'], ['ANALISTA']), [])
   assert.deepEqual(configuracionesPermitidas([], ['ANALISTA', 'ADMINISTRADOR']).map(p => p.valor), ['usuarios', 'roles-permisos', 'sincronizacion'])
-  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion'], ['ADMINISTRADOR']).map(p => p.valor), ['tipos-accion', 'usuarios', 'roles-permisos', 'sincronizacion'])
+  assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion'], ['ADMINISTRADOR']).map(p => p.valor), ['tipos-accion', 'canales', 'usuarios', 'roles-permisos', 'sincronizacion'])
   assert.deepEqual(configuracionesPermitidas(['administrar_roles_permisos'], ['APROBADOR']), [])
 })
 

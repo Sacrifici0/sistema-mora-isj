@@ -42,18 +42,7 @@ class DatabaseSeeder extends Seeder
             Tributo::firstOrCreate($tributo);
         }
 
-        // Canales
-        $canales = [
-            ['nombre' => 'SMS'],
-            ['nombre' => 'WhatsApp'],
-            ['nombre' => 'Email'],
-            ['nombre' => 'Carta'],
-            ['nombre' => 'Llamada'],
-        ];
-
-        foreach ($canales as $canal) {
-            Canal::firstOrCreate($canal);
-        }
+        $this->call(CanalesSeeder::class);
 
         // RangosMora: los tres segmentos que desarrolla la politica (MOR-01).
         $this->call(RangosMoraSeeder::class);
@@ -92,7 +81,7 @@ class DatabaseSeeder extends Seeder
                 ConfiguracionAccionMora::firstOrCreate([
                     'rango_mora_id' => $rango->id,
                     'tipo_accion_id' => $tipo->id,
-                    'canal_id' => $canal ? Canal::where('nombre', $canal)->value('id') : null,
+                    'canal_id' => $canal ? Canal::whereRaw('lower(nombre) = lower(?)', [$canal])->value('id') : null,
                 ]);
             }
         }

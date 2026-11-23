@@ -108,6 +108,12 @@ Route::post(
 )->middleware('can:validar_acciones');
 
 
+    Route::middleware('can:administrar_tipos_accion')->prefix('configuracion/canales')->controller(\App\Http\Controllers\Api\CanalController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::patch('/{canal}', 'update')->whereNumber('canal');
+    });
+
     Route::get('/canales', function () {
     return \App\Models\Canal::query()
         ->where('activo', true)
