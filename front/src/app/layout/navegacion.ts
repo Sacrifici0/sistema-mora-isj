@@ -2,7 +2,6 @@ import {
   ArrowsClockwise,
   ChartBar,
   ChartLineUp,
-  ClipboardText,
   ClockCounterClockwise,
   Clock,
   FileText,
@@ -72,12 +71,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'seguimiento', etiqueta: 'Seguimiento', icono: ChartLineUp, ruta: '/seguimiento', permiso: 'ver_seguimiento' },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
-  {
-    clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, permiso: 'ver_sincronizacion',
-    hijos: [
-      { clave: 'sincronizacion-pendientes', etiqueta: 'Pendientes', icono: ClipboardText, ruta: '/sincronizacion/pendientes' },
-    ],
-  },
+  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion/pendientes', permiso: 'ver_sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   {
     clave: 'configuracion', etiqueta: 'Configuración', icono: Gear,

@@ -48,7 +48,7 @@ function FacturasPorPadron({ filas }: { filas: Fila[] }) {
         <div><dt>Último vencimiento</dt><dd className="text-2xl sm:text-3xl">{formatearFecha(fila.ULTIMO_VENCIMIENTO ?? null)}</dd></div>
       </dl>
     </header>
-    {[...consultados].map(([clave, f]) => <div key={clave} hidden={clave !== `${fila.origen}:${fila.CM}`}>{f.CM && <Facturas cm={f.CM} origen={f.origen} soloPendientes />}</div>)}
+    {[...consultados].map(([clave, f]) => <div key={clave} hidden={clave !== `${fila.origen}:${fila.CM}`}>{f.CM && <Facturas cm={f.CM} origen={f.origen} enPerfil />}</div>)}
     {!fila.CM && <p className="text-sm text-muted-foreground">Sin CM informado para consultar el detalle.</p>}
   </section>
 }
