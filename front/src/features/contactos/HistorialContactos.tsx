@@ -33,17 +33,18 @@ export function HistorialContactos({ ruta, editable }: { ruta: string; editable:
     <Dialog.Portal><Dialog.Overlay className="panel-fondo fixed inset-0 z-50 bg-black/50" />
       <Dialog.Content className="panel-superficie panel-centrado fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-card p-5 shadow-lg">
         <div className="flex items-center justify-between gap-2"><Dialog.Title className="font-heading text-lg font-semibold">Historial de contactos</Dialog.Title><Dialog.Close asChild><Button size="sm" variant="ghost" disabled={ocupado !== null}><X aria-hidden />Cerrar</Button></Dialog.Close></div>
-        <Dialog.Description className="mb-4 text-sm text-muted-foreground">Altas y cambios registrados para este contribuyente.</Dialog.Description>
+        <Dialog.Description className="mb-4 text-sm text-muted-foreground">Contactos activos y dados de baja del contribuyente.</Dialog.Description>
         {error && <p role="alert" className="text-sm text-destructive">{error} {!datos && <Button size="sm" variant="outline" onClick={() => { setError(''); actualizar(n => n + 1) }}><ArrowClockwise aria-hidden />Reintentar</Button>}</p>}
         {!datos && !error && <p role="status">Cargando historial…</p>}
         {datos?.length === 0 && <p>Sin contactos registrados.</p>}
-        {datos?.map(c => <section key={c.id} className="space-y-2 border-t py-4 text-sm">
+        {datos?.map(c => {
+          const baja = c.estado === 'baja' ? c.eventos.filter(e => e.accion === 'Baja').pop() : undefined
+          return <section key={c.id} className="space-y-2 border-t py-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="break-all font-semibold">{c.valor}</h3><span>{c.estado === 'activo' ? 'Activo' : 'Dado de baja'}</span></div>
-          <p>Alta: {c.creador}</p>
-          {!c.eventos.length && <p className="text-muted-foreground">Sin movimientos registrados.</p>}
-          <ol className="space-y-2 border-l pl-3">{c.eventos.map(e => <li key={e.id}><strong>{e.accion}</strong> · {e.responsable} · {formatearFechaHora(e.fecha)}{e.motivo && <p>Motivo: {e.motivo}</p>}</li>)}</ol>
+          <p className="text-muted-foreground">Alta: {c.creador}</p>
+          {baja && <p>Última baja: {formatearFechaHora(baja.fecha)}{baja.motivo && <span className="block">Motivo: {baja.motivo}</span>}</p>}
           {editable && c.estado === 'baja' && <Button size="sm" variant="outline" disabled={ocupado !== null} onClick={() => void reactivar(c.id)}>{ocupado === c.id ? <CircleNotch className="animate-spin" aria-hidden /> : <ArrowCounterClockwise aria-hidden />}Reactivar</Button>}
-        </section>)}
+        </section>})}
       </Dialog.Content></Dialog.Portal>
   </Dialog.Root>
 }
