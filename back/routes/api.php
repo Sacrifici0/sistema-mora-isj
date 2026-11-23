@@ -82,6 +82,10 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/cartera', [CarteraController::class, 'index']);
         Route::get('/contribuyentes', [ContribuyenteController::class, 'index']);
         Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);
+        Route::get('/contribuyentes/{contribuyente}/consulta-cobros', \App\Http\Controllers\Api\ConsultaCobrosPerfilController::class)
+            ->whereNumber('contribuyente')->middleware('throttle:6,1');
+        Route::get('/contribuyentes/{contribuyente}/pendientes/{tipo}', [ContribuyenteController::class, 'pendientes'])
+            ->whereNumber('contribuyente')->whereIn('tipo', ['facturas', 'convenios']);
         Route::get('/padrones', [PadronController::class, 'index']);
         Route::get('/padrones/{padron}', [PadronController::class, 'show']);
         Route::get('/padrones/{padron}/cobros', \App\Http\Controllers\Api\CobrosPadronController::class)->whereNumber('padron');

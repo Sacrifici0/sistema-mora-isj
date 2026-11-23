@@ -16,7 +16,8 @@ type Respuesta = {
 }
 
 /** Se monta con key=padronId para reiniciar página y estado al cambiar de padrón. */
-export function CobrosInformados({ padronId }: { padronId: number }) {
+export type CobroConsultado = Pick<Cobro, 'numero_cobro' | 'fecha_cobro' | 'hora_cobro' | 'importe_informado' | 'motivo_anulacion'>
+export function CobrosInformados({ padronId, consultados, ocultarVacio = false }: { padronId: number; consultados?: CobroConsultado[]; ocultarVacio?: boolean }) {
   const [pagina, setPagina] = useState(1)
   const [intento, setIntento] = useState(0)
   const [resultado, setResultado] = useState<{ clave: string; datos?: Respuesta; error?: string }>()
@@ -33,14 +34,19 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
   }, [padronId, pagina, clave])
   const consulta = datos?.ultima_consulta_origen
   const observacion = datos?.ultima_observacion_padron
+  if (ocultarVacio && !error && !consultados?.length && !datos?.total) return null
   return <section className="space-y-3 text-sm" aria-label="Cobros informados del padrón">
     <h3 className="flex items-center gap-2 font-heading text-lg font-semibold">
       <Receipt aria-hidden className="size-4 text-primary" />Cobros informados
       <Ayuda etiqueta="Sobre los cobros informados"><p>La fuente devuelve el último cobro de cada padrón por período consultado: la lista puede no tener todos los pagos. Un cobro puede abarcar varios padrones y no se descuenta del saldo.</p></Ayuda>
     </h3>
+    {!!consultados?.length && <div className="border-l-2 border-primary pl-3"><h4 className="font-medium">Consulta por documento</h4>
+      {consultados.map(c => <p key={`${c.numero_cobro}/${c.fecha_cobro}`} className="py-1">{fechaVisible(c.fecha_cobro)} · Cobro n.º {c.numero_cobro} · {formatearSinMoneda(c.importe_informado)}{c.motivo_anulacion && ` · ${c.motivo_anulacion}`}</p>)}
+    </div>}
+    {consultados && !!datos?.total && <h4 className="font-medium">Historial sincronizado</h4>}
     {cargando && <p role="status">Cargando cobros informados…</p>}
     {error && <div role="alert" className="text-destructive">{error} <Button variant="outline" size="sm" onClick={() => setIntento(i => i + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></div>}
-    {datos && <>
+    {datos && (!ocultarVacio || datos.total > 0) && <>
       <p className="text-xs text-muted-foreground">Origen: {datos.fuente?.nombre ?? 'Sin origen institucional'}</p>
       {consulta && <div className="space-y-1 text-xs text-muted-foreground">
         <p>Última consulta de cobros del origen: {formatearFechaHora(consulta.fecha_inicio)}.</p>
@@ -54,7 +60,8 @@ export function CobrosInformados({ padronId }: { padronId: number }) {
         <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">{observacion.incidencias.map((s, i) => <li key={i}>{s}</li>)}</ul>
       </details>}
       {datos.total === 0 && <p className="rounded-sm bg-muted px-3 py-3 text-sm">{!datos.fuente ? 'Este padrón no tiene un origen institucional asociado.' : !consulta ? 'Todavía no se consultaron cobros de este origen.' : 'No hay cobros incorporados en los períodos consultados.'}</p>}
-      <ul className="divide-y divide-border">{datos.data.map((cobro, indice) => <li key={cobro.id} className="space-y-2 py-3 first:pt-0">
+      {datos.data.length > 0 && datos.data.every(c => consultados?.some(v => v.numero_cobro === c.numero_cobro && v.fecha_cobro === c.fecha_cobro)) && <p className="text-muted-foreground">Los cobros de esta página ya figuran en la consulta por documento.</p>}
+      <ul className="divide-y divide-border">{datos.data.map((cobro, indice) => consultados?.some(c => c.numero_cobro === cobro.numero_cobro && c.fecha_cobro === cobro.fecha_cobro) ? null : <li key={cobro.id} className="space-y-2 py-3 first:pt-0">
         {pagina === 1 && indice === 0 && <p className="text-xs font-medium text-muted-foreground">Último cobro informado disponible</p>}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><p className="font-medium">{fechaVisible(cobro.fecha_cobro)}{cobro.hora_cobro ? ` · ${cobro.hora_cobro}` : ''}</p><p className="break-all text-xs text-muted-foreground">Cobro n.º {cobro.numero_cobro}</p></div>

@@ -257,7 +257,7 @@ function ItemNavegacion({ item, contraida, cargando = false }: { item: ItemNav; 
   const { etiqueta, icono: Icono } = item
   const idGrupo = `grupo-${item.clave}`
   return (
-    <div className="flex shrink-0 flex-col gap-1">
+    <div className="flex shrink-0 flex-col">
       <button
         type="button"
         aria-expanded={abierto}
@@ -272,13 +272,19 @@ function ItemNavegacion({ item, contraida, cargando = false }: { item: ItemNav; 
           ? <CircleNotch className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
           : <Icono className="size-5 shrink-0" weight="regular" aria-hidden />}
         <span className="flex-1 truncate text-left">{etiqueta}{cargando && <span className="sr-only">: en curso</span>}</span>
-        <CaretDown className={cn('size-3.5 shrink-0 transition-transform motion-reduce:transition-none', abierto && 'rotate-180')} aria-hidden />
+        <CaretDown className={cn('size-3.5 shrink-0 transition-transform duration-200 ease-in-out motion-reduce:transition-none', abierto && 'rotate-180')} aria-hidden />
       </button>
-      {abierto && (
-        <div id={idGrupo} className="flex flex-col gap-1">
-          {item.hijos.map((hijo) => <EnlaceNav key={hijo.clave} item={hijo} contraida={false} subitem />)}
+      <div
+        id={idGrupo}
+        inert={!abierto}
+        className={cn('grid transition-[grid-template-rows] duration-200 ease-in-out motion-reduce:transition-none', abierto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}
+      >
+        <div className="min-h-0 overflow-clip">
+          <div className="flex flex-col gap-1 pt-1">
+            {item.hijos.map((hijo) => <EnlaceNav key={hijo.clave} item={hijo} contraida={false} subitem />)}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -108,6 +108,26 @@ class ClienteInstitucional
         yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, $alCambiarTotal, conEvidencia: true);
     }
 
+    public function pendientesPorDocumento(string $tipo, string $documento): array
+    {
+        $endpoint = match ($tipo) {
+            'facturas' => 'facturas/pendientes',
+            'convenios' => 'convenios/pendientes',
+        };
+        $campos = $tipo === 'facturas' ? ['CM', 'NUMERO_PADRON', 'CANT_FACT_VENC'] : ['NUMERO_CONVENIO', 'CANT_CUOTAS_VENC', 'CANT_CUOTAS_CONVENIOS'];
+        $permitidos = array_flip([...$campos, 'ULTIMO_VENCIMIENTO', 'IMPORTE_DEUDA']);
+        $resultado = [];
+        foreach ($this->paginasParaImportar($endpoint, ['documento' => $documento], 100, reintentarHttp: false) as $filas) {
+            foreach ($filas as $fila) {
+                if (($fila['DOCUMENTO'] ?? null) !== $documento) {
+                    throw new RuntimeException('La respuesta no corresponde al documento consultado.');
+                }
+                $resultado[] = array_intersect_key($fila, $permitidos);
+            }
+        }
+        return $resultado;
+    }
+
     public function facturas(array $filtros): array
     {
         $respuesta = $this->http()->retry(1)->timeout(15)->get('facturas', $filtros)->throw();

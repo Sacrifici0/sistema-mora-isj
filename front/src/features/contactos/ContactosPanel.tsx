@@ -37,7 +37,7 @@ function validarContacto(tipo: string, valor: string): string {
   return ''
 }
 
-export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean }) {
+export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultarVacio = false, compacto = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean; ocultarVacio?: boolean; compacto?: boolean }) {
   const { puede } = useAuth()
   const id = useId()
   const [contactos, setContactos] = useState<Contacto[]>([])
@@ -99,19 +99,21 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
     void ejecutar(() => editor === 'nuevo' ? api.post(ruta, datos) : api.put(`/contactos/${editor}`, datos))
   }
 
-  return <section className="space-y-3">
+  if (ocultarVacio && !error && !contactos.length && !editable) return null
+  return <section className={compacto ? 'space-y-1' : 'space-y-3'}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />Contactos {ambito === 'padrones' ? 'del padrón' : 'del contribuyente'}</h3>
+      <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />{compacto ? 'Contactos' : ambito === 'padrones' ? 'Contactos del padrón' : 'Contactos del contribuyente'}</h3>
        {editable && <Button size="sm" variant="outline" disabled={guardando || cargando} onClick={e => { disparador.current = e.currentTarget; setError(''); setValidar(false); setTituloEditor('Agregar contacto'); setEditor('nuevo'); setFormulario(nuevo) }}><Plus aria-hidden />Agregar contacto</Button>}
     </div>
     {error && editor === null && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando contactos…</p> : <>
-      {!error && !contactos.length && <p className="border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground">Sin contactos registrados.{editable && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
-      <ul className="divide-y divide-border">
+      {!error && !contactos.length && <p className={compacto ? 'text-sm text-muted-foreground' : 'border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground'}>Sin contactos registrados.{editable && !compacto && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
+      <ul className={compacto ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-x-5 gap-y-2' : 'divide-y divide-border'}>
         {contactos.map(contacto => {
           const Icono = contacto.tipo === 'Celular' ? DeviceMobile : contacto.tipo === 'Email' ? Envelope : contacto.tipo === 'Carta' ? MapPin : Phone
-          return <li key={contacto.id} className="space-y-1 py-3 text-sm">
+          return <li key={contacto.id} className={compacto ? 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t pt-2 text-sm' : 'space-y-1 py-3 text-sm'}>
            <p className="flex flex-wrap items-center gap-2 font-semibold"><Icono className="size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{contacto.valor}{contacto.estado !== 'activo' && ' · Eliminado'}</span>{contacto.principal && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Principal</span>}</p>
+           <div className={compacto ? 'order-last flex min-w-0 basis-full flex-wrap items-baseline gap-x-3 gap-y-1 [overflow-wrap:anywhere]' : 'space-y-1'}>
            <p className="text-xs text-muted-foreground">{etiquetas[contacto.tipo] ?? contacto.tipo}{contacto.pertenece_a_tercero && ' · Pertenece a un tercero'}</p>
           <p className="text-xs text-muted-foreground">
             {contacto.clave_institucional ? 'Contacto importado · Sin verificación automática' : 'Contacto cargado por un usuario'}
@@ -122,7 +124,8 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
             {origen.persona_informada && ` · Persona informada: ${origen.persona_informada}`}
           </p>)}
           {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
-          {editable && contacto.estado === 'activo' && <div className="flex gap-2">
+           </div>
+           {editable && contacto.estado === 'activo' && <div className={compacto ? 'ms-auto flex flex-wrap gap-1' : 'flex gap-2'}>
             <Button size="sm" variant="outline" disabled={guardando} onClick={e => {
               disparador.current = e.currentTarget
               setError('')

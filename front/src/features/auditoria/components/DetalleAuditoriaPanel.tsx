@@ -3,6 +3,7 @@ import { PanelLateral, CargandoPanel, ErrorPanel, Seccion, Datos, Dato } from '@
 import { obtenerRegistroAuditoria } from '../api/auditoria'
 import type { DetalleAuditoria } from '../types/auditoria'
 import { SIN_DATO, formatearFechaHora } from '@/shared/lib/formato'
+import { fechaVisible } from '@/shared/lib/fecha'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaOperacionAuditoria, etiquetaEntidadAuditoria } from '@/shared/lib/etiquetas'
 import { ResultadoBadge } from './TablaAuditoria'
@@ -10,8 +11,17 @@ import { ResultadoBadge } from './TablaAuditoria'
 /** Las listas de textos (por ejemplo, los segmentos de un tipo de acción) van una por línea. */
 function aTexto(valor: unknown): string {
   if (valor === null || valor === undefined) return SIN_DATO
-  if (Array.isArray(valor) && valor.every((item) => typeof item === 'string')) {
-    return valor.length > 0 ? valor.join('\n') : 'Ninguno'
+  if (valor === true || valor === 'true') return 'Sí'
+  if (valor === false || valor === 'false') return 'No'
+  if (typeof valor === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return fechaVisible(valor) || valor
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/.test(valor) && Number.isFinite(Date.parse(valor))) {
+      return formatearFechaHora(valor)
+    }
+    return valor
+  }
+  if (Array.isArray(valor)) {
+    return valor.length > 0 ? valor.map(aTexto).join('\n') : 'Ninguno'
   }
   // Un objeto se lee mejor como «campo: valor», uno por línea, que como JSON.
   if (typeof valor === 'object') return Object.entries(valor).map(([clave, v]) => `${etiquetaEstado(clave)}: ${aTexto(v)}`).join('\n') || 'Ninguno'
@@ -34,7 +44,7 @@ function compararValores(antes: Record<string, unknown> | null, despues: Record<
       campo,
       antes: antesTexto,
       despues: despuesTexto,
-      cambio: antesTexto !== despuesTexto
+      cambio: JSON.stringify(antes?.[campo]) !== JSON.stringify(despues?.[campo])
     }
   })
 }

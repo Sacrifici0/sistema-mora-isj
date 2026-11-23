@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
-import { ArrowClockwise, Check, Funnel, X } from '@phosphor-icons/react'
+import { ArrowClockwise, Check, Funnel, Receipt, X } from '@phosphor-icons/react'
+import { CargandoConsulta } from '@/shared/ui/CargandoConsulta'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -73,7 +74,7 @@ function CamposFiltros({ valor, cambiar }: { valor: Seleccion; cambiar: (valor: 
   </>
 }
 
-export function Facturas({ cm }: { cm: string }) {
+export function Facturas({ cm, soloPendientes = false }: { cm: string; soloPendientes?: boolean }) {
   const [seleccion, setSeleccion] = useState<Seleccion>({ estado: 'PENDIENTE', vencimiento: 'todos', convenios: true })
   const [borrador, setBorrador] = useState<Seleccion | null>(null)
   const { estado, vencimiento, convenios } = seleccion
@@ -84,12 +85,12 @@ export function Facturas({ cm }: { cm: string }) {
     incluir_convenios: convenios,
   }, revision)
 
-  return <section className="min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+  return <section className={soloPendientes ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5'}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-heading text-lg font-semibold">Facturas del CM {cm}</h3>
-      <Button className="md:hidden" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setBorrador(seleccion)}><Funnel aria-hidden />Filtros</Button>
+      <h3 className="font-heading text-lg font-semibold">{soloPendientes ? 'Facturas pendientes' : `Facturas del CM ${cm}`}{soloPendientes && resultado && 'respuesta' in resultado && <span className="ms-1 font-normal tabular-nums text-muted-foreground">({resultado.respuesta.meta.total})</span>}</h3>
+      {!soloPendientes && <Button className="md:hidden" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setBorrador(seleccion)}><Funnel aria-hidden />Filtros</Button>}
     </div>
-    <div className="hidden flex-wrap items-end gap-4 md:flex"><CamposFiltros valor={seleccion} cambiar={setSeleccion} /></div>
+    {!soloPendientes && <div className="hidden flex-wrap items-end gap-4 md:flex"><CamposFiltros valor={seleccion} cambiar={setSeleccion} /></div>}
     {borrador && <Sheet open onOpenChange={abierto => { if (!abierto) setBorrador(null) }}>
       <SheetContent centrado aria-describedby={undefined} className="gap-4 p-5">
         <SheetTitle>Filtros de facturas</SheetTitle>
@@ -100,13 +101,13 @@ export function Facturas({ cm }: { cm: string }) {
         </div>
       </SheetContent>
     </Sheet>}
-    {!resultado ? <p role="status">Consultando facturas en la Intendencia…</p>
+    {!resultado ? <CargandoConsulta icono={Receipt} mensaje="Consultando facturas en la Intendencia…" />
       : 'error' in resultado ? <div className="space-y-2">
         <p role="alert">{resultado.error}</p>
         <Button size="sm" variant="outline" onClick={() => setRevision(v => v + 1)}><ArrowClockwise aria-hidden />Reintentar</Button>
       </div> : <>
-        <p role="status" className="text-sm text-muted-foreground">{resultado.respuesta.data.length === 0
-          ? 'No hay facturas para este CM con los filtros seleccionados.'
+        <p role="status" className={soloPendientes && resultado.respuesta.data.length > 0 ? 'sr-only' : 'text-sm text-muted-foreground'}>{resultado.respuesta.data.length === 0
+          ? (soloPendientes ? 'Sin facturas pendientes para este CM.' : 'No hay facturas para este CM con los filtros seleccionados.')
           : `${resultado.respuesta.meta.total} ${resultado.respuesta.meta.total === 1 ? 'factura' : 'facturas'}`}</p>
         {resultado.respuesta.data.length > 0 && <>
           <ul aria-label={`Facturas del CM ${cm}`} className="grid gap-3 md:hidden">
