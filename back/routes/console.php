@@ -1,6 +1,5 @@
 <?php
 
-use App\Services\Sincronizacion\EjecucionesCobros;
 use App\Services\Sincronizacion\EjecucionesSincronizacion;
 use App\Services\Sincronizacion\ProgramacionMensual;
 use Illuminate\Foundation\Inspiring;
@@ -17,12 +16,10 @@ Schedule::command('auditoria:particiones')->monthly();
 
 Artisan::command('sincronizacion:recuperar', function () {
     $cantidad = app(EjecucionesSincronizacion::class)->recuperarInterrumpidas();
-    $cantidad += app(EjecucionesCobros::class)->recuperarInterrumpidas();
     $this->info("Ejecuciones interrumpidas recuperadas: {$cantidad}.");
 })->purpose('Cierra importaciones interrumpidas para permitir una nueva ejecución.');
 
 Schedule::command('sincronizacion:recuperar')->everyMinute()->withoutOverlapping();
-Schedule::command('revisiones:encolar-cobros')->everyMinute()->withoutOverlapping();
 Schedule::command('sincronizacion:mensual')->everyMinute()->withoutOverlapping(5);
 
 // GM-44: sincronización diaria (INT-03). Hora y activación en config/sincronizacion.php.

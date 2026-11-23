@@ -5,7 +5,6 @@ import {
   ClipboardText,
   ClockCounterClockwise,
   Clock,
-  Coins,
   FileText,
   Gear,
   Handshake,
@@ -65,8 +64,6 @@ export function itemsVisibles(items: ItemNav[], puede: (ruta: string) => boolean
 export const navegacion: ItemNav[] = [
   { clave: 'cartera', etiqueta: 'Cartera', icono: House, ruta: '/cartera', prefijos: ['/contribuyentes'] },
   { clave: 'gestiones', etiqueta: 'Gestiones', icono: PhoneCall, ruta: '/gestiones', permiso: 'ver_cartera' },
-  // Oculta del menú hasta habilitarla en producción; la ruta /cobros sigue existiendo.
-  { clave: 'cobros', etiqueta: 'Cobros', icono: Coins },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
@@ -78,7 +75,6 @@ export const navegacion: ItemNav[] = [
     clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, permiso: 'ver_sincronizacion',
     hijos: [
       { clave: 'sincronizacion-pendientes', etiqueta: 'Pendientes', icono: ClipboardText, ruta: '/sincronizacion/pendientes' },
-      { clave: 'sincronizacion-cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/sincronizacion/cobros' },
     ],
   },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },

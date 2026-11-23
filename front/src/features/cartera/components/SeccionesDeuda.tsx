@@ -5,11 +5,9 @@ import { formatearSinMoneda as formatearImporte } from '@/shared/lib/decimal'
 import { cn } from '@/shared/lib/utils'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
 import type { DetalleDeuda } from '../types/cartera'
-import { CobrosInformados } from './CobrosInformados'
 import { HistorialPendientes } from './HistorialPendientes'
 import { AvisosPendientes } from './DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
-import { RevisionPagoPanel } from './RevisionPagoPanel'
 
 type Props = { detalle: DetalleDeuda }
 
@@ -48,13 +46,9 @@ export function ResumenDeuda({ detalle }: Props) {
   </>
 }
 
-export function SeguimientoDeuda({ detalle, onActualizar }: Props & { onActualizar: () => void }) {
+export function SeguimientoDeuda({ detalle }: Props) {
   return <>
-              <RevisionPagoPanel detalle={detalle} onActualizar={onActualizar} />
-               <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                 <Gestiones detalle={detalle} />
-                 <div className="min-w-0 border-t pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"><CobrosInformados padronId={detalle.padron.id} /></div>
-               </div>
+              <Gestiones detalle={detalle} />
               {(detalle.actualizado_institucional_en || detalle.total_revisiones_pendientes > 0) &&
                <section className="space-y-3 border-t pt-5"><h3 className="flex items-center gap-2 font-heading text-lg font-semibold">Presencia en pendientes</h3>
                 {detalle.revision_pendientes_abierta && <p className="mb-3 border-l-2 border-amber-600 pl-3 text-sm">{detalle.ausencia_detectada_en ? 'Requiere revisión: no informado en la última sincronización válida.' : 'Requiere revisión: reaparición tras una resolución anterior.'}</p>}

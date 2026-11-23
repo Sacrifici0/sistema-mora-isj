@@ -357,7 +357,7 @@ class SeguimientoTest extends TestCase
             ->assertJsonPath('detalle.data.4.cm', '5');
     }
 
-    public function test_gestiones_y_cobros_respetan_los_limites_del_periodo(): void
+    public function test_gestiones_respetan_los_limites_del_periodo(): void
     {
         $gestionado = $this->padron('1', 1000);
         $otro = $this->padron('2', 1000);
@@ -381,20 +381,11 @@ class SeguimientoTest extends TestCase
         $accion($gestionado, '2027-04-30 12:00:01');
         $accion($ajeno, '2027-02-10 10:00:00');
 
-        $cobro = fn (Padron $p, string $fecha, string $numero) => DB::table('cobros_informados')->insert([
-            'fuente_id' => $this->fuente->id, 'cm' => $p->cm, 'numero_cobro' => $numero, 'fecha_cobro' => $fecha,
-            'importe_informado' => 300, 'padron_id' => $p->id, 'primera_consulta_en' => now(), 'ultima_consulta_en' => now(),
-        ]);
-        $cobro($gestionado, '2027-01-31', 'A');
-        $cobro($gestionado, '2027-03-01', 'B');
-        $cobro($otro, '2027-04-30', 'C');
-        $cobro($ajeno, '2027-03-01', 'D');
-
         $r = $this->getJson("/api/muestras/{$muestra->id}/comparacion?desde={$a->id}&hasta={$b->id}")->assertOk();
 
         $r->assertJsonPath('gestiones.total', 2)->assertJsonPath('gestiones.con_respuesta', 1)->assertJsonPath('gestiones.padrones', 1)
             ->assertJsonPath('gestiones.por_tipo.0.nombre', 'Llamada')
-            ->assertJsonPath('cobros.total', 2)->assertJsonPath('cobros.padrones', 2)->assertJsonPath('cobros.importe_informado', '600.00')
+            ->assertJsonMissingPath('cobros')
             ->assertJsonPath('movimientos.gestionados.bajo', 1)->assertJsonPath('movimientos.no_gestionados.sin_cambios', 1)
             ->assertJsonPath('efectividad.0.nombre', 'Llamada')->assertJsonPath('efectividad.0.padrones', 1)
             ->assertJsonPath('efectividad.0.bajo', 1)->assertJsonPath('efectividad.0.variacion_deuda', '-900.00');

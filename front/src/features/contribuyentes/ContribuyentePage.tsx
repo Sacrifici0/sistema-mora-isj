@@ -10,7 +10,7 @@ import { FechaHora } from '@/shared/ui/FechaHora'
 import { api } from '@/shared/api/http'
 import { EstadoGestion } from '@/features/gestiones/components/TablaGestiones'
 import type { Gestion, RespuestaGestiones } from '@/features/gestiones/types/gestiones'
-import { CobrosInformados, type CobroConsultado } from '@/features/cartera/components/CobrosInformados'
+import { formatearSinMoneda } from '@/shared/lib/decimal'
 import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { DetalleGestionPanel } from '@/features/gestiones/components/DetalleGestionPanel'
@@ -150,6 +150,7 @@ function Perfil({ id }: { id?: string }) {
   )
 }
 
+type CobroConsultado = { numero_cobro: string; fecha_cobro: string; importe_informado: string | null; motivo_anulacion: string | null }
 type ConsultaCobros = { padrones: Record<string, CobroConsultado[]>; consultado_en: string; desde: string; hasta: string }
 
 function PadronesPerfil({ persona, padrones }: { persona: ContribuyenteDetalle; padrones: PadronDetalle[] }) {
@@ -253,7 +254,10 @@ function FichaPadron({ padron, gestiones, cobros, seleccionar, accionCobros }: {
     </section>)}
     {gestiones && <GestionesPadron titulo="Gestiones realizadas" gestiones={gestiones} seleccionar={seleccionar} />}
     {accionCobros}
-    <div className="px-4 py-4 empty:hidden sm:px-6"><CobrosInformados padronId={padron.id} consultados={cobros} ocultarVacio /></div>
+    {!!cobros?.length && <section className="space-y-2 px-4 py-4 text-sm sm:px-6">
+      <h3 className="font-semibold">Cobros informados</h3>
+      <ul>{cobros.map(c => <li key={`${c.numero_cobro}/${c.fecha_cobro}`}>{formatearFecha(c.fecha_cobro)} · Cobro n.º {c.numero_cobro} · {formatearSinMoneda(c.importe_informado)}{c.motivo_anulacion && ` · ${c.motivo_anulacion}`}</li>)}</ul>
+    </section>}
     <div className="space-y-3 px-4 py-4 empty:hidden sm:px-6">
       {(padron.direccion || padron.numero_puerta) && <DireccionPadron datos={padron} />}
       <ContactosPanel ambito="padrones" entidadId={padron.id} soloLectura ocultarVacio />

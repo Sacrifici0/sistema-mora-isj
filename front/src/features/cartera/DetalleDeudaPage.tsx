@@ -90,7 +90,7 @@ function Ficha({ id }: { id: number }) {
       </TabsContent>
       <TabsContent value="padron" className={columnas}><PadronDeuda detalle={detalle} /></TabsContent>
       <TabsContent value="contribuyente" className="space-y-6"><ContribuyenteDeuda detalle={detalle} /></TabsContent>
-      <TabsContent value="seguimiento" className="space-y-6"><SeguimientoDeuda detalle={detalle} onActualizar={() => setRevision(r => r + 1)} /></TabsContent>
+      <TabsContent value="seguimiento" className="space-y-6"><SeguimientoDeuda detalle={detalle} /></TabsContent>
     </Tabs>
   </>
 }

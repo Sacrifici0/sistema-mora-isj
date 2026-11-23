@@ -77,7 +77,6 @@ export type Comparacion = {
   transiciones: { desde: number | null; hasta: number | null; padrones: number }[]
   gestiones: { total: number; con_respuesta: number; padrones: number; por_tipo: { nombre: string; total: number; con_respuesta: number }[] }
   efectividad: { nombre: string; padrones: number; bajo: number; subio: number; variacion_deuda: string | null }[]
-  cobros: { total: number; padrones: number; importe_informado: string | null }
   avisos: string[]
   detalle: { data: FilaDetalle[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null }
 }

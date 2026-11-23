@@ -15,7 +15,7 @@ export function puedeAcceder(perfil: PerfilAcceso, ruta: string): boolean {
     return Boolean(permisosConfiguracion[pestaña] && perfil.permisos.includes(permisosConfiguracion[pestaña]))
   }
   const permisos: Record<string, string> = {
-    cartera: 'ver_cartera', contribuyentes: 'ver_cartera', gestiones: 'ver_cartera', cobros: 'ver_cartera',
+    cartera: 'ver_cartera', contribuyentes: 'ver_cartera', gestiones: 'ver_cartera',
     auditoria: 'ver_auditoria', sincronizacion: 'ver_sincronizacion',
     seguimiento: 'ver_seguimiento',
   }

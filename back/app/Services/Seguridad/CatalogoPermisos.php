@@ -16,7 +16,6 @@ final class CatalogoPermisos
         'registrar_acciones' => 'Registrar y editar gestiones',
         'editar_contactos' => 'Editar contactos',
         'validar_acciones' => 'Validar y observar gestiones',
-        'confirmar_pagos' => 'Consultar cobros de revisión, confirmar pagos y revertir confirmaciones',
         'configurar_rangos' => 'Configurar rangos de mora',
         'administrar_tipos_accion' => 'Administrar tipos de acción',
         'administrar_clasificaciones_mora' => 'Administrar clasificaciones y rangos de mora',

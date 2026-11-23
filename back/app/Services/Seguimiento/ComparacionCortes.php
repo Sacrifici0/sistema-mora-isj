@@ -73,7 +73,6 @@ class ComparacionCortes
             'transiciones' => $this->transiciones($desde, $hasta),
             'gestiones' => $this->gestiones($desde, $hasta),
             'efectividad' => $this->efectividad($desde, $hasta),
-            'cobros' => $this->cobros($desde, $hasta),
             'avisos' => $this->avisos($desde, $hasta),
             'detalle' => $this->detalle($desde, $hasta, $movimiento, $orden),
         ];
@@ -184,19 +183,6 @@ class ComparacionCortes
                 'nombre' => $f->nombre, 'padrones' => (int) $f->padrones, 'bajo' => (int) $f->bajo,
                 'subio' => (int) $f->subio, 'variacion_deuda' => $f->variacion_deuda,
             ])->all();
-    }
-
-    /** La API informa el último cobro por padrón e intervalo: no es recaudación (PAG-03). */
-    private function cobros(CorteMuestra $desde, CorteMuestra $hasta): array
-    {
-        $fila = DB::table('cobros_informados as c')
-            ->join('muestra_padron as mp', fn ($j) => $j->on('mp.padron_id', '=', 'c.padron_id')->where('mp.muestra_id', $desde->muestra_id))
-            ->where('c.fecha_cobro', '>', $desde->fecha_corte->format('Y-m-d'))
-            ->where('c.fecha_cobro', '<=', $hasta->fecha_corte->format('Y-m-d'))
-            ->selectRaw('COUNT(*) AS total, COUNT(DISTINCT c.padron_id) AS padrones, SUM(c.importe_informado) AS importe_informado')
-            ->first();
-
-        return ['total' => (int) $fila->total, 'padrones' => (int) $fila->padrones, 'importe_informado' => $fila->importe_informado];
     }
 
     private function avisos(CorteMuestra $desde, CorteMuestra $hasta): array

@@ -176,21 +176,18 @@ class ClienteInstitucional
     }
 
     /**
-     * Sonda de conectividad: facturas/canceladas con ventana de un día y una
-     * sola fila; la cantidad sale de meta.total. fecha_hasta es exclusivo.
+     * Sonda de conectividad sobre pendientes con una sola fila.
      *
      * @return array{endpoint: string, registros: int}
      */
     public function probar(): array
     {
-        $respuesta = $this->http()->get('facturas/canceladas', [
-            'fecha_desde' => now()->subDay()->format('Y-m-d'),
-            'fecha_hasta' => now()->format('Y-m-d'),
+        $respuesta = $this->http()->get('facturas/pendientes', [
             'page' => 1,
             'per_page' => 1,
         ])->throw();
 
-        return ['endpoint' => 'facturas/canceladas', 'registros' => (int) $respuesta->json('meta.total', 0)];
+        return ['endpoint' => 'facturas/pendientes', 'registros' => (int) $respuesta->json('meta.total', 0)];
     }
 
     private function http(): PendingRequest

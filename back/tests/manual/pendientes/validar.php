@@ -124,8 +124,6 @@ $etapa = function (string $nombre, string $escenario, array $fallo = [], ?int $r
         $worker->wait();
         $comprobar($worker->isSuccessful(), 'Falló el proceso worker: '.$worker->getErrorOutput().$worker->getOutput());
     }
-    // Se conserva el encolado automático de revisiones, sin consumir canceladas en esta validación.
-    DB::table('jobs')->where('payload', 'like', '%ConsultarCobrosRevision%')->update(['queue' => 'validacion-canceladas']);
     $resultado = $servicio->obtener($id);
     $comprobar($resultado['estado'] === ($fallo ? 'error' : 'ok'), 'Estado inesperado: '.json_encode($resultado));
     $peticiones = array_map(fn ($linea) => json_decode($linea, true, flags: JSON_THROW_ON_ERROR), file($entorno['VALIDACION_PETICIONES'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
