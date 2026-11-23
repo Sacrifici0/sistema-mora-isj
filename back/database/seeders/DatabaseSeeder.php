@@ -3,19 +3,11 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\User;
 use App\Models\Fuente;
 use App\Models\Tributo;
 use App\Models\Canal;
 use App\Models\TipoAccion;
 use App\Models\RangoMora;
-use App\Models\Contribuyente;
-use App\Models\Padron;
-use App\Models\Deuda;
-use App\Models\Factura;
-use App\Models\Contacto;
-use App\Models\Convenio;
-use App\Models\Accion;
 use App\Models\ConfiguracionAccionMora;
 
 class DatabaseSeeder extends Seeder
@@ -23,7 +15,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(AuthSeeder::class);
-        $userAnalista = User::where('email', 'martin.cabrera@imsj.gub.uy')->firstOrFail();
 
         // Fuentes
         $fuentes = [
@@ -102,149 +93,6 @@ class DatabaseSeeder extends Seeder
                     'rango_mora_id' => $rango->id,
                     'tipo_accion_id' => $tipo->id,
                     'canal_id' => $canal ? Canal::where('nombre', $canal)->value('id') : null,
-                ]);
-            }
-        }
-
-        // Nombres de demostracion: personas y razones sociales verosimiles de la
-        // zona. No corresponden a contribuyentes reales de la Intendencia.
-        $personas = [
-            'Alvarez Sosa, Rodrigo', 'Barrios Cuello, Mariela', 'Methol Pereyra, Juan Ignacio',
-            'Silveira Duarte, Alma', 'Caraballo Nunez, Walter', 'Estevez Rossi, Carolina',
-            'Dominguez Olivera, Hector', 'Fagundez Lima, Natalia', 'Gimenez Artigas, Pablo',
-            'Hernandez Viera, Lucia', 'Izaguirre Pose, Daniel', 'Jaureguiberry Soto, Valeria',
-            'Larrosa Medina, Fernando', 'Machado Ferreira, Soledad', 'Nin Castro, Agustin',
-            'Olivera Techera, Beatriz', 'Pintos Garcia, Ramiro', 'Quintana Mendez, Virginia',
-            'Rodriguez Umpierrez, Sergio', 'Sanguinetti Lopez, Adriana', 'Tabarez Cruz, Milton',
-            'Urruzola Diaz, Paula', 'Vazquez Correa, Leonardo', 'Zunino Balbi, Gabriela',
-            'Acosta Freire, Nicolas', 'Benitez Mujica, Rosario', 'Cardozo Elizalde, Marcelo',
-            'Delgado Sarmiento, Fatima', 'Echeverria Pons, Tomas', 'Ferrari Antunez, Mabel',
-        ];
-        $empresas = [
-            'Molinos del Rio Santa Lucia S.A.', 'Transportes Delta Sur S.R.L.',
-            'Agropecuaria Rincon del Pino S.A.', 'Panificadora La Estacion S.R.L.',
-            'Metalurgica San Jose S.A.', 'Frigorifico Ruta 3 S.A.',
-            'Distribuidora Ciudad del Plata S.R.L.', 'Tambo Las Violetas S.R.L.',
-            'Constructora Mangrullo S.A.', 'Supermercados Libertad Centro S.R.L.',
-            'Forestal Cerro Chato S.A.', 'Automotora Kiyu S.R.L.',
-            'Cooperativa Agraria Rodriguez', 'Textiles Villa Maria S.A.',
-            'Logistica Puerto Viejo S.R.L.', 'Hormigones del Oeste S.A.',
-            'Vivero Costa Azul S.R.L.', 'Carpinteria Delta Norte S.R.L.',
-            'Servicios Rurales Capurro S.A.', 'Avicola San Gregorio S.R.L.',
-            'Estancia La Cantera S.A.', 'Taller Mecanico Progreso S.R.L.',
-            'Comercial Playa Pascual S.A.', 'Lacteos Mal Abrigo S.R.L.',
-            'Areneras del Santa Lucia S.A.', 'Garage Ituzaingo S.R.L.',
-            'Inmobiliaria Plaza 33 S.R.L.', 'Granja Don Bosco S.A.',
-            'Electricidad Rodo S.R.L.', 'Barraca Ecilda Paullier S.A.',
-        ];
-
-        // Demo Cartera
-        for ($i = 1; $i <= 60; $i++) {
-            $tipoPersona = ($i % 2 == 0) ? 'FISICA' : 'JURIDICA';
-            $nombre = $tipoPersona === 'FISICA'
-                ? $personas[intdiv($i - 1, 2) % count($personas)]
-                : $empresas[intdiv($i - 1, 2) % count($empresas)];
-
-            $contribuyente = Contribuyente::create([
-                'codigo_contribuyente' => sprintf('%06d', 104200 + $i * 83),
-                'nombre' => $nombre,
-                'tipo_persona' => $tipoPersona,
-                'estado' => 'activo'
-            ]);
-
-            $padrones = ['URBANO', 'RURAL', 'VEHICULO'];
-            $padronTipo = $padrones[($i - 1) % count($padrones)];
-
-            $tributosIds = Tributo::pluck('id')->toArray();
-            $fuenteIds = Fuente::pluck('id')->toArray();
-
-            $tributoId = $tributosIds[($i - 1) % count($tributosIds)];
-            $fuenteId = $fuenteIds[($i - 1) % count($fuenteIds)];
-
-            // El CM identifica al padron dentro de su fuente, no entre fuentes.
-            $padron = Padron::create([
-                'cm' => sprintf('48-%06d', 11407 + $i * 613),
-                'contribuyente_id' => $contribuyente->id,
-                'fuente_id' => $fuenteId,
-                'pad_tipo' => $padronTipo,
-                'estado' => 'activo'
-            ]);
-
-            $diasMora = ($i * 37) % 900;
-            $rangoMora = RangoMora::where('dia_desde', '<=', $diasMora)
-                ->where(function ($query) use ($diasMora) {
-                    $query->where('dia_hasta', '>=', $diasMora)
-                          ->orWhereNull('dia_hasta');
-                })
-                ->first();
-
-            $importeVencido = round(14380 + (($i * 8123) % 486420) + ($i * 37) % 100 + 0.4 * (($i * 13) % 7), 2);
-            $importeTotal = round($importeVencido * 1.1, 2);
-
-            $deuda = Deuda::create([
-                'padron_id' => $padron->id,
-                'tributo_id' => $tributoId,
-                'fuente_id' => $fuenteId,
-                'estado' => 'vencida',
-                'dias_mora' => $diasMora,
-                'rango_mora_id' => $rangoMora->id,
-                'importe_vencido' => $importeVencido,
-                'importe_total' => $importeTotal,
-                'fecha_primera_vencida' => now()->subDays($diasMora)
-            ]);
-
-            for ($n = 1; $n <= 2; $n++) {
-                Factura::create([
-                    'deuda_id' => $deuda->id,
-                    'numero_factura' => sprintf('%04d-%06d', 2024 + $n, 318045 + $i * 29 + $n),
-                    'fecha_emision' => now()->subDays($diasMora + 30),
-                    'fecha_vencimiento' => now()->subDays($diasMora),
-                    'importe' => $importeVencido / 2,
-                    'saldo' => $importeVencido / 2,
-                    'estado' => 'VENCIDA',
-                    'posicion_secuencia' => $n
-                ]);
-            }
-
-            if ($i % 3 != 0) {
-                $fuentePadrones = Fuente::where('nombre', 'App Padrones')->first();
-                $tipoContacto = ($i % 2 == 0) ? 'Llamada' : 'Email';
-                $valor = ($tipoContacto === 'Llamada') ?
-                    sprintf('+598 4%d %d %d', 34 + $i % 5, 200 + ($i * 7) % 790, 100 + ($i * 31) % 890) :
-                    strtolower(str_replace([' ', ',', '.'], ['', '', ''], mb_substr($nombre, 0, 12))) . $i . '@correo.uy';
-
-                Contacto::create([
-                    'contribuyente_id' => $contribuyente->id,
-                    'fuente_id' => $fuentePadrones->id,
-                    'tipo' => $tipoContacto,
-                    'valor' => $valor,
-                    'principal' => true,
-                    'estado' => 'activo',
-                    'fecha_obtencion' => now()->subMonths(3)
-                ]);
-            }
-
-            if ($i % 7 == 0) {
-                Convenio::create([
-                    'codigo' => sprintf('CV-2026-%04d', 1180 + $i * 7),
-                    'contribuyente_id' => $contribuyente->id,
-                    'estado' => 'vigente',
-                    'fecha_inicio' => now()->subMonths(2)
-                ]);
-            }
-
-            if ($i % 4 == 0) {
-                $tipoAccion = TipoAccion::first();
-                $canal = Canal::first();
-                Accion::create([
-                    'deuda_id' => $deuda->id,
-                    'tipo_accion_id' => $tipoAccion->id,
-                    'canal_id' => $canal->id,
-                    'user_id' => $userAnalista->id,
-                    'fecha_hora' => now()->subDays($i),
-                    'resultado' => 'sin respuesta',
-                    'hubo_respuesta' => false,
-                    'estado' => 'REGISTRADA'
                 ]);
             }
         }

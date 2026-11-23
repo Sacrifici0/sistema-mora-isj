@@ -84,10 +84,11 @@ Una carpeta `back/vendor` previa en la PC no se usa dentro de los contenedores.
 Al incorporar este cambio, ejecutá `docker compose up -d --build`: el servicio `init`
 prepara el volumen antes de iniciar PHP. La primera instalación requiere descargar las dependencias.
 
-Usuarios de demostración que crea el seeder (contraseña `password` en todos):
-Para cargar únicamente usuarios, roles y permisos, dejando la cartera vacía en una
-base recién migrada, ejecutá `docker compose exec api php artisan db:seed --class=AuthSeeder`
-en lugar del seeder completo. Este comando no borra datos existentes.
+El seeder inicial carga usuarios, roles, permisos y catálogos de configuración. En una
+base nueva, la cartera queda vacía hasta que se importan los pendientes desde la API
+de la Intendencia. Si ya cargaste datos de demostración, el seeder no los elimina.
+
+Usuarios de demostración que crea el seeder (contraseña inicial `password` en todos):
 
 | Usuario | Rol |
 | --- | --- |
