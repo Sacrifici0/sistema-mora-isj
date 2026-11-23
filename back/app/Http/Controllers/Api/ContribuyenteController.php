@@ -45,7 +45,7 @@ class ContribuyenteController extends Controller
         } catch (HttpClientException|\RuntimeException $e) {
             return response()->json(['message' => 'No se pudo consultar el listado en la Intendencia.'], 502);
         }
-        return response()->json(['data' => $filas, 'sin_origen' => $sinOrigen])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $filas, 'origenes' => $admitidos->values(), 'sin_origen' => $sinOrigen])->header('Cache-Control', 'no-store');
     }
 
     public function show(Contribuyente $contribuyente): ContribuyenteResource

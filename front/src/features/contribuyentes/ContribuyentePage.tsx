@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PendientesContribuyente } from './PendientesContribuyente'
+import { ConveniosPerfil, PendientesContribuyente, usePendientesPerfil, type Fila } from './PendientesContribuyente'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { GestionesFicha as GestionesPadron } from '@/features/gestiones/components/GestionesFicha'
@@ -26,6 +26,9 @@ const pestanas = [
   ['convenios', 'Convenios pendientes', Handshake],
 ] as const
 
+const fechaValidaMora = (fecha?: string | null): fecha is string => !!fecha && fecha !== '1000-01-01'
+const clavePadron = (fuente: string | null, cm?: string) => `${fuente}:${String(cm ?? '').replace(/^0+(?=\d)/, '')}`
+
 export function ContribuyentePage() {
   const { id } = useParams<{ id: string }>()
   return <Perfil key={id} id={id} />
@@ -38,6 +41,7 @@ function Perfil({ id }: { id?: string }) {
   const [padrones, setPadrones] = useState<PadronDetalle[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const pendientes = usePendientesPerfil(contribuyente?.documento?.trim() ? contribuyente.id : undefined, 'facturas')
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -82,6 +86,13 @@ function Perfil({ id }: { id?: string }) {
     }
   }, [padrones])
 
+  const respuesta = pendientes.resultado
+  const informados = useMemo(() => new Map((respuesta?.filas ?? []).map(f => [clavePadron(f.origen, f.CM), f])), [respuesta])
+  const locales = new Set(padrones.flatMap(p => p.deudas.map(d => clavePadron(d.fuente, p.cm))))
+  const completo = !!respuesta?.filas && !respuesta.sinOrigen && !respuesta.filas.some(f => !f.CM || f.IMPORTE_DEUDA == null)
+  const total = completo ? (informados.size ? sumarImportes([...informados.values()].map(f => f.IMPORTE_DEUDA ?? null)) : '0.00') : null
+  const primerVencimiento = [...informados.values()].map(f => f.DEUDA_DESDE).concat(padrones.flatMap(p => p.deudas.map(d => d.fecha_primera_vencida ?? undefined))).filter(fechaValidaMora).sort()[0] ?? ''
+
   return (
     <div className="space-y-6">
       <BotonVolver destinoDirecto="/cartera" />
@@ -118,8 +129,11 @@ function Perfil({ id }: { id?: string }) {
             className="grid items-start gap-4 rounded-sm border border-border bg-card px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)]"
           >
             <div>
-              <p className="text-sm text-muted-foreground">Deuda vencida</p>
-              <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
+               <p className="text-sm text-muted-foreground">{total !== null ? `Deuda informada por ${respuesta?.origenes?.join(' y ')}` : 'Deuda registrada en cartera'}</p>
+               <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total ?? resumen.vencida)}</p>
+               {total !== null && <p className="text-sm text-muted-foreground">{informados.size} {informados.size === 1 ? 'padrón' : 'padrones'} con pendientes</p>}
+               {contribuyente.documento?.trim() && !respuesta && <p role="status" className="text-sm">Consultando deuda por documento…</p>}
+               {respuesta && total === null && <p className="text-sm">Total institucional no disponible. <Button size="sm" variant="ghost" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button></p>}
             </div>
             <div className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
               <ContactosPanel ambito="contribuyentes" entidadId={contribuyente.id} compacto />
@@ -131,16 +145,24 @@ function Perfil({ id }: { id?: string }) {
               {pestanas.map(([valor, texto, Icono]) => <TabsTrigger key={valor} value={valor} className="flex items-center gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none focus-visible:-outline-offset-2"><Icono className="size-4" aria-hidden />{texto}</TabsTrigger>)}
             </TabsList>
           <TabsContent value="padrones" forceMount hidden={tab !== 'padrones'}>
-            {padrones.length ? <div className="space-y-4">{padrones.map(p => <FichaPadron key={p.id} padron={p} />)}</div> : <p>El contribuyente no tiene padrones asociados.</p>}
+            <div className="space-y-4">{padrones.map(p => <FichaPadron key={p.id} padron={p} informados={informados} />)}
+              {[...informados].filter(([clave]) => !locales.has(clave)).map(([clave, f]) => <article key={clave} className="space-y-3 rounded-md border bg-card px-5 py-4">
+                <h4 className="font-heading text-xl font-semibold">Padrón {f.NUMERO_PADRON ?? `CM ${f.CM}`}</h4>
+                <p className="text-sm text-muted-foreground">{[f.origen, `CM ${f.CM}`, f.MATRICULA && `Matrícula ${f.MATRICULA}`, 'Informado por documento'].filter(Boolean).join(' · ')}</p>
+                <div className="flex flex-wrap gap-x-8 gap-y-3"><Cifra etiqueta="Importe informado" valor={formatearImporte(f.IMPORTE_DEUDA)} /><Cifra etiqueta="Facturas vencidas" valor={f.CANT_FACT_VENC ?? SIN_DATO} />
+                  {f.DEUDA_DESDE && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(f.DEUDA_DESDE) ? formatearFecha(f.DEUDA_DESDE) : 'Fecha a verificar'} />}</div>
+              </article>)}
+              {!padrones.length && !informados.size && <p>El contribuyente no tiene padrones registrados en cartera.</p>}
+            </div>
           </TabsContent>
           <TabsContent value="gestiones"><GestionesPerfil persona={contribuyente} padrones={padrones} /></TabsContent>
           <TabsContent value="cobros" forceMount hidden={tab !== 'cobros'}>
-            <CobrosPerfil persona={contribuyente} padrones={padrones} />
+            <CobrosPerfil persona={contribuyente} padrones={padrones} primerVencimiento={primerVencimiento} />
           </TabsContent>
           {(['facturas', 'convenios'] as const).map(tipo => <TabsContent key={tipo} value={tipo}
             forceMount={tipo === 'facturas' && facturasVisitadas ? true : undefined} hidden={tab !== tipo}>
             {contribuyente.documento?.trim()
-              ? <PendientesContribuyente id={contribuyente.id} tipo={tipo} />
+               ? tipo === 'facturas' ? <PendientesContribuyente tipo={tipo} consulta={pendientes} /> : <ConveniosPerfil id={contribuyente.id} />
               : <p className="text-sm text-muted-foreground">El contribuyente no tiene documento asociado.</p>}
           </TabsContent>)}
           </Tabs>
@@ -188,14 +210,15 @@ function GestionesPerfil({ persona, padrones }: PropsPerfil) {
   </section>
 }
 
-function CobrosPerfil({ persona, padrones }: PropsPerfil) {
+function CobrosPerfil({ persona, padrones, primerVencimiento }: PropsPerfil & { primerVencimiento: string }) {
   const [consulta, setConsulta] = useState<ConsultaCobros>()
   const [procesando, setProcesando] = useState(false)
   const peticionCobros = useRef<AbortController | null>(null)
   const [cancelada, setCancelada] = useState(false)
   useEffect(() => () => peticionCobros.current?.abort(), [])
   const [error, setError] = useState('')
-  const [desde, setDesde] = useState(() => padrones.flatMap(p => p.deudas.map(d => d.fecha_primera_vencida)).filter((v): v is string => !!v).sort()[0] ?? '')
+  const [desdeElegido, setDesde] = useState<string>()
+  const desde = desdeElegido ?? primerVencimiento
   const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Montevideo' }).format(new Date())
   const [hasta, setHasta] = useState(hoy)
   const motivo = !persona.documento?.trim() ? 'El contribuyente no tiene documento asociado.' : ''
@@ -241,7 +264,7 @@ function CobrosPerfil({ persona, padrones }: PropsPerfil) {
   </section>
 }
 
-function FichaPadron({ padron }: { padron: PadronDetalle }) {
+function FichaPadron({ padron, informados }: { padron: PadronDetalle; informados: Map<string, Fila> }) {
   const institucional = padron.deudas.some(d => d.institucional)
   return <article className="space-y-4" aria-labelledby={`padron-${padron.id}`}><div className="divide-y divide-border rounded-md border bg-card">
     <header className="space-y-1 px-4 py-4 sm:px-6">
@@ -265,9 +288,10 @@ function FichaPadron({ padron }: { padron: PadronDetalle }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-            <Cifra etiqueta="Deuda vencida" valor={formatearImporte(d.importe_vencido)} />
-            {d.fecha_primera_vencida && <Cifra etiqueta="Primer vencimiento" valor={formatearFecha(d.fecha_primera_vencida)} />}
-            {d.dias_mora != null && <Cifra etiqueta="Antigüedad de la mora" valor={formatearDiasMora(d.dias_mora)} />}
+            <Cifra etiqueta="Deuda registrada en cartera" valor={formatearImporte(d.importe_vencido)} />
+            {informados.has(clavePadron(d.fuente, padron.cm)) && <Cifra etiqueta="Importe informado por documento" valor={formatearImporte(informados.get(clavePadron(d.fuente, padron.cm))?.IMPORTE_DEUDA)} />}
+            {d.fecha_primera_vencida && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(d.fecha_primera_vencida) ? formatearFecha(d.fecha_primera_vencida) : 'Fecha a verificar'} />}
+            {fechaValidaMora(d.fecha_primera_vencida) && d.dias_mora != null && <Cifra etiqueta="Antigüedad de la mora" valor={formatearDiasMora(d.dias_mora)} />}
           </div>
           <dl className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
             <Dato etiqueta="Tributos" valor={d.tributo ?? d.tributos_informados} />

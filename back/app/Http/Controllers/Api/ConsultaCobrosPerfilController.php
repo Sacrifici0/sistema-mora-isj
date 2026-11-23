@@ -29,7 +29,7 @@ class ConsultaCobrosPerfilController
             $desde = $fechas['desde'];
             $hasta = $fechas['hasta'];
         } else {
-            $desde = Deuda::query()->whereIn('padron_id', $padrones->modelKeys())->min('fecha_primera_vencida');
+            $desde = Deuda::query()->whereIn('padron_id', $padrones->modelKeys())->where('fecha_primera_vencida', '<>', '1000-01-01')->min('fecha_primera_vencida');
             $hasta = $hoy->toDateString();
             abort_if(!$desde || $desde > $hasta, 422, 'Seleccioná un período para consultar cobros.');
         }

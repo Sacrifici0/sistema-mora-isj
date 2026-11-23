@@ -8,7 +8,8 @@ import { formatearImporteInformado } from '@/shared/lib/decimal'
 import { formatearFecha, SIN_DATO } from '@/shared/lib/formato'
 import { Facturas } from '@/features/cartera/components/Facturas'
 
-type Fila = {
+export type Fila = {
+  DEUDA_DESDE?: string; MATRICULA?: string; PADTIPO?: string
   origen: string
   CM?: string; NUMERO_PADRON?: string; NUMERO_CONVENIO?: string; CANT_FACT_VENC?: string
   CANT_CUOTAS_VENC?: string; CANT_CUOTAS_CONVENIOS?: string
@@ -52,22 +53,32 @@ function FacturasPorPadron({ filas }: { filas: Fila[] }) {
   </section>
 }
 
-export function PendientesContribuyente({ id, tipo }: { id: number; tipo: 'facturas' | 'convenios' }) {
+export function usePendientesPerfil(id: number | undefined, tipo: 'facturas' | 'convenios') {
   const [revision, setRevision] = useState(0)
-  const [resultado, setResultado] = useState<{ revision: number; filas?: Fila[]; sinOrigen?: boolean }>()
-  const facturas = tipo === 'facturas'
+  const [resultado, setResultado] = useState<{ revision: number; filas?: Fila[]; sinOrigen?: boolean; origenes?: string[] }>()
   useEffect(() => {
+    if (!id) return
     const controlador = new AbortController()
-    api.get<{ data: Fila[]; sin_origen: boolean }>(`/contribuyentes/${id}/pendientes/${tipo}`, { signal: controlador.signal }).then(
-      ({ data, sin_origen }) => { if (!controlador.signal.aborted) setResultado({ revision, filas: data, sinOrigen: sin_origen }) },
+    api.get<{ data: Fila[]; sin_origen: boolean; origenes: string[] }>(`/contribuyentes/${id}/pendientes/${tipo}`, { signal: controlador.signal }).then(
+      ({ data, sin_origen, origenes }) => { if (!controlador.signal.aborted) setResultado({ revision, filas: data, sinOrigen: sin_origen, origenes }) },
       () => { if (!controlador.signal.aborted) setResultado({ revision }) },
     )
     return () => controlador.abort()
   }, [id, tipo, revision])
+  return { resultado: resultado?.revision === revision ? resultado : undefined, reintentar: () => setRevision(r => r + 1) }
+}
 
-  if (resultado?.revision !== revision) return <CargandoConsulta icono={facturas ? Receipt : Handshake} mensaje={`Consultando ${tipo} pendientes…`} />
+export function ConveniosPerfil({ id }: { id: number }) {
+  const consulta = usePendientesPerfil(id, 'convenios')
+  return <PendientesContribuyente tipo="convenios" consulta={consulta} />
+}
+
+export function PendientesContribuyente({ tipo, consulta: { resultado, reintentar } }: { tipo: 'facturas' | 'convenios'; consulta: ReturnType<typeof usePendientesPerfil> }) {
+  const facturas = tipo === 'facturas'
+
+  if (!resultado) return <CargandoConsulta icono={facturas ? Receipt : Handshake} mensaje={`Consultando ${tipo} pendientes…`} />
   if (!resultado.filas) return <div className="space-y-3"><p role="alert">No se pudieron consultar {facturas ? 'las facturas' : 'los convenios'} pendientes.</p>
-    <Button variant="outline" onClick={() => setRevision(r => r + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></div>
+    <Button variant="outline" onClick={reintentar}><ArrowClockwise aria-hidden />Reintentar</Button></div>
   const aviso = resultado.sinOrigen && <p className="text-sm text-muted-foreground">Solo se pueden consultar deudas con origen Geo Tributo o SUCIVE identificado.</p>
   if (!resultado.filas.length) return aviso || <p className="text-sm text-muted-foreground">{facturas ? 'Sin facturas pendientes.' : 'Sin convenios con cuotas vencidas.'}</p>
   if (facturas) return <>{aviso}<FacturasPorPadron filas={resultado.filas} /></>

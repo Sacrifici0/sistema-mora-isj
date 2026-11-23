@@ -122,7 +122,7 @@ class ClienteInstitucional
             'facturas' => 'facturas/pendientes',
             'convenios' => 'convenios/pendientes',
         };
-        $campos = $tipo === 'facturas' ? ['CM', 'NUMERO_PADRON', 'CANT_FACT_VENC'] : ['NUMERO_CONVENIO', 'CANT_CUOTAS_VENC', 'CANT_CUOTAS_CONVENIOS'];
+        $campos = $tipo === 'facturas' ? ['CM', 'NUMERO_PADRON', 'CANT_FACT_VENC', 'DEUDA_DESDE', 'MATRICULA', 'PADTIPO'] : ['NUMERO_CONVENIO', 'CANT_CUOTAS_VENC', 'CANT_CUOTAS_CONVENIOS'];
         $permitidos = array_flip([...$campos, 'ULTIMO_VENCIMIENTO', 'IMPORTE_DEUDA']);
         $resultado = [];
         foreach ($this->paginasParaImportar($endpoint, ['documento' => $documento], 100, reintentarHttp: false) as $filas) {
