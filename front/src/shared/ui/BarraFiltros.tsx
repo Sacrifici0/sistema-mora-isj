@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CaretDown, Funnel, FunnelX, MagnifyingGlass } from '@phosphor-icons/react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
@@ -13,29 +13,44 @@ export function BarraFiltros({ children }: { children: ReactNode }) {
 }
 
 /** Enter aplica la búsqueda; el nombre «Buscar» queda dentro del campo y le da su etiqueta accesible. */
-export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength, etiquetaAlReposo = false }: {
+export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength, consultaAplicada }: {
   valor: string
   onCambiar: (valor: string) => void
   onBuscar: (valor: string) => void
   /** Qué se puede buscar; se anuncia junto a «Buscar» sin ocupar el campo. */
   ayuda: string
   maxLength?: number
-  etiquetaAlReposo?: boolean
+  /** En búsquedas automáticas, es el texto que ya filtra los resultados. */
+  consultaAplicada?: string
 }) {
+  const automatica = consultaAplicada !== undefined
+  const temporizador = useRef<number | undefined>(undefined)
+  const buscarTrasPausa = useEffectEvent((q: string) => onBuscar(q))
+  useEffect(() => {
+    const q = valor.trim()
+    if (consultaAplicada === undefined || q === consultaAplicada || !q) return
+    temporizador.current = window.setTimeout(() => buscarTrasPausa(q), 400)
+    return () => window.clearTimeout(temporizador.current)
+  }, [valor, consultaAplicada])
+
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    onBuscar(valor.trim())
+    window.clearTimeout(temporizador.current)
+    if (valor.trim() !== consultaAplicada) onBuscar(valor.trim())
   }
   return (
     <form className="min-w-64 flex-1" onSubmit={enviar} role="search">
       <label className="flex h-10 items-center gap-2 rounded-lg border-[1.5px] border-border-strong bg-background px-3 text-sm focus-within:ring-2 focus-within:ring-ring">
         <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className={etiquetaAlReposo ? 'sr-only' : 'shrink-0 font-semibold'}>Buscar<span className="sr-only"> por {ayuda}</span></span>
+        <span className={automatica ? 'sr-only' : 'shrink-0 font-semibold'}>Buscar<span className="sr-only"> por {ayuda}</span></span>
         <Input
           type="search"
-          placeholder={etiquetaAlReposo ? 'Buscar' : undefined}
+          placeholder={automatica ? 'Buscar' : undefined}
           value={valor}
-          onChange={(e) => onCambiar(e.target.value)}
+          onChange={(e) => {
+            onCambiar(e.target.value)
+            if (consultaAplicada && !e.target.value.trim()) onBuscar('')
+          }}
           maxLength={maxLength}
           className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus:placeholder:text-transparent focus-visible:ring-0"
         />

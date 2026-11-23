@@ -50,7 +50,7 @@ export function SeguimientoPage() {
   return (
     <div className="space-y-4">
       <BarraFiltros>
-        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="nombre o descripción de la muestra" />
+        <CampoBusqueda consultaAplicada={url.q} valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="nombre o descripción de la muestra" />
         <FiltroSelect etiqueta="Estado" valor={url.estado} opciones={[{ valor: 'activa', texto: 'Activas' }, { valor: 'archivada', texto: 'Archivadas' }]} onCambiar={estado => actualizar({ estado })} />
         {puede('gestionar_seguimiento') && <Button className="h-10 rounded-lg" onClick={() => setCreando(true)}><Plus aria-hidden />Nueva muestra</Button>}
       </BarraFiltros>

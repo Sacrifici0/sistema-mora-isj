@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatearEntero } from '@/shared/lib/formato'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
@@ -96,7 +96,6 @@ export function CarteraPage() {
   const [url, actualizar] = useEstadoUrl(DEFECTOS)
   const filtros = aFiltros(url)
   const [busqueda, setBusqueda] = useState(url.q)
-  const temporizadorBusqueda = useRef<number | undefined>(undefined)
   const [qAplicada, setQAplicada] = useState(url.q)
   if (url.q !== qAplicada) {
     // Atrás y Adelante cambian la URL: el campo sigue a la búsqueda aplicada.
@@ -104,18 +103,6 @@ export function CarteraPage() {
     setBusqueda(url.q)
   }
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
-
-  useEffect(() => {
-    const q = busqueda.trim()
-    if (!q || q === url.q) return
-    temporizadorBusqueda.current = window.setTimeout(() => actualizar({ q }), 400)
-    return () => window.clearTimeout(temporizadorBusqueda.current)
-  }, [busqueda, url.q, actualizar])
-
-  function buscarAhora(q: string) {
-    window.clearTimeout(temporizadorBusqueda.current)
-    if (q !== url.q) actualizar({ q })
-  }
 
   const [revision, setRevision] = useState(0)
   const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
@@ -160,10 +147,7 @@ export function CarteraPage() {
   return (
     <div className="space-y-4">
       <BarraFiltros>
-        <CampoBusqueda etiquetaAlReposo valor={busqueda} onCambiar={valor => {
-          setBusqueda(valor)
-          if (!valor.trim()) buscarAhora('')
-        }} onBuscar={buscarAhora} ayuda="CM, documento, padrón o nombre" />
+        <CampoBusqueda consultaAplicada={url.q} valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="CM, documento, padrón o nombre" />
         <FiltroSelect
           etiqueta="Segmento"
           valor={segmento}

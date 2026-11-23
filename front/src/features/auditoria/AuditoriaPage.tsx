@@ -55,7 +55,7 @@ export function AuditoriaPage() {
   return (
     <div className="space-y-4">
       <BarraFiltros>
-        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => aplicar({ q })} ayuda="Acción, usuario o registro" maxLength={100} />
+        <CampoBusqueda consultaAplicada={filtros.q} valor={busqueda} onCambiar={setBusqueda} onBuscar={q => aplicar({ q })} ayuda="Acción, usuario o registro" maxLength={100} />
         <FiltroSelect etiqueta="Usuario" valor={filtros.user_id} opciones={opciones?.usuarios.map(u => ({ valor: String(u.id), texto: u.nombre })) ?? []} onCambiar={v => aplicar({ user_id: v })} />
         <FiltroSelect etiqueta="Operación" valor={filtros.tipo_operacion} opciones={(opciones?.tipos_operacion ?? []).map(t => ({ valor: t, texto: etiquetaOperacionAuditoria(t) }))} onCambiar={v => aplicar({ tipo_operacion: v })} />
         <FiltroSelect etiqueta="Resultado" valor={filtros.resultado} opciones={[{ valor: 'EXITOSA', texto: 'Exitosa' }, { valor: 'FALLIDA', texto: 'Fallida' }]} onCambiar={v => aplicar({ resultado: v })} />
