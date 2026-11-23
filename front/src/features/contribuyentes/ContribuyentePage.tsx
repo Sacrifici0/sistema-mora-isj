@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { BotonVolver } from '@/shared/ui/BotonVolver'
+import { CargandoConsulta } from '@/shared/ui/CargandoConsulta'
 import { ArrowClockwise, Receipt, MapPin, Handshake, MagnifyingGlass, CircleNotch, X, NotePencil, Money } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
@@ -87,6 +88,7 @@ function Perfil({ id }: { id?: string }) {
   }, [padrones])
 
   const respuesta = pendientes.resultado
+  const consultandoPendientes = !!contribuyente?.documento?.trim() && !respuesta
   const informados = useMemo(() => new Map((respuesta?.filas ?? []).map(f => [clavePadron(f.origen, f.CM), f])), [respuesta])
   const locales = new Set(padrones.flatMap(p => p.deudas.map(d => clavePadron(d.fuente, p.cm))))
   const completo = !!respuesta?.filas && !respuesta.sinOrigen && !respuesta.filas.some(f => !f.CM || f.IMPORTE_DEUDA == null)
@@ -128,14 +130,18 @@ function Perfil({ id }: { id?: string }) {
             aria-label="Deuda y contactos del contribuyente"
             className="grid items-start gap-4 rounded-sm border border-border bg-card px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)]"
           >
-            <div>
-               <p className="text-sm text-muted-foreground">{total !== null ? `Deuda informada por ${respuesta?.origenes?.join(' y ')}` : 'Deuda registrada en cartera'}</p>
+             {consultandoPendientes ? <div role="status" className="space-y-2">
+               <span className="sr-only">Consultando el total de deuda y la cantidad de padrones…</span>
+               <Skeleton className="h-4 w-44" />
+               <Skeleton className="h-9 w-36" />
+               <Skeleton className="h-4 w-40" />
+             </div> : <div>
+                <p className="text-sm text-muted-foreground">{total !== null ? `Deuda informada por ${respuesta?.origenes?.join(' y ')}` : 'Deuda registrada en cartera'}</p>
                <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total ?? resumen.vencida)}</p>
                {total !== null && <p className="text-sm text-muted-foreground">{informados.size} {informados.size === 1 ? 'padrón' : 'padrones'} con pendientes</p>}
-               {contribuyente.documento?.trim() && !respuesta && <p role="status" className="text-sm">Consultando deuda por documento…</p>}
                {respuesta && total === null && <p className="text-sm">Total institucional no disponible. <Button size="sm" variant="ghost" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button></p>}
-            </div>
-            <div className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+             </div>}
+             <div className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
               <ContactosPanel ambito="contribuyentes" entidadId={contribuyente.id} compacto />
             </div>
           </section>
@@ -152,7 +158,14 @@ function Perfil({ id }: { id?: string }) {
                 <div className="flex flex-wrap gap-x-8 gap-y-3"><Cifra etiqueta="Importe informado" valor={formatearImporte(f.IMPORTE_DEUDA)} /><Cifra etiqueta="Facturas vencidas" valor={f.CANT_FACT_VENC ?? SIN_DATO} />
                   {f.DEUDA_DESDE && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(f.DEUDA_DESDE) ? formatearFecha(f.DEUDA_DESDE) : 'Fecha a verificar'} />}</div>
               </article>)}
-              {!padrones.length && !informados.size && <p>El contribuyente no tiene padrones registrados en cartera.</p>}
+              {consultandoPendientes
+                ? <CargandoConsulta icono={MapPin} mensaje="Consultando padrones en la API…" />
+                : respuesta && !respuesta.filas
+                  ? <div className="flex flex-wrap items-center gap-3">
+                      <p role="alert">No se pudieron consultar los padrones en la API.</p>
+                      <Button variant="outline" size="sm" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button>
+                    </div>
+                  : !padrones.length && !informados.size && <p>El contribuyente no tiene padrones registrados en cartera.</p>}
             </div>
           </TabsContent>
           <TabsContent value="gestiones"><GestionesPerfil persona={contribuyente} padrones={padrones} /></TabsContent>
