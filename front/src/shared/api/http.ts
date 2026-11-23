@@ -162,7 +162,7 @@ export const api = {
   post: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('POST', ruta, cuerpo),
   put: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PUT', ruta, cuerpo),
   patch: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PATCH', ruta, cuerpo),
-  delete: <T>(ruta: string) => mutar<T>('DELETE', ruta),
+  delete: <T>(ruta: string, datos?: unknown) => mutar<T>('DELETE', ruta, datos),
 }
 
 export { ApiError }

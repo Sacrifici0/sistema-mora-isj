@@ -95,7 +95,7 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
                 <td className="px-3 py-3">
                   {fila.contribuyente.id !== null ? <Link
                     to={`/contribuyentes/${fila.contribuyente.id}`}
-                    className="block max-w-[18rem] truncate font-medium underline-offset-2 hover:text-marca-texto hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="block max-w-[18rem] truncate font-medium underline underline-offset-2 hover:text-marca-texto focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {fila.contribuyente.nombre ?? 'Nombre no informado'}
                   </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}

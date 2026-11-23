@@ -68,8 +68,10 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
             ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad');
         Route::put('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'update'])->whereNumber('contacto');
         Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
+        Route::post('/contactos/{contacto}/reactivar', [\App\Http\Controllers\Api\ContactoController::class, 'reactivar'])->whereNumber('contacto');
     });
     Route::middleware('can:ver_cartera')->group(function () {
+        Route::get('/contribuyentes/{contribuyente}/contactos/historial', [\App\Http\Controllers\Api\ContactoController::class, 'historial'])->whereNumber('contribuyente');
         Route::get('/facturas', \App\Http\Controllers\Api\FacturasController::class);
         Route::middleware('can:confirmar_pagos')->group(function () {
             $revision = \App\Http\Controllers\Api\RevisionPendienteController::class;

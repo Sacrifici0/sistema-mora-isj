@@ -129,10 +129,12 @@ class IteracionUnoPendientesTest extends TestCase
         $this->actingAs($this->usuarioCon('ver_cartera'));
         $this->putJson('/api/contactos/'.$correo->id, ['tipo' => 'Email', 'valor' => 'corregido@example.test'])->assertForbidden();
         $this->deleteJson('/api/contactos/'.$telefono->id)->assertForbidden();
+        $this->postJson('/api/contactos/'.$telefono->id.'/reactivar')->assertForbidden();
         $this->postJson('/api/padrones/'.$padron->id.'/contactos', ['tipo' => 'Email', 'valor' => 'nuevo@example.test'])->assertForbidden();
         $this->actingAs($this->usuarioCon('ver_cartera', 'editar_contactos'));
         $this->putJson('/api/contactos/'.$correo->id, ['tipo' => 'Email', 'valor' => 'corregido@example.test', 'principal' => true])->assertOk();
-        $this->deleteJson('/api/contactos/'.$telefono->id)->assertNoContent();
+        $this->deleteJson('/api/contactos/'.$telefono->id)->assertUnprocessable();
+        $this->deleteJson('/api/contactos/'.$telefono->id, ['motivo_baja' => 'Número incorrecto'])->assertNoContent();
         $this->importar();
         $this->importar(['TELEFONO' => '099-123-456', 'EMAIL' => 'PERSONA@example.test']);
         $this->assertDatabaseCount('contactos', 2);
@@ -142,11 +144,31 @@ class IteracionUnoPendientesTest extends TestCase
         $this->postJson('/api/padrones/'.$padron->id.'/contactos', ['tipo' => 'Email', 'valor' => 'CORREGIDO@example.test'])->assertUnprocessable();
         $nuevo = $this->postJson('/api/padrones/'.$padron->id.'/contactos', ['tipo' => 'Email', 'valor' => 'nuevo@example.test'])->assertCreated()->json('id');
         $this->putJson('/api/contactos/'.$nuevo, ['tipo' => 'Email', 'valor' => 'no-es-correo'])->assertUnprocessable();
-        $this->deleteJson('/api/contactos/'.$nuevo)->assertNoContent();
+        $this->deleteJson('/api/contactos/'.$nuevo, ['motivo_baja' => 'Correo en desuso'])->assertNoContent();
         $this->assertDatabaseHas('auditorias', ['entidad' => 'contactos', 'entidad_id' => $correo->id, 'tipo_operacion' => 'ACTUALIZAR']);
-        $this->assertDatabaseHas('auditorias', ['entidad' => 'contactos', 'entidad_id' => $telefono->id, 'tipo_operacion' => 'ELIMINAR']);
+        $this->assertDatabaseHas('auditorias', ['entidad' => 'contactos', 'entidad_id' => $telefono->id, 'accion' => 'Dar de baja contacto']);
+        $this->assertSame('Número incorrecto', $telefono->fresh()->motivo_baja);
+        $this->postJson('/api/contactos/'.$telefono->id.'/reactivar')->assertNoContent();
+        $this->assertDatabaseHas('contactos', ['id' => $telefono->id, 'estado' => 'activo', 'principal' => false, 'motivo_baja' => null]);
+        $this->assertDatabaseHas('auditorias', ['entidad' => 'contactos', 'entidad_id' => $telefono->id, 'accion' => 'Reactivar contacto']);
         $this->postJson('/api/contribuyentes/'.$padron->contribuyente_id.'/contactos', ['tipo' => 'Llamada', 'valor' => '091222333'])->assertCreated();
         $this->getJson('/api/contribuyentes/'.$padron->contribuyente_id.'/contactos')->assertOk()->assertJsonCount(3);
+    }
+
+    public function test_historial_conserva_al_creador_original_despues_de_la_reactivacion(): void
+    {
+        $persona = Contribuyente::factory()->create();
+        $ruta = '/api/contribuyentes/'.$persona->id.'/contactos';
+        $creador = $this->usuarioCon('ver_cartera', 'editar_contactos');
+        $this->actingAs($creador);
+        $id = $this->postJson($ruta, ['tipo' => 'Email', 'valor' => 'prueba@example.test'])->assertCreated()->json('id');
+        $operador = $this->usuarioCon('ver_cartera', 'editar_contactos');
+        $this->actingAs($operador);
+        $this->deleteJson('/api/contactos/'.$id, ['motivo_baja' => 'Sin uso'])->assertNoContent();
+        $this->postJson('/api/contactos/'.$id.'/reactivar')->assertNoContent();
+        $this->getJson($ruta.'/historial')->assertOk()->assertJsonPath('0.creador', $creador->name)
+            ->assertJsonPath('0.eventos.0.responsable', $creador->name)->assertJsonPath('0.eventos.1.motivo', 'Sin uso')
+            ->assertJsonPath('0.eventos.2.accion', 'Reactivación')->assertJsonPath('0.eventos.2.responsable', $operador->name);
     }
 
     public function test_contacto_local_coincidente_conserva_procedencia_y_no_se_recrea_tras_editarlo(): void
@@ -163,7 +185,7 @@ class IteracionUnoPendientesTest extends TestCase
         $this->importar(['TELEFONO' => null]);
         $this->assertDatabaseCount('contactos', 1);
         $this->assertSame('local-corregido@example.test', $local->fresh()->valor);
-        $this->deleteJson('/api/contactos/'.$local->id)->assertNoContent();
+        $this->deleteJson('/api/contactos/'.$local->id, ['motivo_baja' => 'Dirección incorrecta'])->assertNoContent();
         $this->importar(['TELEFONO' => null]);
         $this->assertSame('baja', $local->fresh()->estado);
         $this->assertDatabaseCount('contactos', 1);
