@@ -4,6 +4,8 @@ export const permisosConfiguracion: Record<string, string> = {
   'clasificaciones-mora': 'administrar_clasificaciones_mora',
   'tipos-accion': 'administrar_tipos_accion',
   canales: 'administrar_canales',
+    'seguimiento-cobros': 'administrar_seguimiento_cobros',
+
 }
 
 export function puedeAcceder(perfil: PerfilAcceso, ruta: string): boolean {

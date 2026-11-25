@@ -20,6 +20,7 @@ final class CatalogoPermisos
         'administrar_tipos_accion' => 'Administrar tipos de acción',
         'administrar_canales' => 'Administrar canales',
         'administrar_clasificaciones_mora' => 'Administrar clasificaciones y rangos de mora',
+        'administrar_seguimiento_cobros' => 'Administrar período de seguimiento de cobros',
         'ver_auditoria' => 'Ver auditoría',
         'exportar' => 'Exportar datos',
         'ver_sincronizacion' => 'Ver estado de la sincronización',
