@@ -9,6 +9,7 @@ import { RolesPermisosPage } from './roles/RolesPermisosPage'
 import { AccesoDenegado } from '@/shared/auth/AccesoDenegado'
 import { puedeAcceder } from '@/shared/auth/accesos'
 import { ProgramacionMensualPage } from './sincronizacion/ProgramacionMensualPage'
+import { SeguimientoCobrosPage } from './cobros/SeguimientoCobrosPage'
 
 const paginas = {
   'clasificaciones-mora': ClasificacionesMoraPage,
@@ -17,6 +18,7 @@ const paginas = {
   canales: CanalesPage,
   'roles-permisos': RolesPermisosPage,
   sincronizacion: ProgramacionMensualPage,
+  'seguimiento-cobros': SeguimientoCobrosPage,
 }
 
 /** Cada subopción vive en el menú lateral; `/configuracion` lleva a la primera permitida. */

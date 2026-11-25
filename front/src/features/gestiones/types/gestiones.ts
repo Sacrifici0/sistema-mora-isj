@@ -81,6 +81,14 @@ export type RespuestaCobrosGestion = {
   fuente: string
   desde: string
   hasta: string
+
+  periodo_seguimiento: {
+    cantidad: number
+    unidad: 'dias' | 'semanas' | 'meses'
+    version: number
+  }
+
+  fecha_limite: string
   consultado_en: string
   estado: EstadoCobrosGestion
   hay_pago_posterior: boolean

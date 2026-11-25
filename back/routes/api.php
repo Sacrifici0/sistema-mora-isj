@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\GestionController;
 use App\Http\Controllers\Api\SincronizacionController;
 use App\Http\Controllers\Api\ConsultaCobrosGestionController;
+use App\Http\Controllers\Api\ConfiguracionSeguimientoCobrosController;
 
 Route::get('/health', function () {
     try {
@@ -55,8 +56,17 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/clasificaciones-mora/{clasificacion}', [$controller, 'show'])->whereNumber('clasificacion');
         Route::put('/clasificaciones-mora/{clasificacion}', [$controller, 'update'])->whereNumber('clasificacion');
         Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
+        
                 
     });
+
+    Route::middleware('can:administrar_seguimiento_cobros')
+        ->prefix('configuracion/seguimiento-cobros')
+        ->controller(ConfiguracionSeguimientoCobrosController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::put('/', 'update');
+        });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');

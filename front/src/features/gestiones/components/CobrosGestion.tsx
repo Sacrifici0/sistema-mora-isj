@@ -22,6 +22,21 @@ type Props = {
   gestionId: number
 }
 
+function describirPeriodo(
+  cantidad: number,
+  unidad: 'dias' | 'semanas' | 'meses'
+): string {
+  const nombres = {
+    dias: ['día', 'días'],
+    semanas: ['semana', 'semanas'],
+    meses: ['mes', 'meses'],
+  }
+
+  return `${cantidad} ${
+    nombres[unidad][cantidad === 1 ? 0 : 1]
+  }`
+}
+
 export function CobrosGestion({ gestionId }: Props) {
   const [resultado, setResultado] =
     useState<RespuestaCobrosGestion | null>(null)
@@ -61,9 +76,9 @@ export function CobrosGestion({ gestionId }: Props) {
 
       {!resultado && !error && (
         <p className="text-sm text-muted-foreground">
-        Consultá si se registraron pagos en el padrón
-        durante el primer mes posterior a la gestión.
-        </p>
+    Consultá si se registraron pagos en el padrón
+    dentro del período de seguimiento configurado.
+</p>
       )}
 
       {error && (
@@ -82,15 +97,31 @@ export function CobrosGestion({ gestionId }: Props) {
         <div className="space-y-3 rounded-md border p-3">
 
           <div className="space-y-1 text-sm
-                          text-muted-foreground">
-            <p>CM: {resultado.cm}</p>
+                text-muted-foreground">
 
-            <p>
-              Período: {formatearFecha(resultado.desde)}
-              {' — '}
-              {formatearFecha(resultado.hasta)}
-            </p>
-          </div>
+  <p>CM: {resultado.cm}</p>
+
+  <p>
+    Seguimiento configurado:{' '}
+    {describirPeriodo(
+      resultado.periodo_seguimiento.cantidad,
+      resultado.periodo_seguimiento.unidad
+    )}
+  </p>
+
+  <p>
+    Período consultado:{' '}
+    {formatearFecha(resultado.desde)}
+    {' — '}
+    {formatearFecha(resultado.hasta)}
+  </p>
+
+  <p>
+    Fecha límite del seguimiento:{' '}
+    {formatearFecha(resultado.fecha_limite)}
+  </p>
+
+</div>
 
           {resultado.estado === 'PAGO_POSTERIOR' && (
             <div className="flex items-start gap-2
@@ -197,12 +228,12 @@ export function CobrosGestion({ gestionId }: Props) {
           )}
 
           <p className="text-xs text-muted-foreground">
-            El seguimiento comprende un mes desde la fecha
-            de la gestión. La consulta informa el último cobro
-            del padrón dentro de ese período. Un pago posterior
-            no implica necesariamente que sea consecuencia
-            de la gestión.
-            </p>
+  El seguimiento se calcula desde la fecha de la gestión
+  según el período configurado, sin superar el día actual.
+  La consulta informa el último cobro del padrón dentro
+  del período consultado. Un pago posterior no implica
+  necesariamente que sea consecuencia de la gestión.
+</p>
         </div>
       )}
 

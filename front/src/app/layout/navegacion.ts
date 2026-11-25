@@ -17,6 +17,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { pestanasConfiguracion } from '../../features/configuracion/permisos.ts'
+import { Money } from '@phosphor-icons/react'
 
 const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'], Icon> = {
   'clasificaciones-mora': ChartBar,
@@ -25,6 +26,7 @@ const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'
   usuarios: Users,
   'roles-permisos': ShieldCheck,
   sincronizacion: Clock,
+  'seguimiento-cobros': Money,
 }
 
 export type ItemNav = {

@@ -14,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class ConsultaCobrosGestionService
 {
     public function __construct(
-        private readonly ClienteInstitucional $cliente
+    private readonly ClienteInstitucional $cliente,
+    private readonly ConfiguracionSeguimientoCobrosService $configuracion
     ) {}
 
     public function consultar(Accion $accion): array
@@ -56,8 +57,14 @@ class ConsultaCobrosGestionService
             ]);
         }
 
-        // Ventana de seguimiento de un mes desde la gestión.
-        $fechaLimite = $fechaGestion->addMonthNoOverflow();
+        // Obtener la configuración vigente.
+        $periodo = $this->configuracion->obtener();
+
+        // Calcular el límite según la regla de negocio.
+        $fechaLimite = $this->configuracion->calcularFechaLimite(
+            $fechaGestion,
+            $periodo
+        );
 
         // No consultar fechas posteriores al día actual.
         $fechaHasta = $fechaLimite->lessThan($ahora)
@@ -158,15 +165,24 @@ class ConsultaCobrosGestionService
 
         // 8. Devolver el resultado al controlador.
         return [
-            'gestion_id' => $accion->id,
-            'cm' => $cm,
-            'fuente' => $origen,
-            'desde' => $desde,
-            'hasta' => $hasta,
-            'consultado_en' => $ahora->toIso8601String(),
-            'estado' => $estado,
-            'hay_pago_posterior' => $hayPagoPosterior,
-            'cobros' => $cobros,
-        ];
+    'gestion_id' => $accion->id,
+    'cm' => $cm,
+    'fuente' => $origen,
+    'desde' => $desde,
+    'hasta' => $hasta,
+
+    'periodo_seguimiento' => [
+        'cantidad' => $periodo->cantidad,
+        'unidad' => $periodo->unidad,
+        'version' => $periodo->version,
+    ],
+
+    'fecha_limite' => $fechaLimite->toDateString(),
+
+    'consultado_en' => $ahora->toIso8601String(),
+    'estado' => $estado,
+    'hay_pago_posterior' => $hayPagoPosterior,
+    'cobros' => $cobros,
+];
     }
 }

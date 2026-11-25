@@ -76,3 +76,4 @@ export function consultarCobrosGestion(
     `/gestiones/${id}/cobros`
   )
 }
+
