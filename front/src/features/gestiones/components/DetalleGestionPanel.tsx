@@ -27,6 +27,7 @@ import { EstadoGestion } from './TablaGestiones'
 import { EditarGestionPanel } from './EditarGestionPanel'
 import { ObservarGestionPanel } from './ObservarGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
+import { CobrosGestion } from './CobrosGestion'
 
 type Props = {
   gestionId: number | null
@@ -205,6 +206,10 @@ export function DetalleGestionPanel({
                 {detalle.descripcion || 'Sin descripción.'}
               </p>
             </Seccion>
+            <CobrosGestion
+              key={detalle.id}
+              gestionId={detalle.id}
+            />
 
             <Seccion titulo={`Revisiones (${detalle.revisiones.length})`}>
               <Lista

@@ -60,3 +60,29 @@ export type OpcionesFiltrosGestiones = {
 }
 
 export type RespuestaGestiones = { data: Gestion[]; meta: MetaPaginacion }
+export type EstadoCobrosGestion =
+  | 'PAGO_POSTERIOR'
+  | 'HORARIO_INDETERMINADO'
+  | 'COBRO_INFORMADO'
+  | 'SIN_COBROS'
+
+export type CobroGestion = {
+  cm: string
+  numero_cobro: string
+  fecha_cobro: string
+  hora_cobro: string | null
+  importe_informado: string | null
+  motivo_anulacion: string | null
+}
+
+export type RespuestaCobrosGestion = {
+  gestion_id: number
+  cm: string
+  fuente: string
+  desde: string
+  hasta: string
+  consultado_en: string
+  estado: EstadoCobrosGestion
+  hay_pago_posterior: boolean
+  cobros: CobroGestion[]
+}

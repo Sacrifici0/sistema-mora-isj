@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AccionesDisponiblesController;
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\GestionController;
 use App\Http\Controllers\Api\SincronizacionController;
+use App\Http\Controllers\Api\ConsultaCobrosGestionController;
 
 Route::get('/health', function () {
     try {
@@ -54,6 +55,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/clasificaciones-mora/{clasificacion}', [$controller, 'show'])->whereNumber('clasificacion');
         Route::put('/clasificaciones-mora/{clasificacion}', [$controller, 'update'])->whereNumber('clasificacion');
         Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
+                
     });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -89,6 +91,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/gestiones/filtros', [GestionController::class, 'filtros']);
         Route::get('/gestiones', [GestionController::class, 'index']);
         Route::get('/gestiones/{accion}', [GestionController::class, 'show']);
+        Route::get('/gestiones/{accion}/cobros', ConsultaCobrosGestionController::class)->whereNumber('accion')->middleware('throttle:6,1');
     });
 
     Route::patch(
