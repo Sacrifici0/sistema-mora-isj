@@ -6,5 +6,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY ipsec.conf /etc/ipsec.conf
 RUN ln -sf /run/ipsec.secrets /etc/ipsec.secrets
 COPY probar.sh /usr/local/bin/probar
-RUN sed -i 's/\r$//' /usr/local/bin/probar && chmod 755 /usr/local/bin/probar
+RUN sed -i 's/\r$//' /etc/ipsec.conf /usr/local/bin/probar && chmod 755 /usr/local/bin/probar
 ENTRYPOINT ["/usr/local/bin/probar"]

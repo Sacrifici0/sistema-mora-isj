@@ -23,6 +23,18 @@ Si la imagen no está disponible, construíla desde la raíz del repositorio con
 
 Ingresá primero la clave precompartida vigente y después la contraseña del **usuario VPN**, no la de SSH. No se muestran al escribirlas. El archivo de secretos se crea en memoria dentro del contenedor. La consulta HTTPS también se hace dentro del contenedor; no hace falta abrir el navegador.
 
+### Guardar las claves en esta PC (opcional)
+
+Desde la raíz del repositorio en PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\infra\vpn-prueba\guardar-claves.ps1
+$archivo = Join-Path $env:LOCALAPPDATA 'MoraVPN\credenciales.txt'
+docker run --rm --cap-add NET_ADMIN --tmpfs /run --mount "type=bind,source=$archivo,target=/run/credenciales-vpn,readonly" mora-vpn-prueba
+```
+
+El primer comando pide ambas claves una sola vez. Se guardan sin cifrar, fuera del repositorio, con permisos para tu cuenta de Windows. Repetí el primer comando para cambiarlas o usá `Remove-Item -LiteralPath $archivo` para borrarlas. Sin el montaje, sigue disponible el ingreso interactivo con `-it`.
+
 ## Cómo interpretar el próximo intento
 
 | Resultado | Interpretación y próximo paso |
