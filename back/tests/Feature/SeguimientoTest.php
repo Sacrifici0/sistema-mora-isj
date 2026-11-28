@@ -62,14 +62,44 @@ class SeguimientoTest extends TestCase
         return $id;
     }
 
-    private function crearMuestra(array $padrones): Muestra
-    {
-        $id = $this->postJson('/api/muestras', [
-            'nombre' => 'Muestra', 'tipo' => 'individual', 'padron_ids' => array_map(fn ($p) => $p->id, $padrones),
-        ])->assertCreated()->json('data.id');
+private function procesarJobSeguimiento(): void
+{
+    $this->artisan('queue:work', [
+        'connection' => 'seguimiento',
+        '--queue' => 'seguimiento',
+        '--once' => true,
+        '--tries' => 1,
+    ])->assertSuccessful();
+}
 
-        return Muestra::findOrFail($id);
-    }
+private function crearMuestra(array $padrones): Muestra
+{
+    $id = $this->postJson('/api/muestras', [
+        'nombre' => 'Muestra',
+        'tipo' => 'individual',
+        'padron_ids' => array_map(fn ($p) => $p->id, $padrones),
+    ])->assertStatus(202)->json('data.id');
+
+    $muestra = Muestra::findOrFail($id);
+
+    $this->assertSame(
+        Muestra::GENERACION_PENDIENTE,
+        $muestra->estado_generacion
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $muestra->refresh();
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->estado_generacion
+    );
+
+    $this->assertCount(1, $muestra->cortes);
+
+    return $muestra;
+}
 
     private function fila(CorteMuestra|int $corte, Padron $padron): object
     {
@@ -129,31 +159,143 @@ class SeguimientoTest extends TestCase
         $this->assertSame([$padron->id], $muestra->padrones()->pluck('padrones.id')->all());
     }
 
-    public function test_la_muestra_por_rango_deja_integrantes_fijos(): void
-    {
-        $dentro = $this->padron('1', dias: 30);
-        $this->padron('2', dias: 400);
-        $desde = now('America/Montevideo')->subDays(60)->toDateString();
-        $hasta = now('America/Montevideo')->toDateString();
+    public function test_la_muestra_de_cartera_deja_integrantes_fijos(): void
+{
+    $geo = $this->padron('1', 1000);
+    Deuda::where('padron_id', $geo->id)->update([
+    'estado' => 'pendiente',
+]);
 
-        $this->getJson("/api/muestras/previsualizar?desde=$desde&hasta=$hasta")->assertOk()->assertJsonPath('padrones', 1);
+    $sucive = Fuente::factory()->create([
+        'nombre' => 'SUCIVE',
+    ]);
 
-        $id = $this->postJson('/api/muestras', ['nombre' => 'Rango', 'tipo' => 'rango', 'desde' => $desde, 'hasta' => $hasta])
-            ->assertCreated()->assertJsonPath('data.padrones_count', 1)->json('data.id');
-        $muestra = Muestra::findOrFail($id);
-        $this->assertSame($desde, $muestra->criterio['desde']);
+    $vehiculo = Padron::factory()->create([
+        'cm' => '2',
+        'fuente_id' => $sucive->id,
+    ]);
 
-        $this->padron('3', dias: 10);
-        $corte = $this->corteManual($muestra);
+    Deuda::factory()->vencida(30, 2000)->create([
+    'padron_id' => $vehiculo->id,
+    'fuente_id' => $sucive->id,
+    'estado' => 'pendiente',
+]);
 
-        $this->assertSame([$dentro->id], DB::table('corte_padrones')->where('corte_id', $corte->id)->pluck('padron_id')->all());
-    }
+    // Padrón que no aparece en la última importación.
+    $ausente = $this->padron('3', 500);
 
-    public function test_rechaza_un_rango_sin_padrones(): void
-    {
-        $this->postJson('/api/muestras', ['nombre' => 'Rango', 'tipo' => 'rango', 'desde' => '2000-01-01', 'hasta' => '2000-01-02'])
-            ->assertUnprocessable()->assertJsonValidationErrors('desde');
-    }
+Deuda::where('padron_id', $ausente->id)->update([
+    'estado' => 'pendiente',
+]);
+
+    $this->importacion(['1' => []]);
+
+    $importacionSucive = DB::table(
+        'importaciones_institucionales'
+    )->insertGetId([
+        'fuente_id' => $sucive->id,
+        'endpoint' => 'sucive/facturas/pendientes',
+        'estado' => 'ok',
+        'parcial' => false,
+        'limite' => null,
+        'fecha_inicio' => now(),
+        'fecha_fin' => now(),
+    ]);
+
+    DB::table('observaciones_institucionales')->insert([
+        'importacion_id' => $importacionSucive,
+        'posicion' => 1,
+        'cm' => '2',
+        'version_id' =>
+            \App\Integrations\Institucional\VersionesPendiente::guardar(
+                $sucive->id,
+                'sucive/facturas/pendientes',
+                '2',
+                '{}'
+            ),
+        'incidencias' => '[]',
+        'resultado' => 'actualizadas',
+    ]);
+
+    $this->getJson('/api/muestras/previsualizar')
+        ->assertOk()
+        ->assertJsonPath('padrones', 2);
+
+    $id = $this->postJson('/api/muestras', [
+        'nombre' => 'Toda la cartera',
+        'tipo' => 'cartera',
+    ])->assertStatus(202)->json('data.id');
+
+    $this->procesarJobSeguimiento();
+
+    $muestra = Muestra::findOrFail($id);
+
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->estado_generacion
+    );
+
+    $this->assertEqualsCanonicalizing(
+        [$geo->id, $vehiculo->id],
+        $muestra->padrones()->pluck('padrones.id')->all()
+    );
+
+    $this->assertSame(1, $muestra->cortes()->count());
+
+    // Ingresa un nuevo padrón después de crear la muestra.
+    $nuevo = $this->padron('4', 3000);
+
+Deuda::where('padron_id', $nuevo->id)->update([
+    'estado' => 'pendiente',
+]);
+    $this->importacion([
+        '1' => [],
+        '4' => [],
+    ]);
+
+    $corte = $this->corteManual($muestra);
+
+    $this->assertEqualsCanonicalizing(
+        [$geo->id, $vehiculo->id],
+        DB::table('corte_padrones')
+            ->where('corte_id', $corte->id)
+            ->pluck('padron_id')
+            ->all()
+    );
+}
+
+    public function test_rechaza_la_creacion_por_rango(): void
+{
+    $this->postJson('/api/muestras', [
+        'nombre' => 'Rango',
+        'tipo' => 'rango',
+        'desde' => '2000-01-01',
+        'hasta' => '2000-01-02',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('tipo');
+}
+
+public function test_cartera_requiere_importaciones_completas(): void
+{
+    $this->padron('1');
+
+    $this->importacion(['1' => []]);
+
+    Fuente::factory()->create([
+        'nombre' => 'SUCIVE',
+    ]);
+
+    $this->getJson('/api/muestras/previsualizar')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cartera');
+
+    $this->postJson('/api/muestras', [
+        'nombre' => 'Cartera incompleta',
+        'tipo' => 'cartera',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('cartera');
+}
 
     public function test_el_corte_no_cambia_si_despues_cambian_la_deuda_o_las_reglas(): void
     {
@@ -183,9 +325,7 @@ class SeguimientoTest extends TestCase
         Deuda::factory()->vencida(10, 800)->create(['padron_id' => $local->id, 'fuente_id' => null]);
 
         $this->importacion(['1' => [], '2' => ['Formato de documento inválido.']]);
-        // Posterior pero no utilizable: no debe tomarse como referencia.
-        $this->importacion([], parcial: true, estado: 'cancelada');
-        $this->importacion([], estado: 'error');
+
 
         $muestra = $this->crearMuestra([$observado, $conIncidencia, $ausente, $local]);
         $corte = $muestra->cortes()->first();
@@ -199,6 +339,32 @@ class SeguimientoTest extends TestCase
         $this->assertSame('1100.00', $indicadores['deuda_informada'], 'El ausente no suma.');
         $this->assertSame(1, $indicadores['no_observados']);
     }
+    public function test_una_importacion_fallida_invalida_la_referencia_anterior(): void
+{
+    $observado = $this->padron('1');
+    $ausente = $this->padron('2');
+
+    $this->importacion(['1' => []]);
+
+    $this->importacion([], estado: 'error');
+
+    $muestra = $this->crearMuestra([
+        $observado,
+        $ausente,
+    ]);
+
+    $corte = $muestra->cortes()->first();
+
+    $this->assertSame(
+        'sin_referencia',
+        $this->fila($corte, $observado)->estado_observacion
+    );
+
+    $this->assertSame(
+        'sin_referencia',
+        $this->fila($corte, $ausente)->estado_observacion
+    );
+}
 
     public function test_sin_importacion_completa_no_se_afirma_ausencia(): void
     {
@@ -242,70 +408,246 @@ class SeguimientoTest extends TestCase
     }
 
     public function test_el_comando_es_idempotente_y_omite_archivadas(): void
-    {
-        $activa = $this->crearMuestra([$this->padron('1')]);
-        $archivada = $this->crearMuestra([$this->padron('2')]);
-        $this->patchJson("/api/muestras/{$archivada->id}/estado", ['estado' => 'archivada'])->assertOk();
+{
+    $activa = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
 
-        $this->artisan('cortes:generar')->assertSuccessful();
-        $this->artisan('cortes:generar')->assertSuccessful();
+    $archivada = $this->crearMuestra([
+        $this->padron('2'),
+    ]);
 
-        $this->assertSame(1, $activa->cortes()->where('tipo', 'automatico')->count());
-        $this->assertSame(0, $archivada->cortes()->where('tipo', 'automatico')->count());
-    }
+    $this->patchJson(
+        "/api/muestras/{$archivada->id}/estado",
+        ['estado' => 'archivada']
+    )->assertOk();
+
+Carbon::setTestNow(
+    Carbon::parse(
+        '2027-03-31 23:30:00',
+        'America/Montevideo'
+    )->utc()
+);
+    $this->artisan('cortes:generar')->assertSuccessful();
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    // Una nueva solicitud tampoco debe duplicar el corte.
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        0,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->assertSame(
+        1,
+        $activa->cortes()->where('tipo', 'automatico')->count()
+    );
+
+    $this->assertSame(
+        0,
+        $archivada->cortes()->where('tipo', 'automatico')->count()
+    );
+}
 
     public function test_las_muestras_cuatrimestrales_solo_cierran_en_abril_agosto_y_diciembre(): void
-    {
-        $mensual = $this->crearMuestra([$this->padron('1')]);
-        $cuatrimestral = $this->crearMuestra([$this->padron('2')]);
-        $this->patchJson("/api/muestras/{$cuatrimestral->id}/periodicidad", ['periodicidad_meses' => 4])
-            ->assertOk()->assertJsonPath('data.periodicidad_meses', 4);
-        $this->patchJson("/api/muestras/{$cuatrimestral->id}/periodicidad", ['periodicidad_meses' => 2])->assertUnprocessable();
+{
+    $mensual = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
 
-        Carbon::setTestNow('2027-03-31 15:00:00');
-        $this->artisan('cortes:generar')->assertSuccessful();
-        Carbon::setTestNow('2027-04-30 15:00:00');
+    $cuatrimestral = $this->crearMuestra([
+        $this->padron('2'),
+    ]);
+
+    $this->patchJson(
+        "/api/muestras/{$cuatrimestral->id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertOk()
+        ->assertJsonPath('data.periodicidad_meses', 4);
+
+    $this->patchJson(
+        "/api/muestras/{$cuatrimestral->id}/periodicidad",
+        ['periodicidad_meses' => 2]
+    )->assertUnprocessable();
+
+    $meses = [
+        '2027-03-31',
+        '2027-04-30',
+        '2027-07-31',
+        '2027-08-31',
+        '2027-11-30',
+        '2027-12-31',
+    ];
+
+    foreach ($meses as $fecha) {
+Carbon::setTestNow(
+    Carbon::parse(
+        $fecha.' 23:30:00',
+        'America/Montevideo'
+    )->utc()
+);
         $this->artisan('cortes:generar')->assertSuccessful();
 
-        $this->assertSame(2, $mensual->cortes()->where('tipo', 'automatico')->count());
-        $this->assertSame(['2027-04-30'], $cuatrimestral->cortes()->where('tipo', 'automatico')->get()->map(fn ($c) => $c->fecha_corte->format('Y-m-d'))->all());
+        // Siempre corresponde el corte mensual.
+        $this->procesarJobSeguimiento();
+
+        // Abril, agosto y diciembre.
+        if (in_array(substr($fecha, 5, 2), ['04', '08', '12'])) {
+            $this->procesarJobSeguimiento();
+        }
+
+        $this->assertSame(
+            0,
+            DB::table('jobs')
+                ->where('queue', 'seguimiento')
+                ->count()
+        );
     }
+
+    $this->assertSame(
+        6,
+        $mensual->cortes()->where('tipo', 'automatico')->count()
+    );
+
+    $this->assertSame(
+        ['2027-04-30', '2027-08-31', '2027-12-31'],
+        $cuatrimestral->cortes()
+            ->where('tipo', 'automatico')
+            ->orderBy('fecha_corte')
+            ->get()
+            ->map(fn ($c) => $c->fecha_corte->format('Y-m-d'))
+            ->all()
+    );
+}
 
     public function test_el_fallo_de_una_muestra_no_frena_las_demas(): void
-    {
-        $primera = $this->crearMuestra([$this->padron('1')]);
-        $segunda = $this->crearMuestra([$this->padron('2')]);
-        $real = app(GenerarCorte::class);
-        $this->mock(GenerarCorte::class, function ($mock) use ($primera, $real) {
-            $mock->shouldReceive('generar')->andReturnUsing(function (Muestra $muestra, string $tipo) use ($primera, $real) {
-                if ($muestra->is($primera)) {
-                    throw new RuntimeException('Fallo de prueba');
-                }
+{
+    $primera = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
 
-                return $real->generar($muestra, $tipo);
-            });
-        });
+    $segunda = $this->crearMuestra([
+        $this->padron('2'),
+    ]);
 
-        $this->artisan('cortes:generar')->assertFailed();
+Carbon::setTestNow(
+    Carbon::parse(
+        '2027-03-31 23:30:00',
+        'America/Montevideo'
+    )->utc()
+);
+    $this->artisan('cortes:generar')->assertSuccessful();
 
-        $this->assertSame(0, $primera->cortes()->where('tipo', 'automatico')->count());
-        $this->assertSame(1, $segunda->cortes()->where('tipo', 'automatico')->count());
-    }
+    $real = app(GenerarCorte::class);
 
-    public function test_el_corte_automatico_marca_la_sincronizacion_y_el_manual_se_rechaza(): void
-    {
-        $muestra = $this->crearMuestra([$this->padron('1')]);
-        DB::table('ejecuciones_sincronizacion')->insert([
-            'user_id' => auth()->id(), 'estado' => 'en_curso', 'origenes' => '{}', 'mensaje' => 'Prueba',
-            'fecha_inicio' => now(), 'vence_en' => now()->addHour(),
-        ]);
+    $this->partialMock(
+        GenerarCorte::class,
+        function ($mock) use ($primera, $real) {
+            $mock->shouldReceive('generar')
+                ->andReturnUsing(
+                    function (
+    Muestra $muestra,
+    string $tipo,
+    ?int $usuarioId = null,
+    ?string $fechaProgramada = null
+) use ($primera, $real) {
+                        if ($muestra->is($primera)) {
+                            throw new RuntimeException(
+                                'Fallo de prueba'
+                            );
+                        }
 
-        $this->postJson("/api/muestras/{$muestra->id}/cortes")->assertUnprocessable()->assertJsonValidationErrors('sincronizacion');
-        $this->postJson('/api/muestras', ['nombre' => 'X', 'tipo' => 'individual', 'padron_ids' => [$this->padron('2')->id]])->assertUnprocessable();
+                        return $real->generar(
+    $muestra,
+    $tipo,
+    $usuarioId,
+    $fechaProgramada
+);
+                    }
+                );
+        }
+    );
 
-        $this->artisan('cortes:generar')->assertSuccessful();
-        $this->assertTrue($muestra->cortes()->where('tipo', 'automatico')->first()->sincronizacion_en_curso);
-    }
+    $this->procesarJobSeguimiento();
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        0,
+        $primera->cortes()->where('tipo', 'automatico')->count()
+    );
+
+    $this->assertSame(
+        1,
+        $segunda->cortes()->where('tipo', 'automatico')->count()
+    );
+
+    $this->assertSame(
+        Muestra::GENERACION_FALLIDA,
+        $primera->refresh()->estado_generacion_corte
+    );
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $segunda->refresh()->estado_generacion_corte
+    );
+}
+
+    public function test_no_se_generan_cortes_durante_una_sincronizacion(): void
+{
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+    Carbon::setTestNow(
+    Carbon::parse(
+        '2027-03-31 23:30:00',
+        'America/Montevideo'
+    )->utc()
+);
+
+    DB::table('ejecuciones_sincronizacion')->insert([
+        'user_id' => auth()->id(),
+        'estado' => 'en_curso',
+        'origenes' => '{}',
+        'mensaje' => 'Prueba',
+        'fecha_inicio' => now(),
+        'vence_en' => now()->addHour(),
+    ]);
+
+    $this->postJson("/api/muestras/{$muestra->id}/cortes")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('sincronizacion');
+
+    $this->postJson('/api/muestras', [
+        'nombre' => 'X',
+        'tipo' => 'individual',
+        'padron_ids' => [$this->padron('2')->id],
+    ])->assertUnprocessable();
+
+$this->artisan('cortes:generar')
+    ->expectsOutput(
+        'Sincronización activa. Se reintentará el cierre.'
+    )
+    ->assertSuccessful();
+    $this->assertSame(
+        0,
+        $muestra->cortes()->where('tipo', 'automatico')->count()
+    );
+
+    $this->assertSame(
+        0,
+        DB::table('jobs')
+            ->where('queue', 'seguimiento')
+            ->count()
+    );
+}
 
     public function test_no_genera_cortes_manuales_en_muestras_archivadas(): void
     {
@@ -340,7 +682,22 @@ class SeguimientoTest extends TestCase
         ], $respuesta->json('movimientos.no_gestionados'));
         $this->assertSame('5000.00', $respuesta->json('desde.indicadores.deuda_informada'));
         $this->assertSame('2900.00', $respuesta->json('hasta.indicadores.deuda_informada'));
-        $this->assertSame('-2100.00', $respuesta->json('diferencia_deuda'));
+        $this->assertSame(3, $respuesta->json('padrones_comparables'));
+
+        $this->assertSame(
+            '3000.00',
+            $respuesta->json('deuda_comparable_desde')
+        );
+
+        $this->assertSame(
+            '2900.00',
+            $respuesta->json('deuda_comparable_hasta')
+        );
+
+        $this->assertSame(
+            '-100.00',
+            $respuesta->json('diferencia_deuda')
+        );
         $this->assertSame(1, $respuesta->json('hasta.indicadores.sin_importe'));
         $this->assertSame(1, $respuesta->json('hasta.indicadores.segmentos.tardia'));
         $this->assertContains(['desde' => 1, 'hasta' => 3, 'padrones' => 1], $respuesta->json('transiciones'));
@@ -363,12 +720,31 @@ class SeguimientoTest extends TestCase
         $otro = $this->padron('2', 1000);
         $ajeno = $this->padron('3', 1000);
         Carbon::setTestNow('2027-01-31 12:00:00');
-        $muestra = $this->crearMuestra([$gestionado, $otro]);
+
+$this->importacion([
+    '1' => [],
+    '2' => [],
+    '3' => [],
+]);
+
+$muestra = $this->crearMuestra([$gestionado, $otro]);
         $a = $muestra->cortes()->first();
 
         Carbon::setTestNow('2027-04-30 12:00:00');
-        Deuda::where('padron_id', $gestionado->id)->update(['importe_vencido' => 100]);
-        $b = app(GenerarCorte::class)->generar($muestra, CorteMuestra::MANUAL);
+
+Deuda::where('padron_id', $gestionado->id)
+    ->update(['importe_vencido' => 100]);
+
+$this->importacion([
+    '1' => [],
+    '2' => [],
+    '3' => [],
+]);
+
+$b = app(GenerarCorte::class)->generar(
+    $muestra,
+    CorteMuestra::MANUAL
+);
 
         $tipo = TipoAccion::factory()->create(['nombre' => 'Llamada']);
         $accion = fn (Padron $p, string $fecha, bool $respuesta = false) => Accion::factory()->create([
@@ -437,22 +813,578 @@ class SeguimientoTest extends TestCase
         $this->assertEqualsCanonicalizing(['muestra_id', 'tipo', 'padrones'], array_keys($corte->valores_despues));
     }
 
-    public function test_programa_el_corte_solo_el_ultimo_dia_del_mes_en_montevideo(): void
-    {
-        $evento = collect(app(Schedule::class)->events())
-            ->first(fn ($e) => str_contains($e->command ?? '', 'cortes:generar'));
-        $this->assertNotNull($evento);
+    public function test_programa_el_comando_cada_cinco_minutos(): void
+{
+    $evento = collect(app(Schedule::class)->events())
+        ->first(
+            fn ($e) => str_contains(
+                $e->command ?? '',
+                'cortes:generar'
+            )
+        );
 
-        $debeCorrer = function (string $utc) use ($evento) {
-            Carbon::setTestNow($utc);
+    $this->assertNotNull($evento);
 
-            return $evento->isDue($this->app) && $evento->filtersPass($this->app);
-        };
+    $debeCorrer = function (string $utc) use ($evento) {
+        Carbon::setTestNow($utc);
 
-        // 30/11 23:30 en Montevideo son las 02:30 del 01/12 en UTC.
-        $this->assertTrue($debeCorrer('2026-12-01 02:30:00'));
-        $this->assertFalse($debeCorrer('2026-11-30 02:30:00'), '29/11 en Montevideo.');
-        $this->assertFalse($debeCorrer('2026-12-01 02:31:00'));
-        $this->assertTrue($debeCorrer('2027-03-01 02:30:00'), 'Febrero, 28/02 en Montevideo.');
-    }
+        return $evento->isDue($this->app)
+            && $evento->filtersPass($this->app);
+    };
+
+    $this->assertTrue(
+        $debeCorrer('2026-12-01 02:30:00')
+    );
+
+    $this->assertTrue(
+        $debeCorrer('2026-12-01 02:35:00')
+    );
+
+    $this->assertFalse(
+        $debeCorrer('2026-12-01 02:31:00')
+    );
+
+    $this->assertTrue(
+        $debeCorrer('2026-11-30 02:30:00')
+    );
+
+    $this->assertTrue(
+        $debeCorrer('2027-03-01 02:30:00')
+    );
+}
+private function fijarHoraLocal(string $fecha): void
+{
+    Carbon::setTestNow(
+        Carbon::parse(
+            $fecha,
+            'America/Montevideo'
+        )->utc()
+    );
+}
+
+private function iniciarSincronizacionPrueba(): int
+{
+    return DB::table('ejecuciones_sincronizacion')
+        ->insertGetId([
+            'user_id' => auth()->id(),
+            'estado' => 'en_curso',
+            'origenes' => '{}',
+            'mensaje' => 'Sincronización de prueba',
+            'fecha_inicio' => now(),
+            'vence_en' => now()->addHour(),
+        ]);
+}
+public function test_recupera_cierre_despues_de_sincronizacion(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $padron = $this->padron('1', 1000);
+
+    $this->importacion(['1' => []]);
+
+    $muestra = $this->crearMuestra([$padron]);
+
+    $this->fijarHoraLocal('2027-03-31 23:30:00');
+
+    $sincronizacion = $this->iniciarSincronizacionPrueba();
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        0,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->fijarHoraLocal('2027-04-01 00:30:00');
+
+    DB::table('ejecuciones_sincronizacion')
+        ->where('id', $sincronizacion)
+        ->delete();
+
+    Deuda::where('padron_id', $padron->id)
+        ->update(['importe_vencido' => 700]);
+
+    $this->importacion(['1' => []]);
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $corte = $muestra->cortes()
+        ->where('tipo', CorteMuestra::AUTOMATICO)
+        ->sole();
+
+    $this->assertSame(
+        '2027-03-31',
+        $corte->fecha_programada->toDateString()
+    );
+
+    $this->assertSame(
+        '2027-04-01',
+        $corte->fecha_corte->toDateString()
+    );
+
+    $this->assertSame(
+        '700.00',
+        $this->fila($corte, $padron)->importe_vencido
+    );
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        0,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->assertSame(
+        1,
+        $muestra->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+}
+public function test_job_automatico_puede_ejecutarse_al_dia_siguiente(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-03-31 23:55:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->fijarHoraLocal('2027-04-01 00:05:00');
+
+    $this->procesarJobSeguimiento();
+
+    $corte = $muestra->cortes()
+        ->where('tipo', CorteMuestra::AUTOMATICO)
+        ->sole();
+
+    $this->assertSame(
+        '2027-03-31',
+        $corte->fecha_programada->toDateString()
+    );
+
+    $this->assertSame(
+        '2027-04-01',
+        $corte->fecha_corte->toDateString()
+    );
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->refresh()->estado_generacion_corte
+    );
+}
+public function test_job_automatico_rechaza_ventana_vencida(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-03-31 23:30:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->fijarHoraLocal('2027-04-02 10:00:00');
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        0,
+        $muestra->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+
+    $this->assertSame(
+        Muestra::GENERACION_FALLIDA,
+        $muestra->refresh()->estado_generacion_corte
+    );
+
+    $this->assertNotEmpty(
+        $muestra->error_generacion_corte
+    );
+}
+public function test_no_genera_cierre_anterior_a_la_muestra(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $anterior = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-04-01 10:00:00');
+
+    $nueva = $this->crearMuestra([
+        $this->padron('2'),
+    ]);
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        1,
+        $anterior->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+
+    $this->assertSame(
+        0,
+        $nueva->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+
+    $this->assertSame(1, $nueva->cortes()->count());
+}
+public function test_recupera_cierre_cuatrimestral(): void
+{
+    $this->fijarHoraLocal('2027-04-29 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertOk();
+
+    $this->fijarHoraLocal('2027-05-01 10:00:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $corte = $muestra->cortes()
+        ->where('tipo', CorteMuestra::AUTOMATICO)
+        ->sole();
+
+    $this->assertSame(
+        '2027-04-30',
+        $corte->fecha_programada->toDateString()
+    );
+
+    $this->assertSame(
+        '2027-05-01',
+        $corte->fecha_corte->toDateString()
+    );
+}
+public function test_recupera_cierre_de_muestra_historica(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $muestra->update([
+        'capturada_en' => null,
+    ]);
+
+    $this->fijarHoraLocal('2027-04-01 10:00:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $corte = $muestra->cortes()
+        ->where('tipo', CorteMuestra::AUTOMATICO)
+        ->sole();
+
+    $this->assertSame(
+        '2027-03-31',
+        $corte->fecha_programada->toDateString()
+    );
+}
+public function test_reintenta_corte_si_comienza_una_sincronizacion(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-03-31 23:30:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $sincronizacion = $this->iniciarSincronizacionPrueba();
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        0,
+        $muestra->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+
+    DB::table('ejecuciones_sincronizacion')
+        ->where('id', $sincronizacion)
+        ->delete();
+
+    $this->fijarHoraLocal('2027-04-01 00:15:00');
+
+    $this->artisan('cortes:generar')->assertSuccessful();
+
+    $this->assertSame(
+        1,
+        DB::table('jobs')->where('queue', 'seguimiento')->count()
+    );
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        1,
+        $muestra->cortes()
+            ->where('tipo', CorteMuestra::AUTOMATICO)
+            ->count()
+    );
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->refresh()->estado_generacion_corte
+    );
+}
+public function test_no_permite_modificar_muestra_con_corte_pendiente(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-03-31 23:30:00');
+
+    $this->artisan('cortes:generar')
+        ->assertSuccessful();
+
+    $this->assertSame(
+        Muestra::GENERACION_PENDIENTE,
+        $muestra->refresh()->estado_generacion_corte
+    );
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/estado",
+        ['estado' => 'archivada']
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $muestra->refresh();
+
+    $this->assertSame('activa', $muestra->estado);
+    $this->assertSame(1, $muestra->periodicidad_meses);
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->refresh()->estado_generacion_corte
+    );
+}
+public function test_no_permite_modificar_muestra_con_corte_procesando(): void
+{
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $muestra->update([
+        'estado_generacion_corte' =>
+            Muestra::GENERACION_PROCESANDO,
+    ]);
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/estado",
+        ['estado' => 'archivada']
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $muestra->refresh();
+
+    $this->assertSame('activa', $muestra->estado);
+    $this->assertSame(1, $muestra->periodicidad_meses);
+}
+
+public function test_no_permite_modificar_muestra_en_generacion(): void
+{
+    $padron = $this->padron('1');
+
+    $id = $this->postJson('/api/muestras', [
+        'nombre' => 'Muestra pendiente',
+        'tipo' => 'individual',
+        'padron_ids' => [$padron->id],
+    ])->assertStatus(202)->json('data.id');
+
+    $muestra = Muestra::findOrFail($id);
+
+    $this->assertSame(
+        Muestra::GENERACION_PENDIENTE,
+        $muestra->estado_generacion
+    );
+
+    $this->patchJson(
+        "/api/muestras/{$id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $this->patchJson(
+        "/api/muestras/{$id}/estado",
+        ['estado' => 'archivada']
+    )->assertUnprocessable()
+        ->assertJsonValidationErrors('muestra');
+
+    $this->procesarJobSeguimiento();
+
+    $this->assertSame(
+        Muestra::GENERACION_COMPLETADA,
+        $muestra->refresh()->estado_generacion
+    );
+}
+public function test_permite_modificar_muestra_disponible(): void
+{
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/periodicidad",
+        ['periodicidad_meses' => 4]
+    )->assertOk();
+
+    $this->assertSame(
+        4,
+        $muestra->refresh()->periodicidad_meses
+    );
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/estado",
+        ['estado' => 'archivada']
+    )->assertOk();
+
+    $this->assertSame(
+        'archivada',
+        $muestra->refresh()->estado
+    );
+
+    $this->patchJson(
+        "/api/muestras/{$muestra->id}/estado",
+        ['estado' => 'activa']
+    )->assertOk();
+
+    $this->assertSame(
+        'activa',
+        $muestra->refresh()->estado
+    );
+}
+public function test_api_diferencia_fecha_programada_y_fecha_real(): void
+{
+    $this->fijarHoraLocal('2027-03-30 10:00:00');
+
+    $muestra = $this->crearMuestra([
+        $this->padron('1'),
+    ]);
+
+    $this->fijarHoraLocal('2027-04-01 10:00:00');
+
+    $this->artisan('cortes:generar')
+        ->assertSuccessful();
+
+    $this->procesarJobSeguimiento();
+
+    $respuesta = $this->getJson(
+        "/api/muestras/{$muestra->id}/cortes"
+    )->assertOk();
+
+    $cortes = collect($respuesta->json('data'));
+
+    $automatico = $cortes->firstWhere(
+        'tipo',
+        'automatico'
+    );
+
+    $manual = $cortes->firstWhere(
+        'tipo',
+        'manual'
+    );
+
+    $this->assertNotNull($automatico);
+    $this->assertNotNull($manual);
+
+    $this->assertArrayHasKey(
+        'fecha_programada',
+        $automatico
+    );
+
+    $this->assertSame(
+        '2027-03-31',
+        $automatico['fecha_programada']
+    );
+
+    $this->assertSame(
+        '2027-04-01',
+        $automatico['fecha_corte']
+    );
+
+    $this->assertArrayHasKey(
+        'fecha_programada',
+        $manual
+    );
+
+    $this->assertNull(
+        $manual['fecha_programada']
+    );
+}
+
+
 }

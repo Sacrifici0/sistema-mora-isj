@@ -1,9 +1,30 @@
+export type EstadoGeneracion =
+  | 'pendiente'
+  | 'procesando'
+  | 'completada'
+  | 'fallida'
+
 export type Muestra = {
   id: number
   nombre: string
   descripcion: string | null
-  criterio: { tipo: 'individual' } | { tipo: 'rango'; desde: string; hasta: string }
+
+  criterio:
+    | { tipo: 'individual'; padron_ids?: number[] }
+    | { tipo: 'cartera' }
+    | { tipo: 'rango'; desde: string; hasta: string }
+
   estado: 'activa' | 'archivada'
+
+  estado_generacion: EstadoGeneracion
+  capturada_en: string | null
+  generacion_iniciada_en: string | null
+  generacion_finalizada_en: string | null
+  error_generacion: string | null
+  estado_generacion_corte: EstadoGeneracion | null
+  corte_solicitado_en: string | null
+  error_generacion_corte: string | null
+
   periodicidad_meses: Periodicidad
   padrones_count: number
   cortes_count: number
@@ -25,14 +46,21 @@ export type Indicadores = {
   segmentos: { temprana: number; inicial: number; tardia: number; sin_segmento: number }
 }
 
+export type ReferenciaInstitucional = {
+  id: number
+  fuente_id: number
+  fecha_inicio: string
+  fecha_fin?: string | null
+}
 export type Corte = {
   id: number
   fecha_corte: string
+  fecha_programada: string | null
   tipo: 'automatico' | 'manual'
   usuario: string | null
   generado_en: string
   sincronizacion_en_curso: boolean
-  importaciones: { id: number; fuente_id: number; fecha_inicio: string }[]
+  importaciones: ReferenciaInstitucional[]
   indicadores: Indicadores | null
 }
 
@@ -73,6 +101,9 @@ export type Comparacion = {
   desde: { id: number; fecha_corte: string; indicadores: Indicadores | null }
   hasta: { id: number; fecha_corte: string; indicadores: Indicadores | null }
   diferencia_deuda: string | null
+  padrones_comparables: number
+  deuda_comparable_desde: string | null
+  deuda_comparable_hasta: string | null
   movimientos: { gestionados: Record<Movimiento, number>; no_gestionados: Record<Movimiento, number> }
   transiciones: { desde: number | null; hasta: number | null; padrones: number }[]
   gestiones: { total: number; con_respuesta: number; padrones: number; por_tipo: { nombre: string; total: number; con_respuesta: number }[] }
@@ -82,7 +113,78 @@ export type Comparacion = {
 }
 
 export type NuevaMuestra =
-  | { nombre: string; descripcion?: string; periodicidad_meses: Periodicidad; tipo: 'individual'; padron_ids: number[] }
-  | { nombre: string; descripcion?: string; periodicidad_meses: Periodicidad; tipo: 'rango'; desde: string; hasta: string }
+  | {
+      nombre: string
+      descripcion?: string
+      periodicidad_meses: Periodicidad
+      tipo: 'individual'
+      padron_ids: number[]
+    }
+  | {
+      nombre: string
+      descripcion?: string
+      periodicidad_meses: Periodicidad
+      tipo: 'cartera'
+    }
 
 export type PadronBusqueda = { id: number; cm: string; contribuyente?: { nombre: string | null } | null }
+export type PrevisualizacionCartera = {
+  padrones: number
+  importe_vencido: string | null
+}
+
+export type GrupoCobros = {
+  padrones: number
+  gestiones: number
+  pago_informado: number
+  otra_anulacion: number
+  indeterminado: number
+  sin_cobros_informados: number
+  sin_informacion_confiable: number
+  pagos_posteriores: number
+  pagos_anteriores: number
+  orden_indeterminado: number
+  porcentaje_pago_informado: number | null
+  padrones_evaluables: number
+  padrones_no_evaluables: number
+}
+
+export type ConsultaCobros = {
+  id: number
+  corte_desde_id: number
+  corte_hasta_id: number
+  estado: EstadoGeneracion
+  fecha_desde: string
+  fecha_hasta_exclusiva: string
+  solicitada_en: string | null
+  iniciada_en: string | null
+  finalizada_en: string | null
+  error: string | null
+  cobertura_completa: boolean
+  version_criterio_temporal: number
+  periodos_institucionales: PeriodosInstitucionales
+  importaciones: { id: number; fuente: string; estado: string; provisional: boolean; resumen: Record<string, number> | null; fecha_inicio: string; fecha_fin: string | null }[]
+  indicadores: { totales: GrupoCobros; gestionados: GrupoCobros; no_gestionados: GrupoCobros } | null
+}
+
+export type EstadoPeriodoInstitucional =
+  | 'disponible'
+  | 'sin_referencia'
+  | 'sin_nueva_importacion'
+  | 'periodo_invalido'
+
+export type PeriodoInstitucional = {
+  fuente_id: number
+  importacion_desde_id: number | null
+  importacion_hasta_id: number | null
+  estado: EstadoPeriodoInstitucional
+  inicio: string | null
+  fin: string | null
+  fecha_desde: string | null
+  fecha_hasta_exclusiva: string | null
+}
+
+export type PeriodosInstitucionales = Record<
+  string,
+  PeriodoInstitucional
+>

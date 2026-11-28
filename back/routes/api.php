@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\GestionController;
 use App\Http\Controllers\Api\SincronizacionController;
 use App\Http\Controllers\Api\ConsultaCobrosGestionController;
 use App\Http\Controllers\Api\ConfiguracionSeguimientoCobrosController;
+use App\Http\Controllers\Api\ConsultaCobrosSeguimientoController;
 
 Route::get('/health', function () {
     try {
@@ -163,12 +164,22 @@ Route::post(
         Route::patch('/muestras/{muestra}/periodicidad', [MuestraController::class, 'periodicidad'])->whereNumber('muestra');
         Route::post('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'store'])
             ->whereNumber('muestra')->middleware('throttle:3,1');
+        Route::post(
+    '/muestras/{muestra}/cobros',
+    [ConsultaCobrosSeguimientoController::class, 'store']
+)
+    ->whereNumber('muestra')
+    ->middleware('throttle:3,1');
     });
     Route::middleware('can:ver_seguimiento')->group(function () {
         Route::get('/muestras', [MuestraController::class, 'index']);
         Route::get('/muestras/{muestra}', [MuestraController::class, 'show'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'index'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/comparacion', [CorteMuestraController::class, 'comparacion'])->whereNumber('muestra');
+        Route::get(
+    '/muestras/{muestra}/cobros',
+    [ConsultaCobrosSeguimientoController::class, 'show']
+)->whereNumber('muestra');
     });
 
     Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
