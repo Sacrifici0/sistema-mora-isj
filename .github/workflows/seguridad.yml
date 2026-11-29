@@ -62,8 +62,9 @@ jobs:
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
           load: true
+          pull: true
+          no-cache: true
           tags: mora-${{ matrix.nombre }}:ci
-          cache-from: type=gha,scope=${{ matrix.nombre }}
       - name: Trivy image
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --quiet --exit-code 1
