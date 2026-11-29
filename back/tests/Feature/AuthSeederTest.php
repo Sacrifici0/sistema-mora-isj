@@ -98,4 +98,38 @@ class AuthSeederTest extends TestCase
             $admin->permisos()->pluck('nombre')->all(),
         );
     }
+
+    public function test_instalacion_nueva_asigna_correctamente_permiso_confirmar_pagos(): void
+    {
+        $this->seed(AuthSeeder::class);
+
+        $this->assertArrayHasKey(
+            'confirmar_pagos',
+            CatalogoPermisos::todos()
+        );
+
+        $this->assertDatabaseHas('permisos', [
+            'nombre' => 'confirmar_pagos',
+        ]);
+
+        foreach (['ADMINISTRADOR', 'APROBADOR'] as $nombre) {
+            $rol = Rol::where('nombre', $nombre)->firstOrFail();
+
+            $this->assertTrue(
+                $rol->permisos()
+                    ->where('nombre', 'confirmar_pagos')
+                    ->exists()
+            );
+        }
+
+        foreach (['ANALISTA', 'NOTIFICADOR'] as $nombre) {
+            $rol = Rol::where('nombre', $nombre)->firstOrFail();
+
+            $this->assertFalse(
+                $rol->permisos()
+                    ->where('nombre', 'confirmar_pagos')
+                    ->exists()
+            );
+        }
+    }
 }

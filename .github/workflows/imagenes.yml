@@ -39,9 +39,9 @@ jobs:
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
           push: true
+          pull: true
+          no-cache: true
           tags: |
             ${{ steps.nombre.outputs.imagen }}:latest
             ${{ steps.nombre.outputs.imagen }}:${{ github.sha }}
             ${{ startsWith(github.ref, 'refs/tags/v') && format('{0}:{1}', steps.nombre.outputs.imagen, github.ref_name) || '' }}
-          cache-from: type=gha,scope=${{ matrix.nombre }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}

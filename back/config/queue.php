@@ -40,6 +40,15 @@ return [
             'retry_after' => 21660,
             'after_commit' => false,
         ],
+        // Cola dedicada a la generación de muestras y cortes históricos.
+        'seguimiento' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'seguimiento',
+            'retry_after' => 1860,
+            'after_commit' => true,
+        ],
 
         'sync' => [
             'driver' => 'sync',

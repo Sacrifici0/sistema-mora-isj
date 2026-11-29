@@ -10,6 +10,11 @@ use App\Services\Cartera\MoraActual;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Validation\ValidationException;
+use App\Services\Sincronizacion\EjecucionesSincronizacion;
+use App\Models\Fuente;
+use Carbon\CarbonInterface;
 
 /**
  * Congela la situación de cada padrón de una muestra. La ausencia en pendientes
@@ -25,26 +30,61 @@ class GenerarCorte
     public function __construct(private readonly MoraActual $mora, private readonly Auditor $auditor) {}
 
     public function sincronizacionEnCurso(): bool
-    {
-        return DB::table('ejecuciones_sincronizacion')->where('estado', 'en_curso')->exists();
+{
+    return DB::table('ejecuciones_sincronizacion')
+        ->whereIn('estado', EjecucionesSincronizacion::ACTIVOS)
+        ->exists()
+        || DB::table('importaciones_institucionales')
+            ->where('estado', 'en_curso')
+            ->exists();
+}
+public function exigirSinSincronizacion(): void
+{
+    if ($this->sincronizacionEnCurso()) {
+        throw ValidationException::withMessages([
+            'sincronizacion' =>
+                'Hay una sincronización institucional activa. '
+                .'Esperá a que finalice antes de generar la muestra o el corte.',
+        ]);
     }
+}
 
-    // ponytail: síncrono; si el corte manual tarda demasiado con muestras grandes, pasarlo a un job.
-    public function generar(Muestra $muestra, string $tipo, ?int $usuarioId = null): CorteMuestra
+public function generar(
+    Muestra $muestra,
+    string $tipo,
+    ?int $usuarioId = null,
+    ?string $fechaProgramada = null
+): CorteMuestra
     {
-        return DB::transaction(function () use ($muestra, $tipo, $usuarioId) {
-            // Comparte el cierre de ausencias y las decisiones de pago.
-            DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+return DB::transaction(function () use (
+    $muestra,
+    $tipo,
+    $usuarioId,
+    $fechaProgramada
+) {
+                // Comparte el cierre de ausencias y las decisiones de pago.
+            $this->bloquearCaptura();
+            $fechaReferencia = now('America/Montevideo');
             $importaciones = $this->ultimasImportacionesCompletas();
             $corte = CorteMuestra::create([
-                'muestra_id' => $muestra->id,
-                'fecha_corte' => now('America/Montevideo')->toDateString(),
-                'tipo' => $tipo,
-                'usuario_id' => $usuarioId,
-                'generado_en' => now(),
-                'importaciones' => $importaciones->values()->all(),
-                'sincronizacion_en_curso' => $this->sincronizacionEnCurso(),
-            ]);
+    'muestra_id' => $muestra->id,
+
+    'fecha_corte' => $fechaReferencia->toDateString(),
+
+    'fecha_programada' => $tipo === CorteMuestra::AUTOMATICO
+        ? ($fechaProgramada ?? $fechaReferencia->toDateString())
+        : null,
+
+    'tipo' => $tipo,
+
+    'usuario_id' => $usuarioId,
+
+    'generado_en' => $fechaReferencia->copy()->utc(),
+
+    'importaciones' => $importaciones->values()->all(),
+
+    'sincronizacion_en_curso' => $this->sincronizacionEnCurso(),
+]);
 
             $padrones = 0;
             DB::table('muestra_padron as mp')
@@ -52,10 +92,26 @@ class GenerarCorte
                 ->where('mp.muestra_id', $muestra->id)
                 ->select('p.id', 'p.cm', 'p.fuente_id')
                 ->orderBy('p.id')
-                ->chunk(self::BLOQUE, function (Collection $bloque) use ($corte, $importaciones, &$padrones) {
-                    DB::table('corte_padrones')->insert($this->filas($corte->id, $bloque, $importaciones));
-                    $padrones += $bloque->count();
-                });
+                ->chunk(
+                    self::BLOQUE,
+                    function (Collection $bloque) use (
+                        $corte,
+                        $importaciones,
+                        $fechaReferencia,
+                        &$padrones
+                    ) {
+                        DB::table('corte_padrones')->insert(
+                            $this->filas(
+                                $corte->id,
+                                $bloque,
+                                $importaciones,
+                                $fechaReferencia
+                            )
+                        );
+
+                        $padrones += $bloque->count();
+                    }
+                );
 
             $this->auditor->registrar(
                 Auditor::EJECUTAR, 'cortes_muestra', $corte->id,
@@ -76,23 +132,118 @@ class GenerarCorte
     }
 
     /** Las importaciones parciales o fallidas no sirven para afirmar una ausencia. */
-    private function ultimasImportacionesCompletas(): Collection
+    public function ultimasImportacionesCompletas(): Collection
+{
+    return DB::table('importaciones_institucionales')
+        ->whereIn('endpoint', self::ENDPOINTS_PENDIENTES)
+        ->orderBy('fuente_id')
+        ->orderByDesc('fecha_inicio')
+        ->orderByDesc('id')
+        ->selectRaw(
+            'DISTINCT ON (fuente_id)
+            id,
+            fuente_id,
+            fecha_inicio,
+            fecha_fin,
+            estado,
+            parcial'
+        )
+        ->get()
+        ->filter(fn ($i) =>
+            ! $i->parcial
+            && $i->fecha_fin !== null
+            && in_array(
+                $i->estado,
+                ['ok', 'con_incidencias'],
+                true
+            )
+        )
+        ->keyBy('fuente_id')
+        ->map(fn ($i) => [
+            'id' => $i->id,
+            'fuente_id' => $i->fuente_id,
+            'fecha_inicio' => Carbon::parse(
+                $i->fecha_inicio
+            )->toIso8601String(),
+            'fecha_fin' => Carbon::parse(
+                $i->fecha_fin
+            )->toIso8601String(),
+        ]);
+}
+
+    public function carteraPendiente(): Builder
     {
-        return DB::table('importaciones_institucionales')
-            ->whereIn('endpoint', self::ENDPOINTS_PENDIENTES)
-            ->where('parcial', false)
-            ->whereIn('estado', ['ok', 'con_incidencias'])
-            ->orderBy('fuente_id')->orderByDesc('fecha_inicio')->orderByDesc('id')
-            ->selectRaw('DISTINCT ON (fuente_id) id, fuente_id, fecha_inicio')
-            ->get()
-            ->keyBy('fuente_id')
-            ->map(fn ($i) => ['id' => $i->id, 'fuente_id' => $i->fuente_id, 'fecha_inicio' => Carbon::parse($i->fecha_inicio)->toIso8601String()]);
+        $importaciones = $this->ultimasImportacionesCompletas();
+
+        $fuentes = DB::table('fuentes')
+    ->whereIn('nombre', Fuente::INSTITUCIONALES)
+    ->pluck('id');
+
+        if (
+            $fuentes->count() !== count(Fuente::INSTITUCIONALES)||
+            $fuentes->contains(
+                fn ($id) => ! $importaciones->has($id)
+            )
+        ) {
+            throw ValidationException::withMessages([
+    'cartera' =>
+        'La última importación de cada fuente institucional '
+        .'debe estar completa y finalizada correctamente '
+        .'para generar una muestra de toda la cartera.',
+]);
+        }
+
+        return DB::table('deudas as d')
+            ->join('padrones as p', 'p.id', '=', 'd.padron_id')
+            ->whereColumn('d.fuente_id', 'p.fuente_id')
+            ->where('d.estado', 'pendiente')
+            ->whereIn('p.fuente_id', $fuentes)
+            ->whereExists(function ($consulta) use ($importaciones) {
+                $consulta->selectRaw('1')
+                    ->from('observaciones_institucionales as o')
+                    ->whereColumn('o.cm', 'p.cm')
+                    ->where(function ($referencias) use ($importaciones) {
+                        foreach ($importaciones as $importacion) {
+                            $referencias->orWhere(function ($referencia) use ($importacion) {
+                                $referencia
+                                    ->where('p.fuente_id', $importacion['fuente_id'])
+                                    ->where('o.importacion_id', $importacion['id']);
+                            });
+                        }
+                    });
+            });
     }
 
-    private function filas(int $corteId, Collection $padrones, Collection $importaciones): array
+    public function bloquearCaptura(): void
+{
+    if (DB::transactionLevel() === 0) {
+        throw new \LogicException(
+            'La captura debe realizarse dentro de una transacción.'
+        );
+    }
+
+    // Impide que se registre una nueva ejecución institucional.
+    DB::select('SELECT pg_advisory_xact_lock(271026, 3)');
+
+    // Coordina las escrituras institucionales.
+    DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+
+    $this->exigirSinSincronizacion();
+}
+
+    private function filas(
+        int $corteId,
+        Collection $padrones,
+        Collection $importaciones,
+        CarbonInterface $fechaReferencia
+    ): array
     {
-        $deudas = $this->mora->proyectar(Deuda::query())
-            ->withExists(['revisionesPendientes as revision_abierta' => fn ($q) => $q->where('estado', 'abierta')])
+        $deudas = $this->mora
+            ->proyectar(Deuda::query(), $fechaReferencia)
+            ->withExists([
+                'revisionesPendientes as revision_abierta' =>
+                    fn ($q) => $q->where('estado', 'abierta')
+            ])
             ->whereIn('deudas.padron_id', $padrones->pluck('id'))
             ->get()
             ->groupBy('padron_id');

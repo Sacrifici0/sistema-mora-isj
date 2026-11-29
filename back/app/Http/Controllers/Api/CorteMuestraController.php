@@ -6,16 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\CorteMuestra;
 use App\Models\Muestra;
 use App\Services\Seguimiento\ComparacionCortes;
-use App\Services\Seguimiento\GenerarCorte;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Services\Seguimiento\SolicitarCorte;
 
 /** Los cortes son evidencia: sin rutas de modificación ni de borrado. */
 class CorteMuestraController extends Controller
 {
-    public function __construct(private readonly GenerarCorte $generador, private readonly ComparacionCortes $comparacion) {}
-
+    public function __construct(
+        private readonly SolicitarCorte $solicitud,
+        private readonly ComparacionCortes $comparacion
+    ) {}
     public function index(Muestra $muestra): JsonResponse
     {
         $cortes = $muestra->cortes()->with('usuario:id,name')->orderByDesc('generado_en')->orderByDesc('id')->get();
@@ -24,6 +26,7 @@ class CorteMuestraController extends Controller
         return response()->json(['data' => $cortes->map(fn (CorteMuestra $corte) => [
             'id' => $corte->id,
             'fecha_corte' => $corte->fecha_corte->format('Y-m-d'),
+            'fecha_programada' => $corte->fecha_programada?->format('Y-m-d'),
             'tipo' => $corte->tipo,
             'usuario' => $corte->usuario?->name,
             'generado_en' => $corte->generado_en->toIso8601String(),
@@ -33,19 +36,31 @@ class CorteMuestraController extends Controller
         ])]);
     }
 
-    public function store(Request $request, Muestra $muestra): JsonResponse
-    {
-        if ($muestra->estado !== 'activa') {
-            throw ValidationException::withMessages(['muestra' => 'La muestra está archivada: reactivala para generar cortes.']);
-        }
-        if ($this->generador->sincronizacionEnCurso()) {
-            throw ValidationException::withMessages(['sincronizacion' => 'Hay una sincronización en curso. Esperá a que termine para generar el corte.']);
-        }
+    public function store(
+    Request $request,
+    Muestra $muestra
+): JsonResponse {
+    $solicitada = $this->solicitud->solicitar(
+        $muestra->id,
+        CorteMuestra::MANUAL,
+        $request->user()->id
+    );
 
-        $corte = $this->generador->generar($muestra, CorteMuestra::MANUAL, $request->user()->id);
-
-        return response()->json(['data' => ['id' => $corte->id, 'fecha_corte' => $corte->fecha_corte->format('Y-m-d')]], 201);
+    if (! $solicitada) {
+        throw ValidationException::withMessages([
+            'corte' =>
+                'Ya hay una generación de corte en curso para esta muestra.',
+        ]);
     }
+
+    return response()->json([
+        'data' => [
+            'muestra_id' => $muestra->id,
+            'estado_generacion_corte' =>
+                Muestra::GENERACION_PENDIENTE,
+        ],
+    ], 202);
+}
 
     public function comparacion(Request $request, Muestra $muestra): JsonResponse
     {

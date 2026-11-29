@@ -15,16 +15,41 @@ class ComparacionCortes
 {
     /** Todo CASE usa valores fijos; nada procede de parámetros HTTP. */
     private const MOVIMIENTO_SQL = "CASE
-        WHEN a.estado_observacion = 'no_observada' AND b.estado_observacion = 'no_observada' THEN 'sin_dato'
-        WHEN b.estado_observacion = 'no_observada' THEN 'dejo_de_observarse'
-        WHEN a.estado_observacion = 'no_observada' THEN 'reaparecio'
-        WHEN a.importe_vencido IS NULL OR b.importe_vencido IS NULL THEN 'sin_dato'
-        WHEN b.importe_vencido < a.importe_vencido THEN 'bajo'
-        WHEN b.importe_vencido > a.importe_vencido THEN 'subio'
-        ELSE 'sin_cambios' END";
+        WHEN a.estado_observacion = 'sin_referencia'
+            OR b.estado_observacion = 'sin_referencia'
+            THEN 'sin_dato'
+
+        WHEN a.estado_observacion = 'no_observada'
+            AND b.estado_observacion = 'no_observada'
+            THEN 'sin_dato'
+
+        WHEN b.estado_observacion = 'no_observada'
+            THEN 'dejo_de_observarse'
+
+        WHEN a.estado_observacion = 'no_observada'
+            THEN 'reaparecio'
+
+        WHEN a.importe_vencido IS NULL
+            OR b.importe_vencido IS NULL
+            THEN 'sin_dato'
+
+        WHEN b.importe_vencido < a.importe_vencido
+            THEN 'bajo'
+
+        WHEN b.importe_vencido > a.importe_vencido
+            THEN 'subio'
+
+        ELSE 'sin_cambios'
+    END";
 
     private const MOVIMIENTOS = ['bajo', 'subio', 'sin_cambios', 'dejo_de_observarse', 'reaparecio', 'sin_dato'];
 
+    private const COMPARABLE_SQL = "
+    a.estado_observacion = 'observada'
+    AND b.estado_observacion = 'observada'
+    AND a.importe_vencido IS NOT NULL
+    AND b.importe_vencido IS NOT NULL
+";
     /** La deuda de un padrón que dejó de observarse no se suma: su importe quedó congelado. */
     public function indicadores(array $corteIds): Collection
     {
@@ -61,30 +86,95 @@ class ComparacionCortes
             ]);
     }
 
-    public function comparar(CorteMuestra $desde, CorteMuestra $hasta, ?string $movimiento = null, string $orden = 'cm'): array
-    {
-        $indicadores = $this->indicadores([$desde->id, $hasta->id]);
+    public function comparar(
+    CorteMuestra $desde,
+    CorteMuestra $hasta,
+    ?string $movimiento = null,
+    string $orden = 'cm'
+): array {
+    $indicadores = $this->indicadores([
+        $desde->id,
+        $hasta->id,
+    ]);
 
-        return [
-            'desde' => ['id' => $desde->id, 'fecha_corte' => $desde->fecha_corte->format('Y-m-d'), 'indicadores' => $indicadores[$desde->id] ?? null],
-            'hasta' => ['id' => $hasta->id, 'fecha_corte' => $hasta->fecha_corte->format('Y-m-d'), 'indicadores' => $indicadores[$hasta->id] ?? null],
-            'diferencia_deuda' => $this->diferenciaDeuda($desde, $hasta),
-            'movimientos' => $this->movimientos($desde, $hasta),
-            'transiciones' => $this->transiciones($desde, $hasta),
-            'gestiones' => $this->gestiones($desde, $hasta),
-            'efectividad' => $this->efectividad($desde, $hasta),
-            'avisos' => $this->avisos($desde, $hasta),
-            'detalle' => $this->detalle($desde, $hasta, $movimiento, $orden),
-        ];
-    }
+    $deudaComparable = $this->deudaComparable(
+        $desde,
+        $hasta
+    );
 
-    private function diferenciaDeuda(CorteMuestra $desde, CorteMuestra $hasta): ?string
-    {
-        return DB::table('corte_padrones')->whereIn('corte_id', [$desde->id, $hasta->id])
-            ->where('estado_observacion', '<>', 'no_observada')
-            ->selectRaw('SUM(CASE WHEN corte_id = ? THEN importe_vencido ELSE -importe_vencido END) AS diferencia', [$hasta->id])
-            ->value('diferencia');
-    }
+    return [
+        'desde' => [
+            'id' => $desde->id,
+            'fecha_corte' =>
+                $desde->fecha_corte->format('Y-m-d'),
+            'indicadores' =>
+                $indicadores[$desde->id] ?? null,
+        ],
+
+        'hasta' => [
+            'id' => $hasta->id,
+            'fecha_corte' =>
+                $hasta->fecha_corte->format('Y-m-d'),
+            'indicadores' =>
+                $indicadores[$hasta->id] ?? null,
+        ],
+
+        ...$deudaComparable,
+
+        'movimientos' =>
+            $this->movimientos($desde, $hasta),
+
+        'transiciones' =>
+            $this->transiciones($desde, $hasta),
+
+        'gestiones' =>
+            $this->gestiones($desde, $hasta),
+
+        'efectividad' =>
+            $this->efectividad($desde, $hasta),
+
+        'avisos' =>
+            $this->avisos($desde, $hasta),
+
+        'detalle' =>
+            $this->detalle(
+                $desde,
+                $hasta,
+                $movimiento,
+                $orden
+            ),
+    ];
+}
+
+  private function deudaComparable(
+    CorteMuestra $desde,
+    CorteMuestra $hasta
+): array {
+    $fila = $this->pares($desde, $hasta)
+        ->whereRaw(self::COMPARABLE_SQL)
+        ->selectRaw('
+            COUNT(*) AS padrones_comparables,
+            SUM(a.importe_vencido) AS deuda_comparable_desde,
+            SUM(b.importe_vencido) AS deuda_comparable_hasta,
+            SUM(b.importe_vencido - a.importe_vencido)
+                AS diferencia_deuda
+        ')
+        ->first();
+
+    return [
+        'padrones_comparables' =>
+            (int) $fila->padrones_comparables,
+
+        'deuda_comparable_desde' =>
+            $fila->deuda_comparable_desde,
+
+        'deuda_comparable_hasta' =>
+            $fila->deuda_comparable_hasta,
+
+        'diferencia_deuda' =>
+            $fila->diferencia_deuda,
+    ];
+}
 
     private function pares(CorteMuestra $desde, CorteMuestra $hasta)
     {
@@ -177,7 +267,9 @@ class ComparacionCortes
             ->selectRaw("t.nombre, COUNT(*) AS padrones,
                 COUNT(*) FILTER (WHERE (".self::MOVIMIENTO_SQL.") = 'bajo') AS bajo,
                 COUNT(*) FILTER (WHERE (".self::MOVIMIENTO_SQL.") = 'subio') AS subio,
-                SUM(b.importe_vencido - a.importe_vencido) FILTER (WHERE a.estado_observacion <> 'no_observada' AND b.estado_observacion <> 'no_observada') AS variacion_deuda")
+                SUM(b.importe_vencido - a.importe_vencido)
+    FILTER (WHERE ".self::COMPARABLE_SQL.")
+    AS variacion_deuda")
             ->get()
             ->map(fn ($f) => [
                 'nombre' => $f->nombre, 'padrones' => (int) $f->padrones, 'bajo' => (int) $f->bajo,
@@ -221,7 +313,14 @@ class ComparacionCortes
                 a.revision_abierta AS revision_desde, b.revision_abierta AS revision_hasta,
                 a.confirmacion_pago AS confirmacion_desde, b.confirmacion_pago AS confirmacion_hasta,
                 ('.self::MOVIMIENTO_SQL.') AS movimiento')
-            ->when($orden === 'variacion', fn ($q) => $q->orderByRaw('ABS(b.importe_vencido - a.importe_vencido) DESC NULLS LAST'))
+            ->when($orden === 'variacion', fn ($q) =>
+    $q->orderByRaw(
+        'CASE WHEN '.self::COMPARABLE_SQL.'
+            THEN ABS(b.importe_vencido - a.importe_vencido)
+            ELSE NULL
+        END DESC NULLS LAST'
+    )
+)
             ->orderBy('p.cm')->orderBy('a.padron_id')
             ->paginate(25)->appends(request()->query())->through(function ($fila) {
                 $fila->confirmacion_desde = $fila->confirmacion_desde ? json_decode($fila->confirmacion_desde, true) : null;

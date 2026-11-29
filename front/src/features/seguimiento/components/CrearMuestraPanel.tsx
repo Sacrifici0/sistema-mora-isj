@@ -1,47 +1,83 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { formatearImporteInformado } from '@/shared/lib/decimal'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearEntero } from '@/shared/lib/formato'
 import { ErrorPanel, PanelLateral } from '@/shared/ui/PanelLateral'
-import { buscarPadrones, crearMuestra, previsualizarRango } from '../api/seguimiento'
-import type { Muestra, NuevaMuestra, PadronBusqueda, Periodicidad } from '../types/seguimiento'
+import {
+  buscarPadrones,
+  crearMuestra,
+  previsualizarCartera,
+} from '../api/seguimiento'
 
+import type {
+  Muestra,
+  NuevaMuestra,
+  PadronBusqueda,
+  Periodicidad,
+  PrevisualizacionCartera,
+} from '../types/seguimiento'
 const MAXIMO_INDIVIDUAL = 1000
 
 const mensajeDeError = (e: unknown) => e instanceof Error ? e.message : 'No se pudo completar la operación.'
 
 export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: boolean; onCerrar: () => void; onCreada: (muestra: Muestra) => void }) {
   const { puede } = useAuth()
-  // La búsqueda de padrones usa la API de cartera: sin ese permiso solo queda el rango.
+  // La búsqueda individual requiere el permiso ver_cartera.
+// Sin ese permiso se ofrece la selección de toda la cartera.
   const puedeBuscar = puede('ver_cartera')
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [periodicidad, setPeriodicidad] = useState<Periodicidad>(1)
-  const [tipo, setTipo] = useState<NuevaMuestra['tipo']>(puedeBuscar ? 'individual' : 'rango')
-  const [desde, setDesde] = useState('')
-  const [hasta, setHasta] = useState('')
-  const [cantidadRango, setCantidadRango] = useState<number | null>(null)
+  const [tipo, setTipo] = useState<NuevaMuestra['tipo']>(puedeBuscar ? 'individual' : 'cartera')
   const [busqueda, setBusqueda] = useState('')
+  const [resumenCartera, setResumenCartera] =
+  useState<PrevisualizacionCartera | null>(null)
+  const [cargandoCartera, setCargandoCartera] =useState(false)
+  const [intentoCartera, setIntentoCartera] =useState(0)
   const [resultados, setResultados] = useState<PadronBusqueda[]>([])
   const [seleccion, setSeleccion] = useState<PadronBusqueda[]>([])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string>()
 
   useEffect(() => {
-    setCantidadRango(null)
-    if (tipo !== 'rango' || !desde || !hasta || hasta < desde) return
-    let vigente = true
-    previsualizarRango(desde, hasta).then(
-      cantidad => { if (vigente) setCantidadRango(cantidad) },
-      (e: unknown) => { if (vigente) setError(mensajeDeError(e)) },
-    )
-    return () => { vigente = false }
-  }, [tipo, desde, hasta])
+  setResumenCartera(null)
+
+  if (tipo !== 'cartera') {
+    setCargandoCartera(false)
+    return
+  }
+
+  let vigente = true
+
+  setCargandoCartera(true)
+  setError(undefined)
+
+  previsualizarCartera()
+    .then(resumen => {
+      if (vigente) {
+        setResumenCartera(resumen)
+      }
+    })
+    .catch((e: unknown) => {
+      if (vigente) {
+        setError(mensajeDeError(e))
+      }
+    })
+    .finally(() => {
+      if (vigente) {
+        setCargandoCartera(false)
+      }
+    })
+
+  return () => {
+    vigente = false
+  }
+}, [tipo, intentoCartera])
 
   useEffect(() => {
     const texto = busqueda.trim()
@@ -66,27 +102,60 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
     ? previa.filter(p => p.id !== padron.id)
     : [...previa, padron])
 
-  const completa = nombre.trim() !== '' && (tipo === 'individual'
-    ? seleccion.length > 0 && seleccion.length <= MAXIMO_INDIVIDUAL
-    : Boolean(cantidadRango))
+ const completa = nombre.trim() !== '' && (
+  tipo === 'individual'
+    ? puedeBuscar &&
+      seleccion.length > 0 &&
+      seleccion.length <= MAXIMO_INDIVIDUAL
+    : !cargandoCartera &&
+      (resumenCartera?.padrones ?? 0) > 0
+)
 
   const enviar = async (evento: FormEvent) => {
-    evento.preventDefault()
-    setGuardando(true)
-    setError(undefined)
-    const comunes = { nombre: nombre.trim(), descripcion: descripcion.trim() || undefined, periodicidad_meses: periodicidad }
-    try {
-      const muestra = await crearMuestra(tipo === 'individual'
-        ? { ...comunes, tipo, padron_ids: seleccion.map(p => p.id) }
-        : { ...comunes, tipo, desde, hasta })
-      toast.success('Muestra creada con su corte inicial.')
-      onCreada(muestra)
-    } catch (e) {
-      setError(mensajeDeError(e))
-    } finally {
-      setGuardando(false)
-    }
+  evento.preventDefault()
+
+  if (!completa || guardando) return
+
+  setGuardando(true)
+  setError(undefined)
+
+  const comunes = {
+    nombre: nombre.trim(),
+    descripcion: descripcion.trim() || undefined,
+    periodicidad_meses: periodicidad,
   }
+
+  try {
+    const muestra = await crearMuestra(
+      tipo === 'individual'
+        ? {
+            ...comunes,
+            tipo: 'individual',
+            padron_ids: seleccion.map(p => p.id),
+          }
+        : {
+            ...comunes,
+            tipo: 'cartera',
+          }
+    )
+
+    if (muestra.estado_generacion === 'completada') {
+  toast.success('Muestra creada con su corte inicial.')
+} else if (muestra.estado_generacion === 'fallida') {
+  toast.error('No se pudo completar la generación de la muestra.')
+} else {
+  toast.success(
+    'Solicitud recibida. La muestra se generará en segundo plano.'
+  )
+}
+    onCreada(muestra)
+
+  } catch (e) {
+    setError(mensajeDeError(e))
+  } finally {
+    setGuardando(false)
+  }
+}
 
   return (
     <PanelLateral abierto={abierto} idTitulo="titulo-nueva-muestra" titulo="Nueva muestra" etiquetaCerrar="Cerrar nueva muestra" onCerrar={onCerrar}>
@@ -110,30 +179,95 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
             <SelectTrigger id="muestra-tipo" className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               {puedeBuscar && <SelectItem value="individual">Selección individual</SelectItem>}
-              <SelectItem value="rango">Rango de fechas de inicio de la mora</SelectItem>
-            </SelectContent>
+              <SelectItem value="cartera">Toda la cartera pendiente</SelectItem>
+              </SelectContent>
           </Select>
         </div>
 
-        {tipo === 'rango' && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="muestra-desde">Desde</Label>
-                <DatePicker id="muestra-desde" etiqueta="Desde" value={desde} onChange={setDesde} hasta={hasta || undefined} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="muestra-hasta">Hasta</Label>
-                <DatePicker id="muestra-hasta" etiqueta="Hasta" value={hasta} onChange={setHasta} despuesDe={desde || undefined} />
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground" aria-live="polite">
-              {cantidadRango !== null && (cantidadRango === 0
-                ? 'No hay padrones con deudas vencidas en ese rango.'
-                : `La muestra tendrá ${formatearEntero(cantidadRango)} padrones.`)}
+        {tipo === 'cartera' && (
+  <div className="space-y-3">
+
+    <div className="rounded-lg border border-border bg-secondary/30 p-4 space-y-3">
+
+      <h3 className="text-sm font-semibold">
+        Cartera pendiente institucional
+      </h3>
+
+      {cargandoCartera && (
+        <p
+          role="status"
+          className="text-sm text-muted-foreground"
+        >
+          Consultando cartera pendiente…
+        </p>
+      )}
+
+      {resumenCartera && (
+        <>
+          <div>
+            <p className="text-xs text-muted-foreground">
+              Padrones pendientes
+            </p>
+
+            <p className="text-2xl font-semibold tabular-nums">
+              {formatearEntero(resumenCartera.padrones)}
             </p>
           </div>
-        )}
+
+          <div>
+            <p className="text-xs text-muted-foreground">
+              Importe vencido inicial estimado
+            </p>
+
+            <p className="text-lg font-semibold tabular-nums">
+              {formatearImporteInformado(
+                resumenCartera.importe_vencido
+              )}
+            </p>
+          </div>
+
+          {resumenCartera.padrones === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No hay padrones pendientes para crear la muestra.
+            </p>
+          )}
+        </>
+      )}
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={cargandoCartera || guardando}
+        onClick={() => setIntentoCartera(v => v + 1)}
+      >
+        Actualizar cartera
+      </Button>
+
+    </div>
+
+    <p className="text-xs text-muted-foreground">
+      Se incluirán los padrones pendientes al momento
+      en que el sistema procese la solicitud, según las
+      últimas importaciones institucionales completas.
+      La cantidad definitiva puede variar respecto
+      a esta previsualización.
+    </p>
+
+    <p className="text-xs text-muted-foreground">
+      Los integrantes y los importes del corte inicial
+      quedarán registrados. Las sincronizaciones posteriores
+      no modificarán ese registro histórico.
+    </p>
+
+    <p className="text-xs text-muted-foreground">
+      La generación se realizará en segundo plano.
+      Podés continuar utilizando el sistema mientras
+      se registra la cartera y su corte inicial.
+    </p>
+
+  </div>
+)}
 
         {tipo === 'individual' && (
           <div className="space-y-3">
@@ -147,9 +281,15 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
           </div>
         )}
 
-        <Button type="submit" className="w-full" disabled={!completa || guardando}>
-          {guardando ? 'Creando…' : 'Crear muestra'}
-        </Button>
+        <Button
+  type="submit"
+  className="w-full"
+  disabled={!completa || guardando}
+>
+  {guardando
+    ? 'Enviando solicitud…'
+    : 'Crear muestra'}
+</Button>
       </form>
     </PanelLateral>
   )
