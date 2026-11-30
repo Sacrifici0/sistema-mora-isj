@@ -8,7 +8,7 @@ test('una recuperación HTTP tardía no reemplaza el evento final del WebSocket'
   const final = fila(2, 8, 'ok')
   const resultado = combinarEjecuciones([final], [fila(2, 3), fila(1, 1)])
   assert.equal(resultado[0], final)
-  assert.equal(resultado[1].id, 1)
+  assert.equal(resultado[1]?.id, 1)
 })
 
 test('eventos repetidos o desordenados no duplican ejecuciones ni retroceden versiones', () => {
@@ -19,8 +19,8 @@ test('eventos repetidos o desordenados no duplican ejecuciones ni retroceden ver
 test('limita el historial a las veinte ejecuciones más recientes', () => {
   const resultado = combinarEjecuciones([], Array.from({ length: 30 }, (_, i) => fila(i + 1, 1)))
   assert.equal(resultado.length, 20)
-  assert.equal(resultado[0].id, 30)
-  assert.equal(resultado[19].id, 11)
+  assert.equal(resultado[0]?.id, 30)
+  assert.equal(resultado[19]?.id, 11)
 })
 
 test('los parámetros de una ejecución se resumen en una línea', async () => {
