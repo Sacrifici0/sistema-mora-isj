@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\SincronizacionController;
 use App\Http\Controllers\Api\ConsultaCobrosGestionController;
 use App\Http\Controllers\Api\ConfiguracionSeguimientoCobrosController;
 use App\Http\Controllers\Api\ConsultaCobrosSeguimientoController;
+use App\Http\Controllers\Api\ReporteController;
 
 Route::get('/health', function () {
     try {
@@ -47,6 +48,21 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::patch('/{usuario}/estado', [$controller, 'estado'])->whereNumber('usuario')->name('usuarios.estado');
         Route::put('/{usuario}/password', [$controller, 'password'])->whereNumber('usuario')->name('usuarios.password');
     });
+    // Generación y descarga de reportes Excel.
+    Route::prefix('reportes')
+        ->controller(ReporteController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+
+            Route::post('/', 'store')
+                ->middleware('throttle:3,1');
+
+            Route::get('/{reporte}', 'show')
+                ->whereNumber('reporte');
+
+            Route::get('/{reporte}/descargar', 'descargar')
+                ->whereNumber('reporte');
+        });
 
     Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
         $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;

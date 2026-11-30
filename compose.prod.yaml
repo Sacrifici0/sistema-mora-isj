@@ -7,6 +7,7 @@ x-laravel: &laravel
   # El .env del servidor: una sola APP_KEY compartida por todos los procesos.
   volumes:
     - ./.env:/var/www/html/.env:ro
+    - reportes_data:/var/www/html/storage/app/private/reportes
   depends_on:
     db:
       condition: service_healthy
@@ -43,6 +44,10 @@ services:
     <<: *laravel
     command: php -d memory_limit=512M artisan queue:work seguimiento --queue=seguimiento --tries=1 --timeout=1800 --memory=256
     stop_grace_period: 1830s
+  worker-reportes:
+    <<: *laravel
+    command: php -d memory_limit=512M artisan queue:work reportes --queue=reportes --tries=1 --timeout=1800 --memory=256
+    stop_grace_period: 1830s
   scheduler:
     <<: *laravel
     command: php artisan schedule:work
@@ -67,3 +72,4 @@ services:
 
 volumes:
   pgdata:
+  reportes_data:

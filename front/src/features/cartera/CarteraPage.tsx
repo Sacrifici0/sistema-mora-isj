@@ -10,6 +10,9 @@ import { NuevaGestionPanel } from './components/NuevaGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Paginacion } from '@/shared/ui/Paginacion'
 import { BarraFiltros, CajaResultados, CampoBusqueda, EstadoResultados, FiltroSelect, SinResultados } from '@/shared/ui/BarraFiltros'
+import {
+  BotonExportarReporte,
+} from '@/features/reportes/components/BotonExportarReporte'
 
 /** Filtros guardados en la URL: los booleanos van como "1"/"0" y lo vacío es "sin filtro". */
 const DEFECTOS = {
@@ -95,6 +98,20 @@ export function CarteraPage() {
   const { puede } = useAuth()
   const [url, actualizar] = useEstadoUrl(DEFECTOS)
   const filtros = aFiltros(url)
+  const parametrosReporte = Object.fromEntries(
+  Object.entries(filtros).filter(
+    ([clave, valor]) =>
+      ![
+        'page',
+        'per_page',
+        'orden',
+        'direccion',
+      ].includes(clave) &&
+      valor !== undefined &&
+      valor !== null &&
+      valor !== '',
+  ),
+)
   const [busqueda, setBusqueda] = useState(url.q)
   const [qAplicada, setQAplicada] = useState(url.q)
   if (url.q !== qAplicada) {
@@ -176,6 +193,16 @@ export function CarteraPage() {
         />
         <FiltrosCarteraMenu filtros={filtros} activos={masFiltros} clasificaciones={resumen?.clasificaciones_deudor ?? []} onAplicar={aplicar} />
       </BarraFiltros>
+      <div className="flex justify-end">
+      <BotonExportarReporte
+        tipo="cartera"
+        parametros={parametrosReporte}
+        deshabilitado={
+          cargando ||
+          busqueda.trim() !== url.q
+        }
+      />
+    </div>
 
       {error && (
         <p role="alert" className="border-l-2 border-destructive bg-destructive/10 px-3 py-2 text-sm">

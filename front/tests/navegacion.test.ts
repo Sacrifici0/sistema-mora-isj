@@ -27,13 +27,63 @@ test('el padre pertenece a la ruta de cualquiera de sus subopciones', () => {
   assert.equal(perteneceA(padre, '/padre/a/10'), true)
 })
 
-test('Sincronización y Configuración muestran sus subopciones según el acceso', async () => {
+test('Sincronización y Configuración muestran sus opciones según el acceso', async () => {
   const { navegacion } = await import('../src/app/layout/navegacion.ts')
   const { puedeAcceder } = await import('../src/shared/auth/accesos.ts')
-  const perfil = { roles: [], permisos: ['ver_sincronizacion', 'administrar_tipos_accion', 'administrar_canales'] }
-  const visibles = itemsVisibles(navegacion, (ruta) => puedeAcceder(perfil, ruta))
-  assert.deepEqual(visibles.map((i) => [i.clave, i.hijos?.map((h) => h.ruta)]), [
-    ['sincronizacion', ['/sincronizacion/pendientes']],
-    ['configuracion', ['/configuracion/tipos-accion', '/configuracion/canales']],
-  ])
+
+  const perfil = {
+    roles: [],
+    permisos: [
+      'ver_sincronizacion',
+      'administrar_tipos_accion',
+      'administrar_canales',
+    ],
+  }
+
+  const visibles = itemsVisibles(
+    navegacion,
+    (ruta) => puedeAcceder(perfil, ruta),
+  )
+
+  assert.deepEqual(
+    visibles.map((i) => [
+      i.clave,
+      i.hijos?.map((h) => h.ruta),
+    ]),
+    [
+      ['sincronizacion', undefined],
+      [
+        'configuracion',
+        [
+          '/configuracion/tipos-accion',
+          '/configuracion/canales',
+        ],
+      ],
+    ],
+  )
+
+  const sincronizacion = visibles.find(
+    (i) => i.clave === 'sincronizacion',
+  )
+
+  assert.equal(
+    sincronizacion?.ruta,
+    '/sincronizacion/pendientes',
+  )
+
+  const sinPermisos = itemsVisibles(
+    navegacion,
+    (ruta) =>
+      puedeAcceder(
+        { roles: [], permisos: [] },
+        ruta,
+      ),
+  )
+
+  assert.equal(
+    sinPermisos.some(
+      (i) => i.clave === 'sincronizacion',
+    ),
+    false,
+  )
 })

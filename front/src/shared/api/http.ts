@@ -155,14 +155,70 @@ async function mutar<T>(
     lecturas.clear()
   }
 }
+async function descargarArchivo(
+  ruta: string,
+  opciones: { signal?: AbortSignal } = {},
+): Promise<Blob> {
+  const res = await fetch(`${BASE}${ruta}`, {
+    method: 'GET',
+    credentials: 'same-origin',
+    signal: opciones.signal,
+    headers: {
+      Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
+    },
+  })
 
+  if (!res.ok) {
+    const cuerpo = await res.json().catch(() => ({}))
 
+    if (
+      res.status === 401 ||
+      cuerpo.codigo === 'SESION_REVOCADA'
+    ) {
+      window.dispatchEvent(new Event('sesion-expirada'))
+    } else if (res.status === 403) {
+      window.dispatchEvent(
+        new Event('permisos-desactualizados')
+      )
+    }
+
+    throw new ApiError(
+      res.status,
+      mensajeVisible(res.status, cuerpo.message),
+      cuerpo.errors ?? {},
+    )
+  }
+
+  const tipo = res.headers.get('Content-Type') ?? ''
+
+  if (
+    !tipo.includes(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+  ) {
+    throw new Error(
+      'El servidor no devolvió un archivo Excel válido.'
+    )
+  }
+
+  return res.blob()
+}
 export const api = {
   get: obtener,
-  post: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('POST', ruta, cuerpo),
-  put: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PUT', ruta, cuerpo),
-  patch: <T>(ruta: string, cuerpo?: unknown) => mutar<T>('PATCH', ruta, cuerpo),
-  delete: <T>(ruta: string, datos?: unknown) => mutar<T>('DELETE', ruta, datos),
+
+  post: <T>(ruta: string, cuerpo?: unknown) =>
+    mutar<T>('POST', ruta, cuerpo),
+
+  put: <T>(ruta: string, cuerpo?: unknown) =>
+    mutar<T>('PUT', ruta, cuerpo),
+
+  patch: <T>(ruta: string, cuerpo?: unknown) =>
+    mutar<T>('PATCH', ruta, cuerpo),
+
+  delete: <T>(ruta: string, datos?: unknown) =>
+    mutar<T>('DELETE', ruta, datos),
+
+  descargar: descargarArchivo,
 }
 
 export { ApiError }

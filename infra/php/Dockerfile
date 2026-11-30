@@ -28,5 +28,8 @@ CMD ["php-fpm"]
 FROM base AS prod
 COPY back/ /var/www/html
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && chown -R www-data:www-data storage bootstrap/cache
+    && mkdir -p storage/app/private/reportes \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod 700 storage/app/private/reportes
+
 USER www-data
