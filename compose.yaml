@@ -74,6 +74,25 @@ services:
     command: php -d memory_limit=512M artisan queue:work seguimiento --queue=seguimiento --tries=1 --timeout=1800 --memory=256
     stop_grace_period: 1830s
 
+  worker-reportes:
+    user: "${UID:-1000}:${GID:-1000}"
+    build:
+      context: .
+      dockerfile: infra/php/Dockerfile
+      target: dev
+      args:
+        LOCAL_UID: "${UID:-1000}"
+        LOCAL_GID: "${GID:-1000}"
+    volumes:
+      - ./back:/var/www/html
+      - php_vendor:/var/www/html/vendor
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    command: php -d memory_limit=512M artisan queue:work reportes --queue=reportes --tries=1 --timeout=1800 --memory=256
+    stop_grace_period: 1830s
+
   scheduler:
     <<: *laravel
     command: php artisan schedule:work

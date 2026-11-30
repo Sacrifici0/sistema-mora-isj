@@ -50,6 +50,16 @@ return [
             'after_commit' => true,
         ],
 
+        // Cola dedicada a la generación de reportes Excel.
+        'reportes' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'reportes',
+            'retry_after' => 1860,
+            'after_commit' => true,
+        ],
+
         'sync' => [
             'driver' => 'sync',
         ],

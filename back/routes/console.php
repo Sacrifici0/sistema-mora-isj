@@ -35,3 +35,13 @@ Schedule::command('cortes:generar')
     ->everyFiveMinutes()
     ->timezone(config('sincronizacion.zona_horaria'))
     ->withoutOverlapping();
+
+// Limpieza automática de reportes Excel vencidos.
+Schedule::command('reportes:limpiar')
+    ->hourly()
+    ->withoutOverlapping();
+
+// Recuperación de reportes interrumpidos.
+Schedule::command('reportes:recuperar')
+    ->everyMinute()
+    ->withoutOverlapping(5);

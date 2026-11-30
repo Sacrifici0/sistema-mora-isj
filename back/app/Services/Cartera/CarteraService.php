@@ -262,4 +262,41 @@ class CarteraService
 
         return $query;
     }
+
+    public function consultaExportacion(array $filtros): Builder
+{
+    $fechaReferencia = now('America/Montevideo');
+
+    return $this->filtrar(Deuda::query(), $filtros)
+        ->select([
+            'deudas.id',
+            'deudas.importe_vencido',
+            'deudas.convenio_informado',
+        ])
+        ->selectSub(
+            DB::table('padrones')
+                ->whereColumn('padrones.id', 'deudas.padron_id')
+                ->select('cm'),
+            'cm'
+        )
+        ->selectSub(
+            DB::table('padrones')
+                ->whereColumn('padrones.id', 'deudas.padron_id')
+                ->select('numero_padron'),
+            'numero_padron'
+        )
+        ->selectRaw("
+            COALESCE(
+                NULLIF(BTRIM(deudas.tributos_informados), ''),
+                (
+                    SELECT tributos.nombre
+                    FROM tributos
+                    WHERE tributos.id = deudas.tributo_id
+                )
+            ) AS tributo_nombre
+        ")
+        ->selectRaw(
+            $this->mora->diasSql($fechaReferencia).' AS dias_mora'
+        );
+}
 }
