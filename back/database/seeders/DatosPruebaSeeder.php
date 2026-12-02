@@ -72,7 +72,10 @@ class DatosPruebaSeeder extends Seeder
 
         $cantidad = (int) env('SEED_DEUDAS', 60);
         for ($i = 0; $i < $cantidad; $i++) {
-            $deuda(Padron::factory()->create(), random_int(1, 1500), random_int(500, 500000));
+            // Sin factory: su código único (C-####) se agota en 10.000 contribuyentes.
+            $contribuyente = Contribuyente::create(['codigo_contribuyente' => sprintf('P-%07d', $i), 'nombre' => fake()->company(),
+                'tipo_persona' => 'JURIDICA', 'documento' => fake()->numerify('########'), 'estado' => 'activo']);
+            $deuda(Padron::factory()->create(['contribuyente_id' => $contribuyente->id]), random_int(1, 1500), random_int(500, 500000));
         }
     }
 }

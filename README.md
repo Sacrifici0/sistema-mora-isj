@@ -159,6 +159,20 @@ contacto (`E2E-0004`) y `SEED_DEUDAS` deudas aleatorias (60 por defecto).
 Necesita las dependencias de desarrollo (factories), así que no corre en
 producción.
 
+Para la prueba de rendimiento (k6) se siembra un volumen mayor y se corre el
+script en un contenedor, antes de cada entrega (no corre en cada PR):
+
+```sh
+docker compose -p mora-e2e exec -T -e SEED_DEUDAS=20000 api php -d memory_limit=1G artisan db:seed --class=DatosPruebaSeeder --force
+docker run --rm --network host -v "$PWD/infra/k6:/scripts" -e BASE_URL=http://localhost:8090 \
+  grafana/k6:1.3.0 run --summary-export=/scripts/resultado.json /scripts/cartera.js
+```
+
+En Docker Desktop (Windows o macOS) `--network host` no llega al puerto del
+anfitrión: usar `-e BASE_URL=http://host.docker.internal:8090` sin
+`--network host` (el script sigue enviando `localhost:8090` como origen, que es
+el que Sanctum reconoce).
+
 ### Auditoría
 
 La tabla `auditorias` es de solo inserción: unos triggers de PostgreSQL rechazan `UPDATE`,
