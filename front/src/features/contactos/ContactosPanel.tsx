@@ -136,7 +136,11 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
             Contacto informado por {origen.fuente.nombre} para este padrón · CM {origen.padron.cm}
             {origen.persona_informada && ` · Persona informada: ${origen.persona_informada}`}
           </p>)}</>}
-          {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
+           {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
+           {compacto && contacto.origenes?.length > 0 && <details className="basis-full text-xs text-muted-foreground">
+             <summary className="cursor-pointer">Informado en {contacto.origenes.length === 1 ? '1 padrón' : `${contacto.origenes.length} padrones`}</summary>
+             <ul>{contacto.origenes.map(origen => <li key={origen.id}>{origen.fuente.nombre} · CM {origen.padron.cm}</li>)}</ul>
+           </details>}
            </div>
            {editable && contacto.estado === 'activo' && <div className={compacto ? 'ms-auto flex flex-wrap gap-1' : 'flex gap-2'}>
             <Button size="sm" variant="outline" disabled={guardando} onClick={e => {

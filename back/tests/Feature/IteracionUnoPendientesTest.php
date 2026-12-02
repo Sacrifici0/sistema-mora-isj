@@ -54,8 +54,8 @@ class IteracionUnoPendientesTest extends TestCase
         $this->assertDatabaseCount('contribuyentes', 1);
         $this->assertDatabaseCount('padrones', 2);
         $this->assertDatabaseCount('deudas', 2);
-        // Cada contacto mantiene su ámbito (origen y padrón).
-        $this->assertDatabaseCount('contactos', 4);
+        $this->assertDatabaseCount('contactos', 2);
+        $this->assertDatabaseCount('contactos_institucionales', 4);
         $deuda = Deuda::first();
         $this->assertSame('999999999999.99', $deuda->deuda_facturas);
         $this->assertSame('0.00', $deuda->saldo_a_favor);
@@ -65,6 +65,11 @@ class IteracionUnoPendientesTest extends TestCase
         $this->assertNull(Contribuyente::first()->codigo_contribuyente);
         $this->assertDatabaseHas('padrones', ['direccion' => 'Calle de prueba', 'numero_puerta' => '0012 bis']);
         $this->actingAs($this->usuarioCon('ver_cartera'));
+        $this->getJson('/api/contribuyentes/'.Contribuyente::first()->id.'/contactos')->assertOk()
+            ->assertJsonCount(2)->assertJsonCount(2, '0.origenes')->assertJsonCount(2, '1.origenes');
+        foreach (Padron::pluck('id') as $padronId) {
+            $this->getJson("/api/padrones/{$padronId}/contactos")->assertOk()->assertJsonCount(2);
+        }
         $this->getJson('/api/cartera/'.$deuda->id)->assertOk()
             ->assertJsonPath('cant_fact_venc', 3)->assertJsonPath('anio_hasta', 2026)
             ->assertJsonPath('deuda_facturas', '999999999999.99')
