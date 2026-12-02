@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Accion;
 use App\Models\Rol;
+use App\Services\Seguridad\CatalogoPermisos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,6 +43,12 @@ class AutorizacionInterfazTest extends TestCase
         $this->actingAs($usuario)->getJson('/api/me')->assertOk()->assertJsonPath('permisos', []);
         $admin = Rol::create(['nombre' => 'ADMINISTRADOR']);
         $usuario->roles()->sync([$admin->id]);
-        $this->getJson('/api/me')->assertOk()->assertJsonPath('permisos', ['administrar_usuarios', 'administrar_roles_permisos']);
+        $todos = array_keys(CatalogoPermisos::todos());
+        $this->assertEqualsCanonicalizing($todos, $this->getJson('/api/me')->assertOk()->json('permisos'));
+        $roles = $this->getJson('/api/configuracion/roles-permisos')->assertOk()->json('data.roles');
+        $this->assertEqualsCanonicalizing($todos, collect($roles)->firstWhere('id', $admin->id)['permisos']);
+        foreach ($todos as $permiso) {
+            $this->assertTrue($usuario->can($permiso), $permiso);
+        }
     }
 }

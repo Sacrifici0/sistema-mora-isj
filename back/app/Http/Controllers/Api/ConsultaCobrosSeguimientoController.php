@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Services\Seguimiento\IndicadoresCobrosSeguimiento;
 use App\Services\Seguimiento\PeriodoInstitucionalSeguimiento;
+use App\Services\Reportes\ResumenCobrosPeriodo;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ConsultaCobrosSeguimientoController extends Controller
 {
@@ -33,7 +35,45 @@ class ConsultaCobrosSeguimientoController extends Controller
         $muestra
     );
 
-    $consulta = ConsultaCobrosSeguimiento::query()
+    $consulta = $this->consultaPeriodo($desde, $hasta);
+
+    return response()->json([
+        'data' => $consulta ? $this->respuesta($consulta) : null,
+        'periodos_institucionales' => $this->periodos->calcular($desde, $hasta),
+    ])->header('Cache-Control', 'no-store');
+}
+
+    public function exportar(Request $request, Muestra $muestra, ResumenCobrosPeriodo $reporte): BinaryFileResponse
+    {
+        [$desde, $hasta] = $this->validarCortes($request, $muestra);
+        $consulta = $this->consultaPeriodo($desde, $hasta);
+        if ($consulta?->completada()) {
+            $datos = $this->respuesta($consulta);
+        } else {
+            $periodos = $this->periodos->calcular($desde, $hasta);
+            abort_if(collect($periodos)->contains('estado', 'disponible'), 409, 'La consulta de cobros debe estar completada para exportar el resumen.');
+            $datos = [
+                'periodos_institucionales' => $periodos,
+                'importaciones' => collect(),
+                'indicadores' => $this->indicadores->calcularParaCortes($desde, $hasta, $periodos),
+            ];
+        }
+        $ruta = tempnam(sys_get_temp_dir(), 'resumen-cobros-');
+        try {
+            $reporte->generar($ruta, $muestra, $desde, $hasta, $datos);
+            return response()->download($ruta, "Resumen-cobros-{$muestra->id}-{$desde->id}-{$hasta->id}.xlsx", [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'private, no-store',
+            ])->deleteFileAfterSend(true);
+        } catch (\Throwable $e) {
+            unlink($ruta);
+            throw $e;
+        }
+    }
+
+    private function consultaPeriodo(CorteMuestra $desde, CorteMuestra $hasta): ?ConsultaCobrosSeguimiento
+    {
+        return ConsultaCobrosSeguimiento::query()
         ->where('corte_desde_id', $desde->id)
         ->where('corte_hasta_id', $hasta->id)
         ->where(
@@ -42,16 +82,7 @@ class ConsultaCobrosSeguimientoController extends Controller
         )
         ->first();
 
-    return response()->json([
-        'data' => $consulta
-            ? $this->respuesta($consulta)
-            : null,
-
-        'periodos_institucionales' =>
-            $this->periodos->calcular($desde, $hasta),
-
-    ])->header('Cache-Control', 'no-store');
-}
+    }
 
     public function store(
     Request $request,

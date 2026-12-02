@@ -35,6 +35,13 @@ class IndicadoresCobrosSeguimiento
         $hasta = CorteMuestra::query()
             ->findOrFail($consulta->corte_hasta_id);
 
+        return $this->calcularParaCortes($desde, $hasta, $consulta->periodos_institucionales ?? [],
+            $consulta->importacion_geo_id, $consulta->importacion_sucive_id);
+    }
+
+    public function calcularParaCortes(CorteMuestra $desde, CorteMuestra $hasta, array $periodos,
+        ?int $importacionGeo = null, ?int $importacionSucive = null): array
+    {
         $inicio = $desde->generado_en
             ->copy()
             ->utc()
@@ -410,11 +417,11 @@ SQL;
     $desde->id,
     $inicio,
     $fin,
-    $consulta->importacion_geo_id,
-    $consulta->importacion_sucive_id,
+    $importacionGeo,
+    $importacionSucive,
 
     json_encode(
-        $consulta->periodos_institucionales ?? [],
+        (object) $periodos,
         JSON_THROW_ON_ERROR
     ),
 ]);

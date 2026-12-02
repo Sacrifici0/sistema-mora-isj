@@ -45,14 +45,16 @@ export async function descargarReporte(
   )
 
   if (signal?.aborted) return
+  guardarDescarga(archivo, reporte.nombre_archivo ?? 'Reporte.xlsx')
+}
 
+export function guardarDescarga(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo)
 
   const enlace = document.createElement('a')
 
   enlace.href = url
-  enlace.download =
-    reporte.nombre_archivo ?? 'Reporte.xlsx'
+  enlace.download = nombre
 
   document.body.appendChild(enlace)
 

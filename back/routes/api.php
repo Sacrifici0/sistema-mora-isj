@@ -192,6 +192,8 @@ Route::post(
         Route::get('/muestras/{muestra}', [MuestraController::class, 'show'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'index'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/comparacion', [CorteMuestraController::class, 'comparacion'])->whereNumber('muestra');
+        Route::get('/muestras/{muestra}/cobros/resumen.xlsx', [ConsultaCobrosSeguimientoController::class, 'exportar'])
+            ->whereNumber('muestra')->middleware('can:exportar');
         Route::get(
     '/muestras/{muestra}/cobros',
     [ConsultaCobrosSeguimientoController::class, 'show']

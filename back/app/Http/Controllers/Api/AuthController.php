@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Seguridad\CatalogoPermisos;
 use App\Services\Seguridad\SeguridadCuenta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,11 +83,7 @@ class AuthController extends Controller
     private function perfil(User $usuario): array
     {
         $usuario->load('roles.permisos');
-        $permisos = $usuario->roles->flatMap->permisos->pluck('nombre')
-            ->reject(fn ($permiso) => array_key_exists($permiso, CatalogoPermisos::PROTEGIDOS));
-        if ($usuario->roles->contains('nombre', CatalogoPermisos::ADMINISTRADOR)) {
-            $permisos = $permisos->concat(array_keys(CatalogoPermisos::PROTEGIDOS));
-        }
+        $permisos = $usuario->roles->flatMap->permisosEfectivos();
 
         return [
             'id' => $usuario->id,

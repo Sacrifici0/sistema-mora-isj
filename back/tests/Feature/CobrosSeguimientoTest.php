@@ -94,6 +94,35 @@ class CobrosSeguimientoTest extends TestCase
 ]);
     }
 
+    public function test_exporta_tres_hojas_para_la_consulta_completada_con_permiso(): void
+    {
+        $ruta = "/api/muestras/{$this->muestra->id}/cobros/resumen.xlsx?desde={$this->desde->id}&hasta={$this->hasta->id}";
+        $this->actingAs($this->usuarioCon('ver_seguimiento'));
+        $this->getJson($ruta)->assertForbidden();
+        $this->actingAs($this->usuarioCon('ver_seguimiento', 'exportar'));
+        $respuesta = $this->get($ruta)->assertOk()->assertDownload();
+        $archivo = $respuesta->baseResponse->getFile()->getPathname();
+        $lector = new \OpenSpout\Reader\XLSX\Reader();
+        try {
+            $lector->open($archivo);
+            $hojas = [];
+            foreach ($lector->getSheetIterator() as $hoja) {
+                $hojas[] = $hoja->getName();
+                $filas = iterator_to_array($hoja->getRowIterator(), false);
+                $this->assertNotEmpty($filas);
+                if ($hoja->getName() === 'Cobertura por fuente') {
+                    $this->assertSame(['01/01/2027 12:00', '01/02/2027 12:00'], array_slice($filas[1]->toArray(), 1, 2));
+                }
+            }
+            $this->assertSame(['Resumen', 'Gestión y pago', 'Cobertura por fuente'], $hojas);
+        } finally {
+            $lector->close();
+            unlink($archivo);
+        }
+        $this->consulta->update(['estado' => ConsultaCobrosSeguimiento::PENDIENTE]);
+        $this->getJson($ruta)->assertConflict();
+    }
+
     private function crearCorte(
     string $fecha,
     string $generadoEn
@@ -1298,7 +1327,8 @@ public function test_no_encola_consulta_sin_nuevas_importaciones(): void
     $this->actingAs(
         $this->usuarioCon(
             'ver_seguimiento',
-            'gestionar_seguimiento'
+            'gestionar_seguimiento',
+            'exportar'
         )
     );
 
@@ -1311,6 +1341,10 @@ public function test_no_encola_consulta_sin_nuevas_importaciones(): void
     )
         ->assertStatus(422)
         ->assertJsonValidationErrors('periodo');
+
+    $ruta = "/api/muestras/{$this->muestra->id}/cobros/resumen.xlsx?desde={$this->desde->id}&hasta={$this->hasta->id}";
+    $archivo = $this->get($ruta)->assertOk()->assertDownload()->baseResponse->getFile();
+    unlink($archivo->getPathname());
 
     $this->assertDatabaseCount(
         'consultas_cobros_seguimiento',

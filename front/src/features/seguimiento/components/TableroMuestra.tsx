@@ -35,7 +35,7 @@ const PESTANAS: {
 const numero = (valor: string | null) => (valor === null ? null : Number(valor))
 
 /** Antes y después de las gestiones en una muestra: por defecto compara el primer corte con el último. */
-export function TableroMuestra({ muestra, cortes }: { muestra: number; cortes: Corte[] }) {
+export function TableroMuestra({ muestra, cortes, accionesReporte }: { muestra: number; cortes: Corte[]; accionesReporte: HTMLDivElement | null }) {
   const [seccion, setSeccion] = useState('deuda')
   const [url, actualizar] = useEstadoUrl(DEFECTOS)
   const [comparacion, setComparacion] = useState<{ clave: string; datos?: Comparacion; error?: string }>()
@@ -116,9 +116,9 @@ const porcentajeComparable =
           <TabsTrigger value="cobros">Cobros del período</TabsTrigger>
         </TabsList>
       </Tabs>
-      {seccion === 'cobros' && desde && hasta && Date.parse(hasta.generado_en) > Date.parse(desde.generado_en) && (
-        <CobrosPeriodo key={`${muestra}-${desde.id}-${hasta.id}`} muestra={muestra} desde={desde.id} hasta={hasta.id} />
-      )}
+      <div hidden={seccion !== 'cobros'}>
+        <CobrosPeriodo muestra={muestra} desde={desde?.id} hasta={desde && hasta && Date.parse(hasta.generado_en) > Date.parse(desde.generado_en) ? hasta.id : undefined} accionesReporte={accionesReporte} visible={seccion === 'cobros'} />
+      </div>
       {seccion === 'cobros' && (!desde || !hasta || Date.parse(hasta.generado_en) <= Date.parse(desde.generado_en)) && (
         <SinResultados mensaje="Seleccioná dos cortes en orden cronológico." />
       )}

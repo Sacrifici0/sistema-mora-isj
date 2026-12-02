@@ -54,6 +54,7 @@ export function MuestraPage() {
 
   const { puede } = useAuth()
   const puedeGestionar = puede('gestionar_seguimiento')
+  const [accionesReporte, setAccionesReporte] = useState<HTMLDivElement | null>(null)
 
   const [muestra, setMuestra] = useState<Muestra | null>(null)
   const [cortes, setCortes] = useState<Corte[]>([])
@@ -353,8 +354,9 @@ export function MuestraPage() {
           )}
         </div>
 
-        {puedeGestionar && completada && (
+        {completada && (
           <div className="flex flex-wrap items-center gap-2">
+            {puedeGestionar && <>
 
             <div className="w-72">
               <Label
@@ -379,6 +381,7 @@ export function MuestraPage() {
 
             <Button
               variant="outline"
+              className="h-10"
               disabled={ocupado || generandoCorte}
               onClick={() =>
                 ejecutar(
@@ -398,9 +401,11 @@ export function MuestraPage() {
 
               {activa ? 'Archivar' : 'Reactivar'}
             </Button>
-
-            {activa && (
+            </>}
+            <div ref={setAccionesReporte} className="contents" />
+            {puedeGestionar && activa && (
             <Button
+              className="h-10"
               disabled={ocupado || generandoCorte}
               onClick={() =>
                 ejecutar(
@@ -564,6 +569,7 @@ export function MuestraPage() {
         <TableroMuestra
           muestra={id}
           cortes={cortes}
+          accionesReporte={accionesReporte}
         />
       )}
     </article>

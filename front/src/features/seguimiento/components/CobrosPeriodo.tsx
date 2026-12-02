@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { CircleNotch, FileXls } from '@phosphor-icons/react'
+import { api } from '@/shared/api/http'
+import { guardarDescarga } from '@/features/reportes/api/reportes'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/shared/auth/useAuth'
@@ -45,21 +49,32 @@ const activa = (
   || c?.estado === 'procesando'
 
 type Props = {
+  accionesReporte: HTMLDivElement | null
   muestra: number
   desde: number
   hasta: number
 }
 
-export function CobrosPeriodo(props: Props) {
+export function CobrosPeriodo({ muestra, desde, hasta, accionesReporte, visible }: Omit<Props, 'desde' | 'hasta'> & { desde?: number; hasta?: number; visible: boolean }) {
+  const { puede } = useAuth()
+  if (!desde || !hasta) {
+    return accionesReporte && puede('exportar') && createPortal(
+      <div>
+        <Button type="button" variant="outline" className="h-10" disabled><FileXls aria-hidden />Exportar</Button>
+        <p className="text-xs text-muted-foreground">Se necesitan dos cortes en orden cronológico.</p>
+      </div>, accionesReporte)
+  }
+  if (!visible && !puede('exportar')) return null
   return (
     <ContenidoCobros
-      key={`${props.muestra}-${props.desde}-${props.hasta}`}
-      {...props}
+      key={`${muestra}-${desde}-${hasta}`}
+      {...{ muestra, desde, hasta, accionesReporte }}
     />
   )
 }
 
 function ContenidoCobros({
+  accionesReporte,
   muestra,
   desde,
   hasta,
@@ -77,8 +92,37 @@ function ContenidoCobros({
   const [error, setError] = useState<string>()
 
   const [ocupado, setOcupado] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState<string>()
+  const [descargarAlCompletar, setDescargarAlCompletar] = useState(false)
+  const descarga = useRef<AbortController | null>(null)
+  useEffect(() => () => { descarga.current?.abort() }, [])
+
+  async function exportar() {
+    if (descarga.current) return
+    const controlador = new AbortController()
+    descarga.current = controlador
+    setExportando(true)
+    setErrorExportacion(undefined)
+    try {
+      const archivo = await api.descargar(`/muestras/${muestra}/cobros/resumen.xlsx?desde=${desde}&hasta=${hasta}`, { signal: controlador.signal })
+      if (!controlador.signal.aborted) guardarDescarga(archivo, `Resumen-cobros-${muestra}-${desde}-${hasta}.xlsx`)
+    } catch (e) {
+      if (!controlador.signal.aborted) setErrorExportacion(mensaje(e))
+    } finally {
+      setExportando(false)
+      descarga.current = null
+    }
+  }
 
   const [revision, setRevision] = useState(0)
+
+  const alActualizarConsulta = useEffectEvent((resultado: ConsultaCobros | null) => {
+    if (descargarAlCompletar && !activa(resultado)) {
+      setDescargarAlCompletar(false)
+      if (resultado?.estado === 'completada') void exportar()
+    }
+  })
 
   useEffect(() => {
     let vigente = true
@@ -98,6 +142,7 @@ function ContenidoCobros({
         if (!vigente) return
 
         setConsulta(respuesta.data)
+        alActualizarConsulta(respuesta.data)
 
         setPeriodos(
           respuesta.data?.periodos_institucionales
@@ -135,7 +180,7 @@ function ContenidoCobros({
       p => p.estado === 'disponible'
     )
 
-  async function solicitar() {
+  async function solicitar(paraExportar = false) {
     if (
       ocupado
       || !gestionar
@@ -145,6 +190,8 @@ function ContenidoCobros({
 
     setOcupado(true)
     setError(undefined)
+    setErrorExportacion(undefined)
+    setDescargarAlCompletar(paraExportar)
 
     try {
       const resultado = await solicitarCobrosPeriodo(
@@ -159,6 +206,8 @@ function ContenidoCobros({
         setPeriodos(resultado.periodos_institucionales)
       }
     } catch (e) {
+      setDescargarAlCompletar(false)
+      if (paraExportar) setErrorExportacion(mensaje(e))
       setError(mensaje(e))
     } finally {
       setOcupado(false)
@@ -166,6 +215,11 @@ function ContenidoCobros({
   }
 
   const indicadores = consulta?.indicadores
+  const lista = consulta?.estado === 'completada'
+  const enCurso = activa(consulta)
+  const motivo = consulta === undefined ? 'Comprobando el período…'
+    : lista || enCurso || !hayPeriodoDisponible ? ''
+    : !gestionar ? 'Una persona con permiso de gestión debe iniciar la consulta de cobros.' : ''
 
   return (
     <section
@@ -202,6 +256,23 @@ function ContenidoCobros({
                   : 'Consultar cobros del período'}
             </Button>
           )}
+        {accionesReporte && puede('exportar') && createPortal(
+          <div className="max-w-xs space-y-1">
+          <Button type="button" variant="outline" className="h-10" disabled={!!motivo || ocupado || exportando || descargarAlCompletar} onClick={() => {
+            if (lista || (!enCurso && !hayPeriodoDisponible)) void exportar()
+            else if (enCurso) {
+              setDescargarAlCompletar(true)
+              setRevision(v => v + 1)
+            } else void solicitar(true)
+          }}>
+            {exportando || ocupado || enCurso ? <CircleNotch aria-hidden className="motion-safe:animate-spin" /> : <FileXls aria-hidden />}
+            Exportar
+          </Button>
+          {(motivo || enCurso || consulta?.estado === 'fallida') && <p role="status" className="text-xs text-muted-foreground">{motivo || (enCurso ? 'La consulta de cobros está en curso.' : 'La consulta de cobros falló.')}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {errorExportacion && <p role="alert" className="text-sm text-destructive">{errorExportacion}</p>}
+          </div>, accionesReporte
+        )}
       </header>
 
       {error && (
@@ -227,23 +298,12 @@ function ContenidoCobros({
 
       <PeriodosInstitucionales periodos={periodos} />
 
-      {consulta === null && (
-        hayPeriodoDisponible ? (
+      {consulta === null && hayPeriodoDisponible && (
           <p className="text-sm text-muted-foreground">
             {gestionar
               ? 'Todavía no se consultaron los cobros de estos cortes.'
               : 'No hay una consulta disponible para estos cortes.'}
           </p>
-        ) : (
-          <p
-            role="status"
-            className="border-l-2 border-advertencia bg-advertencia/10 p-3 text-sm"
-          >
-            No existe un nuevo período institucional
-            válido entre los cortes seleccionados.
-            No es posible evaluar nuevos cobros.
-          </p>
-        )
       )}
 
       {activa(consulta) && (
