@@ -1,0 +1,67 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: mora_test
+          POSTGRES_USER: mora
+          POSTGRES_PASSWORD: secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mora"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: back
+    env:
+      DB_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, bcmath, intl, zip, pcntl
+          coverage: pcov
+      - name: Dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Entorno
+        run: cp .env.example .env && php artisan key:generate
+      - name: PHPUnit con cobertura
+        run: php artisan test --coverage-text --coverage-clover=coverage.xml --log-junit=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phpunit
+          path: |
+            back/coverage.xml
+            back/junit.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
