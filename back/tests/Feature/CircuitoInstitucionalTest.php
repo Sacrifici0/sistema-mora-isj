@@ -73,7 +73,7 @@ class CircuitoInstitucionalTest extends TestCase
             ->assertJsonPath('importe_vencido', '20.10')->assertJsonPath('importe_total', null)
             ->assertJsonPath('fecha_primera_vencida', '2025-01-01')
             ->assertJsonCount(2, 'clasificaciones_deudor');
-        $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(1, 'data');
+        $this->assertSame(1, DB::table('padrones')->whereNull('contribuyente_id')->count());
         $incidencias = $this->getJson("/api/sincronizacion/importaciones/{$primera}/incidencias")->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonStructure(['data' => [['version_id', 'datos_json']]]);
         $this->assertSame('PRUEBA', json_decode($incidencias->json('data.0.datos_json'), true)['MATRICULA']);
@@ -92,7 +92,7 @@ class CircuitoInstitucionalTest extends TestCase
         $this->getJson('/api/sincronizacion/importaciones')->assertOk()
             ->assertJsonPath('historial.0.id', $tercera)->assertJsonPath('historial.0.estado', 'error')
             ->assertJsonPath('historial.0.origenes.SUCIVE.estado', 'ok');
-        $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseMissing('padrones', ['contribuyente_id' => null]);
         $this->assertSame($ids, Deuda::orderBy('id')->pluck('id')->all());
         $this->assertDatabaseCount('contribuyentes', 1);
         $this->assertDatabaseCount('contactos', 1);

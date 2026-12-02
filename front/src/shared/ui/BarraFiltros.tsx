@@ -62,13 +62,12 @@ export function CampoBusqueda({ valor, onCambiar, onBuscar, ayuda, maxLength, co
 export type OpcionFiltro = { valor: string; texto: string }
 
 /** Selector con su nombre adentro: se anuncia como «Responsable, Todos». Con `todos`, el valor vacío es «sin filtro». */
-export function FiltroSelect({ etiqueta, valor, opciones, onCambiar, todos = 'Todos', alinear }: {
+export function FiltroSelect({ etiqueta, valor, opciones, onCambiar, todos = 'Todos' }: {
   etiqueta: string
   valor: string
   opciones: OpcionFiltro[]
   onCambiar: (valor: string) => void
   todos?: string | null
-  alinear?: 'start' | 'end'
 }) {
   return (
     <Select value={valor || (todos ? '__todos' : valor)} onValueChange={(v) => onCambiar(v === '__todos' ? '' : v)}>
@@ -76,7 +75,7 @@ export function FiltroSelect({ etiqueta, valor, opciones, onCambiar, todos = 'To
         <span className="font-semibold">{etiqueta}</span>
         <span className="flex-1 text-left"><SelectValue /></span>
       </SelectTrigger>
-      <SelectContent align={alinear}>
+      <SelectContent>
         {todos && <SelectItem value="__todos">{todos}</SelectItem>}
         {opciones.map((o) => <SelectItem key={o.valor} value={o.valor}>{o.texto}</SelectItem>)}
       </SelectContent>

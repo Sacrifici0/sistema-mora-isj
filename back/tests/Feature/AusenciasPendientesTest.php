@@ -144,21 +144,20 @@ class AusenciasPendientesTest extends TestCase
         $this->assertDatabaseCount('revisiones_pendientes', 2);
     }
 
-    public function test_ficha_y_filtros_exponen_casos_sin_cambiar_totales_y_exigen_permiso(): void
+    public function test_ficha_y_listado_exponen_casos_sin_cambiar_totales_y_exigen_permiso(): void
     {
         $this->importar([$this->fila(), $this->fila(456)]);
         $this->importar([$this->fila(456)]);
         $deuda = Deuda::orderBy('id')->first();
         $this->actingAs($this->usuarioCon());
-        $this->getJson('/api/cartera?revision_pendientes=abierta')->assertForbidden();
+        $this->getJson('/api/cartera')->assertForbidden();
         $this->actingAs($this->usuarioCon('ver_cartera'));
-        $this->getJson('/api/cartera?revision_pendientes=abierta')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.revision_pendientes_abierta', true);
+        $this->getJson('/api/cartera')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $deuda->id, 'revision_pendientes_abierta' => true]);
         $this->getJson('/api/cartera/'.$deuda->id)->assertOk()->assertJsonCount(1, 'revisiones_pendientes');
-        $this->getJson('/api/cartera/resumen?revision_pendientes=abierta')->assertOk()->assertJsonPath('padrones', 1)->assertJsonPath('deuda_vencida', '12.34');
+        $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('padrones', 2)->assertJsonPath('deuda_vencida', '24.68');
         $this->importar([$this->fila(), $this->fila(456)]);
-        $this->getJson('/api/cartera?revision_pendientes=abierta')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/cartera?revision_pendientes=reaparecida')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/cartera/'.$deuda->id)->assertOk()->assertJsonPath('revision_pendientes_abierta', false);
     }
 
     public function test_migracion_recupera_presencias_previas_sin_abrir_casos_retroactivos(): void

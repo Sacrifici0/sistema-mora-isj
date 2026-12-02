@@ -105,10 +105,8 @@ export type ResumenCartera = {
 
 export type FiltrosCartera = {
   seccion?: 'activas' | 'pagadas';
-  revision_pendientes?: 'abierta' | 'reaparecida';
   clasificacion_deudor?: string;
   fuente_id?: number;
-  sin_vincular?: boolean;
   sin_clasificar?: boolean;
   convenio_informado?: 'SI' | 'NO';
   q?: string;
@@ -116,7 +114,6 @@ export type FiltrosCartera = {
   segmento_nivel?: number;
   con_contacto?: boolean;
   con_gestion?: boolean;
-  con_convenio?: boolean;
   importe_min?: number;
   orden?: 'mora' | 'importe' | 'contribuyente';
   direccion?: 'asc' | 'desc';

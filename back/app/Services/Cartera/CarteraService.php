@@ -25,6 +25,13 @@ class CarteraService
         $direccion = $filtros['direccion'] ?? 'desc';
         $perPage = $filtros['per_page'] ?? 25;
 
+        $busqueda = $filtros['q'] ?? '';
+        if (ctype_digit($busqueda)) {
+            $query->orderBy(DB::table('padrones')->whereColumn('padrones.id', 'deudas.padron_id')
+                ->selectRaw('CASE WHEN cm = ? THEN 0 WHEN cm LIKE ? THEN 1 WHEN cm LIKE ? THEN 2 ELSE 3 END',
+                    [$busqueda, $busqueda.'%', '%'.$busqueda.'%']));
+        }
+
         switch ($orden) {
             case 'importe':
                 $query->orderByRaw('importe_vencido '.$direccion.' NULLS LAST');
@@ -175,14 +182,10 @@ class CarteraService
     private function filtrar(Builder $query, array $filtros): Builder
     {
         $query->where('deudas.estado', ($filtros['seccion'] ?? 'activas') === 'pagadas' ? '=' : '!=', 'pagada');
-        if (! empty($filtros['revision_pendientes'])) {
-            $query->whereHas('revisionesPendientes', fn ($q) => $filtros['revision_pendientes'] === 'abierta'
-                ? $q->where('estado', 'abierta') : $q->whereNotNull('reaparecida_en'));
-        }
         if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }
-        if (! empty($filtros['q'])) {
+        if (($filtros['q'] ?? '') !== '') {
             $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $documento = CedulaUruguaya::normalizar($filtros['q'], false);
             $query->where(function (Builder $q) use ($patron, $documento) {
@@ -215,10 +218,6 @@ class CarteraService
         if (! empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }
-        if (isset($filtros['sin_vincular'])) {
-            $query->whereHas('padron', fn ($p) => $filtros['sin_vincular']
-                ? $p->whereNull('contribuyente_id') : $p->whereNotNull('contribuyente_id'));
-        }
         if (! empty($filtros['sin_clasificar'])) {
             $query->whereRaw($this->mora->sinSegmentoSql());
         }
@@ -248,17 +247,6 @@ class CarteraService
             }
         }
 
-        if (isset($filtros['con_convenio'])) {
-            if ($filtros['con_convenio']) {
-                $query->whereHas('padron.contribuyente.convenios', function ($q) {
-                    $q->where('estado', 'vigente');
-                });
-            } else {
-                $query->whereDoesntHave('padron.contribuyente.convenios', function ($q) {
-                    $q->where('estado', 'vigente');
-                });
-            }
-        }
 
         return $query;
     }
