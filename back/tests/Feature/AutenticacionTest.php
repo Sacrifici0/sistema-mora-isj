@@ -66,4 +66,12 @@ class AutenticacionTest extends TestCase
 
         $this->getJson('/api/me', self::ENCABEZADOS)->assertUnauthorized();
     }
+
+    #[Group('AUTH-03')]
+    public function test_api_sin_sesion_responde_401_aunque_no_pida_json(): void
+    {
+        // Sin Accept: application/json Laravel intentaba redirigir a una ruta «login» inexistente (500).
+        $this->get('/api/auditoria')->assertUnauthorized();
+        $this->get('/api/cartera')->assertUnauthorized();
+    }
 }
