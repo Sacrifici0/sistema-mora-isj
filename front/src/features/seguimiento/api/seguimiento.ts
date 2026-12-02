@@ -41,9 +41,11 @@ export function obtenerComparacion(muestra: number, desde: number, hasta: number
   return api.get<Comparacion>(`/muestras/${muestra}/comparacion?${params}`)
 }
 
-export async function buscarPadrones(q: string): Promise<PadronBusqueda[]> {
-  const params = new URLSearchParams({ q, per_page: '10' })
-  return (await api.get<{ data: PadronBusqueda[] }>(`/padrones?${params}`)).data
+export function buscarPadrones(q: string, conGestion: boolean | undefined, pagina: number, signal: AbortSignal) {
+  const params = new URLSearchParams({ per_page: '10', page: String(pagina) })
+  if (q) params.set('q', q)
+  if (conGestion !== undefined) params.set('con_gestion', conGestion ? '1' : '0')
+  return api.get<{ data: PadronBusqueda[]; meta: { current_page: number; last_page: number; total: number; from: number | null; to: number | null } }>(`/padrones?${params}`, { signal })
 }
 
 export async function obtenerCobrosPeriodo(

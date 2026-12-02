@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowClockwise, CircleNotch, Minus, Plus } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearEntero } from '@/shared/lib/formato'
 import { ErrorPanel, PanelLateral } from '@/shared/ui/PanelLateral'
+import { Paginacion } from '@/shared/ui/Paginacion'
 import {
   buscarPadrones,
   crearMuestra,
@@ -33,13 +35,19 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [periodicidad, setPeriodicidad] = useState<Periodicidad>(1)
-  const [tipo, setTipo] = useState<NuevaMuestra['tipo']>(puedeBuscar ? 'individual' : 'cartera')
+  const [tipo, setTipo] = useState<NuevaMuestra['tipo'] | ''>('')
   const [busqueda, setBusqueda] = useState('')
   const [resumenCartera, setResumenCartera] =
   useState<PrevisualizacionCartera | null>(null)
   const [cargandoCartera, setCargandoCartera] =useState(false)
   const [intentoCartera, setIntentoCartera] =useState(0)
-  const [resultados, setResultados] = useState<PadronBusqueda[]>([])
+  const [gestiones, setGestiones] = useState('todos')
+  const [pagina, setPagina] = useState(1)
+  const [intentoBusqueda, setIntentoBusqueda] = useState(0)
+  const listaResultados = useRef<HTMLDivElement>(null)
+  const [alturaResultados, setAlturaResultados] = useState(0)
+  const [resultados, setResultados] = useState<Awaited<ReturnType<typeof buscarPadrones>>>()
+  const [errorBusqueda, setErrorBusqueda] = useState<string>()
   const [seleccion, setSeleccion] = useState<PadronBusqueda[]>([])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string>()
@@ -80,24 +88,28 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
 }, [tipo, intentoCartera])
 
   useEffect(() => {
+    setResultados(undefined)
+    setAlturaResultados(0)
+  }, [abierto, tipo, busqueda, gestiones])
+
+  useEffect(() => {
     const texto = busqueda.trim()
-    if (tipo !== 'individual' || texto.length < 2) {
-      setResultados([])
-      return
-    }
-    let vigente = true
+    setErrorBusqueda(undefined)
+    if (!abierto || tipo !== 'individual') return
+    const controlador = new AbortController()
     const espera = setTimeout(() => {
-      buscarPadrones(texto).then(
-        filas => { if (vigente) setResultados(filas) },
-        (e: unknown) => { if (vigente) setError(mensajeDeError(e)) },
+      buscarPadrones(texto, gestiones === 'todos' ? undefined : gestiones === 'con', pagina, controlador.signal).then(
+        respuesta => { if (!controlador.signal.aborted) setResultados(respuesta) },
+        (e: unknown) => { if (!controlador.signal.aborted) setErrorBusqueda(mensajeDeError(e)) },
       )
     }, 300)
     return () => {
-      vigente = false
+      controlador.abort()
       clearTimeout(espera)
     }
-  }, [tipo, busqueda])
+  }, [abierto, tipo, busqueda, gestiones, pagina, intentoBusqueda])
 
+  const cargandoPadrones = !errorBusqueda && resultados?.meta.current_page !== pagina
   const alternar = (padron: PadronBusqueda) => setSeleccion(previa => previa.some(p => p.id === padron.id)
     ? previa.filter(p => p.id !== padron.id)
     : [...previa, padron])
@@ -107,7 +119,7 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
     ? puedeBuscar &&
       seleccion.length > 0 &&
       seleccion.length <= MAXIMO_INDIVIDUAL
-    : !cargandoCartera &&
+    : tipo === 'cartera' && !cargandoCartera &&
       (resumenCartera?.padrones ?? 0) > 0
 )
 
@@ -173,15 +185,30 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
           <Label htmlFor="muestra-periodicidad">Corte automático</Label>
           <SelectorPeriodicidad id="muestra-periodicidad" valor={periodicidad} onCambiar={setPeriodicidad} />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="muestra-tipo">Cómo elegir los padrones</Label>
-          <Select value={tipo} onValueChange={valor => setTipo(valor as NuevaMuestra['tipo'])}>
-            <SelectTrigger id="muestra-tipo" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {puedeBuscar && <SelectItem value="individual">Selección individual</SelectItem>}
-              <SelectItem value="cartera">Toda la cartera pendiente</SelectItem>
+        <div className={`grid items-end transition-[grid-template-columns] duration-200 motion-reduce:transition-none ${tipo === 'individual' ? 'grid-cols-[1fr_1fr]' : 'grid-cols-[1fr_0fr]'}`}>
+          <div className={`min-w-0 space-y-1.5 transition-[padding] duration-200 motion-reduce:transition-none ${tipo === 'individual' ? 'pr-2' : ''}`}>
+            <Label htmlFor="muestra-tipo">Cómo elegir los padrones</Label>
+            <Select value={tipo} onValueChange={valor => setTipo(valor as NuevaMuestra['tipo'])}>
+              <SelectTrigger id="muestra-tipo" className="w-full"><SelectValue placeholder="Seleccioná una opción" /></SelectTrigger>
+              <SelectContent>
+                {puedeBuscar && <SelectItem value="individual">Selección individual</SelectItem>}
+                <SelectItem value="cartera">Toda la cartera pendiente</SelectItem>
               </SelectContent>
-          </Select>
+            </Select>
+          </div>
+          <div inert={tipo !== 'individual'} className={`min-w-0 overflow-hidden transition-opacity duration-200 motion-reduce:transition-none ${tipo === 'individual' ? 'opacity-100' : 'opacity-0'}`}>
+            <div className="space-y-1.5 pl-2">
+              <Label htmlFor="muestra-gestiones">Gestiones</Label>
+              <Select value={gestiones} disabled={tipo !== 'individual'} onValueChange={v => { setGestiones(v); setPagina(1) }}>
+                <SelectTrigger id="muestra-gestiones" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos</SelectItem>
+                  <SelectItem value="con">Con gestión</SelectItem>
+                  <SelectItem value="sin">Sin gestión</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
 
         {tipo === 'cartera' && (
@@ -273,9 +300,26 @@ export function CrearMuestraPanel({ abierto, onCerrar, onCreada }: { abierto: bo
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="muestra-busqueda">Buscar padrón</Label>
-              <Input id="muestra-busqueda" type="search" placeholder="CM o contribuyente" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+              <Input id="muestra-busqueda" type="search" maxLength={120} placeholder="CM o contribuyente" value={busqueda} onChange={e => { setBusqueda(e.target.value); setPagina(1) }} />
             </div>
-            {resultados.length > 0 && <ListaPadrones titulo="Resultados" padrones={resultados} seleccion={seleccion} onAlternar={alternar} />}
+            {errorBusqueda && <div>
+              <ErrorPanel mensaje={errorBusqueda} />
+              <Button type="button" size="sm" variant="outline" onClick={() => setIntentoBusqueda(i => i + 1)}><ArrowClockwise aria-hidden />Reintentar búsqueda</Button>
+            </div>}
+            {resultados ? (
+              resultados.data.length ? <>
+                <div ref={listaResultados} style={{ minHeight: alturaResultados }} className="relative" aria-busy={cargandoPadrones}>
+                  <ListaPadrones titulo="Resultados" padrones={resultados.data} seleccion={seleccion} onAlternar={alternar} />
+                  {cargandoPadrones && <div className="pointer-events-none absolute inset-0 grid place-items-center bg-background/65"><CargaPadrones /></div>}
+                </div>
+                {resultados.meta.last_page > 1 && <Paginacion meta={resultados.meta} sustantivo="padrones"
+                  cargando={cargandoPadrones}
+                  onCambiar={nuevaPagina => {
+                    setAlturaResultados(listaResultados.current?.offsetHeight ?? 0)
+                    setPagina(nuevaPagina)
+                  }} />}
+              </> : <p role="status">No se encontraron padrones.</p>
+            ) : cargandoPadrones && <CargaPadrones />}
             <ListaPadrones titulo={`Seleccionados (${formatearEntero(seleccion.length)})`} padrones={seleccion} seleccion={seleccion} onAlternar={alternar} />
             {seleccion.length > MAXIMO_INDIVIDUAL && <ErrorPanel mensaje={`Podés seleccionar hasta ${formatearEntero(MAXIMO_INDIVIDUAL)} padrones.`} />}
           </div>
@@ -307,6 +351,12 @@ export function SelectorPeriodicidad({ id, valor, onCambiar, deshabilitado }: { 
   )
 }
 
+function CargaPadrones() {
+  return <p role="status" className="flex items-center gap-2 rounded-md bg-background px-3 py-2 text-sm">
+    <CircleNotch aria-hidden className="size-4 text-primary motion-safe:animate-spin" />Cargando padrones…
+  </p>
+}
+
 function ListaPadrones({ titulo, padrones, seleccion, onAlternar }: { titulo: string; padrones: PadronBusqueda[]; seleccion: PadronBusqueda[]; onAlternar: (padron: PadronBusqueda) => void }) {
   return (
     <div>
@@ -318,7 +368,15 @@ function ListaPadrones({ titulo, padrones, seleccion, onAlternar }: { titulo: st
             return (
               <li key={padron.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                 <span className="min-w-0 truncate"><span className="font-mono text-xs">{padron.cm}</span> {padron.contribuyente?.nombre ?? 'Persona pendiente de vinculación'}</span>
-                <Button type="button" size="sm" variant="ghost" className="h-7 rounded-sm" aria-label={`${elegido ? 'Quitar' : 'Agregar'} padrón ${padron.cm}`} onClick={() => onAlternar(padron)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={elegido ? 'destructive' : 'ghost'}
+                  className={elegido ? 'border-destructive/30' : 'border-exito/30 bg-exito/10 text-exito-texto hover:bg-exito/20 hover:text-exito-texto dark:hover:bg-exito/20'}
+                  aria-label={`${elegido ? 'Quitar' : 'Agregar'} padrón ${padron.cm}`}
+                  onClick={() => onAlternar(padron)}
+                >
+                  {elegido ? <Minus aria-hidden /> : <Plus aria-hidden />}
                   {elegido ? 'Quitar' : 'Agregar'}
                 </Button>
               </li>

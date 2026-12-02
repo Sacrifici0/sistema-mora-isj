@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Contribuyente;
+use App\Models\Accion;
 use App\Models\Padron;
 use App\Models\Deuda;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,6 +76,24 @@ class ContribuyentesPadronesTest extends TestCase
         $persona->update(['documento' => null]);
         $this->getJson("/api/contribuyentes/{$persona->id}/pendientes/facturas")->assertUnprocessable();
         Http::assertSentCount(4);
+    }
+
+    public function test_filtra_padrones_por_gestiones_en_cualquiera_de_sus_deudas(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $conGestion = Padron::factory()->create(['cm' => '4822001']);
+        $sinGestion = Padron::factory()->create(['cm' => '4822002']);
+        Deuda::factory()->for($sinGestion)->create();
+        Deuda::factory()->for($conGestion)->create();
+        $gestionada = Deuda::factory()->for($conGestion)->create([
+            'fuente_id' => \App\Models\Fuente::firstOrCreate(['nombre' => 'SUCIVE'])->id,
+        ]);
+        Accion::factory()->for($gestionada)->count(2)->create();
+
+        $this->getJson('/api/padrones?con_gestion=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $conGestion->id);
+        $this->getJson('/api/padrones?con_gestion=0')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $sinGestion->id);
+        $this->getJson('/api/padrones?con_gestion=1&q=4822002')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/padrones?q=4822')->assertOk()->assertJsonCount(2, 'data');
     }
 
     private function cargarDatos(): void
