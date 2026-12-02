@@ -10,6 +10,7 @@ use App\Models\Fuente;
 use App\Models\RangoMora;
 use App\Models\TipoAccion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class TiposAccionTest extends TestCase
@@ -233,6 +234,7 @@ class TiposAccionTest extends TestCase
             ->assertJsonPath('canales.0.nombre', 'Email');
     }
 
+    #[Group('GES-02')]
     public function test_acciones_disponibles_segun_el_segmento(): void
     {
         $this->seed(\Database\Seeders\ClasificacionesMoraSeeder::class);
@@ -330,6 +332,7 @@ class TiposAccionTest extends TestCase
             ->assertJsonPath('acciones.1.canal.nombre', 'WhatsApp');
     }
 
+    #[Group('GES-02')]
     public function test_deuda_sin_segmento_no_tiene_acciones(): void
     {
         $deuda = Deuda::factory()->create(['rango_mora_id' => null]);

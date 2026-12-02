@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class SincronizacionMensualTest extends TestCase
@@ -68,6 +69,7 @@ class SincronizacionMensualTest extends TestCase
         $this->assertDatabaseHas('ejecuciones_sincronizacion', ['periodo' => '2026-11', 'programada_para' => '2026-11-01 05:00:00+00']);
     }
 
+    #[Group('SIN-02')]
     public function test_recupera_solo_mes_actual_y_no_duplica_ni_tras_un_fallo(): void
     {
         $id = $this->programar();
@@ -192,6 +194,7 @@ class SincronizacionMensualTest extends TestCase
         $this->assertFalse($evento->filtersPass($this->app));
     }
 
+    #[Group('E2E-05')]
     public function test_worker_real_ejecuta_la_mensual_y_no_repite_trabajos_duplicados(): void
     {
         Queue::swap($this->colaReal);
@@ -215,6 +218,7 @@ class SincronizacionMensualTest extends TestCase
         DB::transaction(fn () => DB::table('ejecuciones_sincronizacion')->insert($fila));
     }
 
+    #[Group('SIN-04')]
     public function test_migracion_conserva_historial_manual_y_sistema_al_revertir(): void
     {
         $id = $this->programar();

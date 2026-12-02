@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
+use App\Models\Accion;
 use Tests\TestCase;
 
 class ImportadorPendientesTest extends TestCase
@@ -108,6 +109,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('0.00', $guardada['CREDITO_DESCONTADO']);
     }
 
+    #[Group('SIN-01')]
     public function test_identidad_cedula_y_todos_los_registros_por_origen_sin_inventar_datos(): void
     {
         $filas = array_map(fn ($cm) => $this->fila(['CM' => $cm]), range(1, 100));
@@ -144,6 +146,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('SI', $deuda->convenio_informado);
     }
 
+    #[Group('SIN-02')]
     public function test_repeticion_actualiza_sin_duplicar_y_ausencia_no_cancela(): void
     {
         Http::fakeSequence()->push($this->pagina([$this->fila()]))
@@ -160,6 +163,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('pendiente', Deuda::first()->estado);
     }
 
+    #[Group('SIN-01')]
     public function test_recorre_todas_las_paginas_de_ambos_origenes_y_acumula_posiciones(): void
     {
         Http::fake(fn ($solicitud) => Http::response($this->pagina(
@@ -179,6 +183,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertDatabaseCount('deudas', 2002);
     }
 
+    #[Group('SIN-03')]
     public function test_fallo_en_segunda_pagina_conserva_lote_confirmado_y_contadores(): void
     {
         $filas = array_fill(0, 1000, $this->fila(['CM' => 'invalido']));
@@ -196,6 +201,7 @@ class ImportadorPendientesTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    #[Group('SIN-02')]
     public function test_cm_repetido_entre_paginas_no_sobrescribe_el_registro_anterior(): void
     {
         $filas = [$this->fila(), ...array_fill(0, 999, $this->fila(['CM' => 'invalido']))];
@@ -237,6 +243,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('1234.50', Deuda::first()->importe_vencido);
     }
 
+    #[Group('SIN-04')]
     public function test_nombre_discrepante_conserva_persona_y_contactos_locales(): void
     {
         Http::fakeSequence()->push($this->pagina([$this->fila()]))
@@ -294,6 +301,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertDatabaseCount('deudas', 0);
     }
 
+    #[Group('SIN-03')]
     public function test_fallo_de_un_origen_no_impide_el_otro_y_no_expone_cuerpo(): void
     {
         Http::fakeSequence()->push('traza-privada secreto', 500)->push($this->pagina([$this->fila()]));
@@ -305,6 +313,7 @@ class ImportadorPendientesTest extends TestCase
         $this->assertDatabaseCount('importaciones_institucionales', 2);
     }
 
+    #[Group('SIN-03')]
     public function test_paginas_invalidas_y_redirecciones_no_escriben_cartera(): void
     {
         Http::fakeSequence()->push('<html>privado</html>')->push($this->pagina(array_fill(0, 1001, $this->fila())))
@@ -519,5 +528,21 @@ class ImportadorPendientesTest extends TestCase
         $this->assertSame('error', $this->importar()['estado']);
         $this->assertDatabaseCount('deudas', 0);
         $this->assertDatabaseCount('padrones', 0);
+    }
+
+    #[Group('SIN-04')]
+    public function test_actualizar_la_deuda_conserva_sus_gestiones_locales(): void
+    {
+        Http::fakeSequence()->push($this->pagina([$this->fila()]))
+            ->push($this->pagina([$this->fila(['IMPORTE_DEUDA' => '999.99'])]));
+        $this->importar();
+        $deuda = Deuda::firstOrFail();
+        $accion = Accion::factory()->create(['deuda_id' => $deuda->id, 'descripcion' => 'Gestión local']);
+
+        $this->assertSame(1, $this->importar()['resumen']['actualizadas']);
+
+        $this->assertSame('999.99', $deuda->refresh()->importe_vencido);
+        $this->assertDatabaseCount('deudas', 1);
+        $this->assertDatabaseHas('acciones', ['id' => $accion->id, 'deuda_id' => $deuda->id, 'descripcion' => 'Gestión local']);
     }
 }

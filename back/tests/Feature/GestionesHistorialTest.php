@@ -6,6 +6,7 @@ use App\Models\Accion;
 use App\Models\RevisionAccion;
 use App\Models\TipoAccion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class GestionesHistorialTest extends TestCase
@@ -19,6 +20,7 @@ class GestionesHistorialTest extends TestCase
         $this->getJson('/api/gestiones/1')->assertUnauthorized();
     }
 
+    #[Group('AUTH-03')]
     public function test_el_historial_exige_ver_cartera(): void
     {
         $usuario = $this->usuarioCon('ver_auditoria');
@@ -37,6 +39,7 @@ class GestionesHistorialTest extends TestCase
             ->assertForbidden();
     }
 
+    #[Group('GES-03')]
     public function test_lista_las_gestiones_de_la_mas_reciente_a_la_mas_antigua_con_su_responsable(): void
     {
         $usuario = $this->usuarioCon('ver_cartera');
@@ -131,6 +134,7 @@ class GestionesHistorialTest extends TestCase
             ->assertJsonPath('data.0.id', $accion->id);
     }
 
+    #[Group('GES-03')]
     public function test_el_detalle_muestra_las_revisiones_con_su_autor(): void
     {
         $usuario = $this->usuarioCon('ver_cartera');

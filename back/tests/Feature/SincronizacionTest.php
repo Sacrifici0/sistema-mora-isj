@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Fakes\ImportadorDePrueba;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class SincronizacionTest extends TestCase
@@ -95,6 +96,7 @@ class SincronizacionTest extends TestCase
         $this->assertNotNull($respuesta->json('proxima_programada'));
     }
 
+    #[Group('SIN-01')]
     public function test_ejecutar_encola_la_sincronizacion(): void
     {
         Queue::fake();
@@ -113,6 +115,7 @@ class SincronizacionTest extends TestCase
         $this->assertDatabaseEmpty('auditorias');
     }
 
+    #[Group('SIN-02')]
     public function test_ejecutar_rechaza_si_hay_una_en_curso(): void
     {
         Queue::fake();
@@ -158,6 +161,7 @@ class SincronizacionTest extends TestCase
             ->assertJsonPath('data.0.id', $buscada->id);
     }
 
+    #[Group('SIN-03')]
     public function test_el_detalle_incluye_los_errores(): void
     {
         $fila = Sincronizacion::create(['fecha_inicio' => now(), 'estado' => Sincronizacion::PARCIAL, 'tipo' => Sincronizacion::COMPLETA]);
@@ -211,6 +215,7 @@ class SincronizacionTest extends TestCase
         ]);
     }
 
+    #[Group('SIN-03')]
     public function test_probar_registra_el_error_sin_filtrar_el_cuerpo(): void
     {
         Http::fake([

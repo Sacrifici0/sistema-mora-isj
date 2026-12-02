@@ -8,6 +8,7 @@ use App\Services\Reportes\ReporteCartera;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Storage;
 use OpenSpout\Reader\XLSX\Reader;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -185,6 +186,7 @@ class ReporteCarteraTest extends TestCase
         );
     }
 
+    #[Group('CAR-04')]
     public function test_importe_vencido_es_numerico_y_conserva_decimales(): void
     {
         $this->crearDeuda('1001', [
@@ -221,6 +223,7 @@ class ReporteCarteraTest extends TestCase
         );
     }
 
+    #[Group('PAG-01')]
     public function test_representa_correctamente_los_convenios(): void
     {
         $this->crearDeuda('1001', [
@@ -264,6 +267,7 @@ class ReporteCarteraTest extends TestCase
         );
     }
 
+    #[Group('CAR-02')]
     public function test_respeta_el_filtro_con_convenio_informado(): void
     {
         $this->crearDeuda('1001', [
@@ -291,6 +295,7 @@ class ReporteCarteraTest extends TestCase
         );
     }
 
+    #[Group('CAR-02')]
     public function test_respeta_el_filtro_sin_convenio_informado(): void
     {
         $this->crearDeuda('1001', [
@@ -318,6 +323,7 @@ class ReporteCarteraTest extends TestCase
         );
     }
 
+    #[Group('CAR-02')]
     public function test_respeta_el_importe_minimo(): void
     {
         $this->crearDeuda('1001', [
@@ -399,6 +405,7 @@ class ReporteCarteraTest extends TestCase
         $this->assertSame([], $resultado['filas']);
     }
 
+    #[Group('CAR-04')]
     public function test_exporta_todos_los_registros_sin_paginacion(): void
     {
         // Forzar bloques pequeños para comprobar

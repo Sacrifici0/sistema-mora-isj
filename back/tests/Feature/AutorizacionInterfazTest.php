@@ -6,12 +6,14 @@ use App\Models\Accion;
 use App\Models\Rol;
 use App\Services\Seguridad\CatalogoPermisos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class AutorizacionInterfazTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Group('AUTH-03')]
     public function test_un_lector_no_puede_mutar_gestiones_con_llamadas_directas(): void
     {
         $usuario = $this->usuarioCon('ver_cartera');
@@ -25,6 +27,7 @@ class AutorizacionInterfazTest extends TestCase
         $this->assertSame('REGISTRADA', $accion->refresh()->estado);
     }
 
+    #[Group('GES-02')]
     public function test_registrar_no_concede_validar_y_revocar_se_aplica_en_la_siguiente_peticion(): void
     {
         $usuario = $this->usuarioCon('registrar_acciones');

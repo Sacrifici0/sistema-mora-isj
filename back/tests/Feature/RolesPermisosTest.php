@@ -10,6 +10,7 @@ use App\Services\Seguridad\CatalogoPermisos;
 use Database\Seeders\AuthSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class RolesPermisosTest extends TestCase
@@ -37,6 +38,7 @@ class RolesPermisosTest extends TestCase
         ))];
     }
 
+    #[Group('AUTH-03')]
     public function test_lectura_y_escritura_son_exclusivas_de_administrador(): void
     {
         $this->getJson(self::URL)->assertUnauthorized();

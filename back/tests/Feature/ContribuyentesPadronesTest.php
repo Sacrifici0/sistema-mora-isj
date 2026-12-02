@@ -8,12 +8,14 @@ use App\Models\Padron;
 use App\Models\Deuda;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class ContribuyentesPadronesTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Group('PAG-01')]
     public function test_consulta_cobros_del_perfil_por_documento_desde_el_primer_vencimiento_incluyendo_hoy(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-23 16:00:00', 'America/Montevideo'));
@@ -138,6 +140,7 @@ class ContribuyentesPadronesTest extends TestCase
     }
 
     
+#[Group('AUTH-03')]
 public function test_los_endpoints_exigen_permiso_ver_cartera(): void
 {
     $contribuyente = Contribuyente::factory()->create();
@@ -162,6 +165,7 @@ public function test_los_endpoints_exigen_permiso_ver_cartera(): void
 }
 
 
+    #[Group('CAR-03')]
     public function test_lista_y_busca_contribuyentes(): void
     {
         $this->cargarDatos();
@@ -195,6 +199,7 @@ public function test_los_endpoints_exigen_permiso_ver_cartera(): void
             ->assertJsonPath('data.padrones.0.cm', '48-000001');
     }
 
+    #[Group('CAR-03')]
     public function test_lista_y_filtra_padrones(): void
     {
         $this->cargarDatos();
@@ -216,6 +221,7 @@ public function test_los_endpoints_exigen_permiso_ver_cartera(): void
             ->assertJsonPath('data.0.cm', '48-000002');
     }
 
+    #[Group('CAR-05')]
     public function test_detalle_de_padron_incluye_deudas(): void
     {
         $this->cargarDatos();

@@ -12,6 +12,7 @@ use App\Models\RangoMora;
 use App\Models\Tributo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
+use App\Models\Fuente;
 use Tests\TestCase;
 
 class CarteraTest extends TestCase
@@ -48,6 +49,7 @@ class CarteraTest extends TestCase
         $this->getJson('/api/cartera')->assertUnauthorized();
     }
 
+    #[Group('AUTH-03')]
     public function test_la_cartera_exige_el_permiso_ver_cartera(): void
     {
         $this->actingAs($this->usuarioCon('registrar_acciones'));
@@ -56,6 +58,7 @@ class CarteraTest extends TestCase
         $this->getJson('/api/cartera/resumen')->assertForbidden();
     }
 
+    #[Group('CAR-02')]
     public function test_lista_ordenada_por_mora_y_filtra_por_segmento(): void
     {
         $this->cargarCartera();
@@ -87,6 +90,7 @@ class CarteraTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    #[Group('CAR-03')]
     public function test_la_busqueda_numerica_prioriza_el_cm_antes_del_orden_elegido(): void
     {
         $this->actingAs($this->usuarioCon('ver_cartera'));
@@ -105,6 +109,7 @@ class CarteraTest extends TestCase
         $this->assertSame(['4822', '4822511', '4822041', '2544822', '3118797'], array_column($porImporte, 'cm'));
     }
 
+    #[Group('CAR-04')]
     public function test_el_resumen_agrega_por_segmento(): void
     {
         $this->cargarCartera();
@@ -140,6 +145,7 @@ class CarteraTest extends TestCase
         $this->assertCount(1, $evaluan('/api/cartera/resumen'));
     }
 
+    #[Group('PAG-01')]
     public function test_la_fila_marca_contacto_y_convenio(): void
     {
         $this->cargarCartera();
@@ -161,6 +167,7 @@ class CarteraTest extends TestCase
         $this->assertFalse($filas[$otra->id]['tiene_convenio']);
     }
 
+    #[Group('CAR-02')]
     public function test_filtra_por_presencia_de_contacto(): void
     {
         $this->cargarCartera();
@@ -173,6 +180,7 @@ class CarteraTest extends TestCase
         $this->getJson('/api/cartera?con_contacto=0')->assertOk()->assertJsonCount(2, 'data');
     }
 
+    #[Group('GES-03')]
     public function test_la_fila_expone_la_ultima_gestion(): void
     {
         $this->cargarCartera();
@@ -195,6 +203,7 @@ class CarteraTest extends TestCase
     }
 
     
+#[Group('CAR-05')]
 public function test_el_detalle_omite_historial_de_mora_sin_borrar_registros(): void
 {
     $deuda = Deuda::factory()->create();
@@ -240,6 +249,7 @@ public function test_el_detalle_de_deuda_exige_autenticacion(): void
         ->assertUnauthorized();
 }
 
+#[Group('AUTH-03')]
 public function test_el_detalle_de_deuda_exige_permiso_ver_cartera(): void
 {
     $deuda = Deuda::factory()->create();
@@ -271,5 +281,29 @@ public function test_el_detalle_de_deuda_exige_permiso_ver_cartera(): void
         $this->assertSame(45, $respuesta->json('meta.total'));
         $this->assertCount(45, $vistas);
         $this->assertSame($creadas, collect($vistas)->sort()->values()->all());
+    }
+
+    #[Group('CAR-02')]
+    public function test_filtra_por_tributo_fuente_y_estado(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $rango = RangoMora::factory()->tardia()->create();
+        $patente = Tributo::factory()->create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
+        $multas = Tributo::factory()->create(['codigo' => 'MT', 'nombre' => 'Multas de tránsito']);
+        $geo = Fuente::factory()->create(['nombre' => 'Geo Tributo']);
+        $sucive = Fuente::factory()->create(['nombre' => 'SUCIVE']);
+
+        $buscada = $this->deudaDe('Buscada', '48-000010', $patente, $rango, 400, 1000);
+        $buscada->update(['fuente_id' => $geo->id]);
+        $this->deudaDe('Otro tributo', '48-000011', $multas, $rango, 400, 1000)->update(['fuente_id' => $geo->id]);
+        $this->deudaDe('Otra fuente', '48-000012', $patente, $rango, 400, 1000)->update(['fuente_id' => $sucive->id]);
+        $this->deudaDe('Otro estado', '48-000013', $patente, $rango, 400, 1000)->update(['fuente_id' => $geo->id, 'estado' => 'vigente']);
+
+        $ids = fn (string $query) => array_column($this->getJson("/api/cartera?{$query}")->assertOk()->json('data'), 'id');
+
+        $this->assertCount(3, $ids("tributo_id={$patente->id}"));
+        $this->assertCount(3, $ids("fuente_id={$geo->id}"));
+        $this->assertCount(3, $ids('estado=vencida'));
+        $this->assertSame([$buscada->id], $ids("tributo_id={$patente->id}&fuente_id={$geo->id}&estado=vencida"));
     }
 }

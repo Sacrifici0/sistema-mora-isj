@@ -11,6 +11,7 @@ use App\Models\Padron;
 use App\Services\Seguimiento\IndicadoresCobrosSeguimiento;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use App\Models\Accion;
 use App\Models\TipoAccion;
@@ -540,6 +541,7 @@ class CobrosSeguimientoTest extends TestCase
         $this->assertNull($this->indicadores());
     }
 
+    #[Group('PAG-01')]
     public function test_varios_cobros_no_duplican_el_padron(): void
     {
         $padron = $this->crearPadron('1001');
@@ -641,6 +643,7 @@ class CobrosSeguimientoTest extends TestCase
         );
     }
 
+    #[Group('PAG-01')]
     public function test_pago_posterior_a_una_gestion(): void
 {
     $padron = $this->crearPadron('1001');

@@ -13,6 +13,7 @@ use Database\Seeders\RangosMoraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class MoraConfigurableTest extends TestCase
@@ -126,6 +127,8 @@ class MoraConfigurableTest extends TestCase
         $this->assertLessThanOrEqual($una, $varias);
     }
 
+    #[Group('GES-01')]
+    #[Group('GES-02')]
     public function test_acciones_consideran_todas_las_clases_y_revalidan_al_registrar(): void
     {
         ClaseDeudor::where('codigo', 'concesiones')->firstOrFail()->configuracionMora->update(['temprana_hasta' => 30]);
@@ -139,10 +142,12 @@ class MoraConfigurableTest extends TestCase
         $acciones = collect($respuesta->json('acciones'))->keyBy('tipo_accion_id');
         $this->assertSame('Hogar estudiantil', $acciones[$accion1->tipo_accion_id]['clasificaciones'][0]['nombre']);
         $this->assertSame('Concesiones', $acciones[$accion2->tipo_accion_id]['clasificaciones'][0]['nombre']);
-        $this->actingAs($this->usuarioCon('ver_cartera', 'registrar_acciones'));
+        $this->actingAs($usuario = $this->usuarioCon('ver_cartera', 'registrar_acciones'));
         $datos = ['deuda_id' => $deuda->id, 'tipo_accion_id' => $accion2->tipo_accion_id, 'canal_id' => null,
             'hubo_respuesta' => false, 'descripcion' => 'Gestión manual de prueba'];
         $this->postJson('/api/gestiones', $datos)->assertSuccessful();
+        $this->assertDatabaseHas('acciones', ['deuda_id' => $deuda->id, 'user_id' => $usuario->id,
+            'tipo_accion_id' => $accion2->tipo_accion_id, 'descripcion' => 'Gestión manual de prueba']);
         ClaseDeudor::where('codigo', 'concesiones')->firstOrFail()->configuracionMora->update(['temprana_hasta' => 90]);
         $this->postJson('/api/gestiones', $datos)->assertUnprocessable();
         $this->assertDatabaseCount('acciones', 1);

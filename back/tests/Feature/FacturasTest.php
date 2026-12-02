@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class FacturasTest extends TestCase
@@ -21,6 +22,7 @@ class FacturasTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    #[Group('CAR-05')]
     public function test_consulta_por_cm_sin_padron_local_y_conserva_precision_y_filtros(): void
     {
         $this->actingAs($this->usuarioCon('ver_cartera'));
@@ -34,6 +36,7 @@ class FacturasTest extends TestCase
         Http::assertSent(fn ($r) => $r->url() === 'https://institucional.test/api/v1/utec/sucive/facturas?cm=64300');
     }
 
+    #[Group('CAR-05')]
     public function test_falla_institucional_no_se_presenta_como_lista_vacia(): void
     {
         $this->actingAs($this->usuarioCon('ver_cartera'));

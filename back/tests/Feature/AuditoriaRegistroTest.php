@@ -8,12 +8,14 @@ use App\Models\RangoMora;
 use App\Models\TipoAccion;
 use App\Services\Auditoria\Auditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class AuditoriaRegistroTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Group('AUD-01')]
     public function test_crear_un_tipo_de_accion_queda_auditado(): void
     {
         $usuario = $this->usuarioCon('administrar_tipos_accion');
@@ -33,6 +35,7 @@ class AuditoriaRegistroTest extends TestCase
         $this->assertSame('Intimación formal', $registro->valores_despues['nombre']);
     }
 
+    #[Group('AUD-01')]
     public function test_editar_un_tipo_de_accion_guarda_antes_y_despues(): void
     {
         $tipo = TipoAccion::factory()->create(['nombre' => 'Carta']);
@@ -48,6 +51,7 @@ class AuditoriaRegistroTest extends TestCase
         $this->assertSame('Carta certificada', $registro->valores_despues['nombre']);
     }
 
+    #[Group('AUD-01')]
     public function test_dar_de_baja_un_tipo_de_accion_queda_auditado(): void
     {
         $tipo = TipoAccion::factory()->create();
@@ -62,6 +66,7 @@ class AuditoriaRegistroTest extends TestCase
         $this->assertSame('inactivo', $registro->valores_despues['estado']);
     }
 
+    #[Group('AUD-01')]
     public function test_cambiar_los_segmentos_queda_auditado(): void
     {
         $tipo = TipoAccion::factory()->create();

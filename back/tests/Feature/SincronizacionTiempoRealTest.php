@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class SincronizacionTiempoRealTest extends TestCase
@@ -250,6 +251,7 @@ class SincronizacionTiempoRealTest extends TestCase
         $this->assertSame($antes, app(EjecucionesSincronizacion::class)->obtener($id));
     }
 
+    #[Group('SIN-02')]
     public function test_inicio_encola_atomicamente_sin_consultar_api_y_rechaza_duplicados(): void
     {
         $id = $this->iniciar();

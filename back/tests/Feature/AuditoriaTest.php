@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Auditoria\Auditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class AuditoriaTest extends TestCase
@@ -137,6 +138,7 @@ class AuditoriaTest extends TestCase
         $this->assertSame('advertencia', $niveles[$conIncidencias]);
     }
 
+    #[Group('AUD-01')]
     public function test_el_detalle_incluye_los_valores(): void
     {
         $id = $this->registro(['valores_antes' => json_encode(['nombre' => 'Nota'])]);
@@ -154,6 +156,7 @@ class AuditoriaTest extends TestCase
         $this->getJson('/api/auditoria/999999')->assertNotFound();
     }
 
+    #[Group('AUD-01')]
     public function test_no_hay_rutas_para_modificar_la_auditoria(): void
     {
         $id = $this->registro();
