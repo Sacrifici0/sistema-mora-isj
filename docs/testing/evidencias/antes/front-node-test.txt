@@ -1,0 +1,45 @@
+
+> front@1.1.0 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+✔ inicio usa la primera sección habilitada y nunca obliga a entrar en Cartera (1.5129ms)
+✔ rutas y pestañas usan el permiso específico y el rol administrativo real (0.1904ms)
+✔ editar una celda conserva múltiples canales en las demás y excluye referencias no editables (1.7216ms)
+✔ configuración admite cada permiso independiente y no expone pestañas ajenas (2.5656ms)
+✔ usuarios exige el rol administrador, incluso si otro rol tiene el permiso nominal (0.2506ms)
+✔ códigos conservan precisión y normalizan separadores, ceros y duplicados (1.2528ms)
+✔ los límites evitan huecos, superposiciones, fracciones y desbordes (0.2417ms)
+✔ los cierres de cuatrimestre son los automáticos de abril, agosto y diciembre (0.699ms)
+✔ la vista cuatrimestral filtra y la mensual conserva todos los cortes (0.6355ms)
+✔ distingue importes desconocidos, cero, negativos y centésimos sin perder precisión (2.0044ms)
+✔ una recuperación HTTP tardía no reemplaza el evento final del WebSocket (0.5224ms)
+✔ eventos repetidos o desordenados no duplican ejecuciones ni retroceden versiones (0.4201ms)
+✔ limita el historial a las veinte ejecuciones más recientes (0.0973ms)
+✔ los parámetros de una ejecución se resumen en una línea (1.4959ms)
+✔ lee strings, números y arrays, con defectos ante ausencia o valores inválidos (1.5383ms)
+✔ omite los valores por defecto y conserva las claves ajenas (0.436ms)
+✔ leer lo escrito devuelve el mismo estado (0.1647ms)
+✔ muestra dd/mm/aaaa y conserva el formato del backend (2.1792ms)
+✔ rechaza fechas inexistentes, vacías y formatos no canónicos (0.3152ms)
+✔ no desplaza el día por zona horaria ni por cambios de horario (1.5664ms)
+✔ muestra días hasta 365 y años con un decimal después (0.8371ms)
+✔ comparte GET simultáneos y vuelve a consultar después de completarlos (21.4294ms)
+✔ el ciclo montaje, limpieza y remontaje de StrictMode usa un solo GET (0.7504ms)
+✔ cancelar un consumidor no interrumpe a los demás (0.3902ms)
+✔ cancela la petición de red cuando ya no quedan consumidores (0.2282ms)
+✔ no conserva errores y permite reintentar (0.5ms)
+✔ los POST no se deduplican y no reutilizan lecturas de otra sesión (0.8549ms)
+✔ distingue sesión revocada de permisos modificados sin generar bucles en /me (1.3943ms)
+✔ PATCH envía versión y CSRF, y conserva el conflicto para resolverlo sin reintentos automáticos (0.6138ms)
+✔ oculta subopciones sin permiso y al padre si no le queda ninguna (1.0394ms)
+✔ el padre pertenece a la ruta de cualquiera de sus subopciones (0.1522ms)
+✔ Sincronización y Configuración muestran sus opciones según el acceso (0.8039ms)
+✔ el guardado excluye roles y permisos protegidos y conserva revocaciones completas (0.8866ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4903.9655

@@ -1,0 +1,607 @@
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                    0.01s  
+
+   PASS  Tests\Unit\VentanaCierreAutomaticoTest
+  ✓ identifica el cierre pendiente with data set "dia normal"            0.02s  
+  ✓ identifica el cierre pendiente with data set "antes del cierre"
+  ✓ identifica el cierre pendiente with data set "inicio del cierre"
+  ✓ identifica el cierre pendiente with data set "antes de medianoche"
+  ✓ identifica el cierre pendiente with data set "despues de medianoche"
+  ✓ identifica el cierre pendiente with data set "recuperacion durante el dia"
+  ✓ identifica el cierre pendiente with data set "ultimo segundo disponible"
+  ✓ identifica el cierre pendiente with data set "ventana vencida"
+  ✓ identifica el cierre pendiente with data set "dos dias despues"
+  ✓ identifica el cierre pendiente with data set "cambio de anio"
+  ✓ identifica el cierre pendiente with data set "febrero normal"
+  ✓ identifica el cierre pendiente with data set "febrero bisiesto"
+  ✓ convierte utc a hora de montevideo
+  ✓ valida la fecha programada
+  ✓ rechaza un cierre vencido
+  ✓ periodicidades with data set "enero"
+  ✓ periodicidades with data set "febrero"
+  ✓ periodicidades with data set "marzo"
+  ✓ periodicidades with data set "abril"
+  ✓ periodicidades with data set "mayo"
+  ✓ periodicidades with data set "junio"
+  ✓ periodicidades with data set "julio"
+  ✓ periodicidades with data set "agosto"
+  ✓ periodicidades with data set "septiembre"
+  ✓ periodicidades with data set "octubre"
+  ✓ periodicidades with data set "noviembre"
+  ✓ periodicidades with data set "diciembre"
+
+   PASS  Tests\Feature\AuditoriaEsquemaTest
+  ✓ registrar guarda actor operacion y resultado                         2.39s  
+  ✓ registrar quita las claves sensibles                                 0.08s  
+  ✓ registrar admite listas con claves enteras                           0.09s  
+  ✓ la auditoria no se puede modificar                                   0.10s  
+  ✓ la auditoria no se puede eliminar                                    0.09s  
+  ✓ la auditoria no se puede truncar                                     0.07s  
+  ✓ un mes sin particion cae en la particion por defecto                 0.09s  
+  ✓ el mes actual tiene su particion                                     0.09s  
+  ✓ el comando de particiones es idempotente                             0.10s  
+
+   PASS  Tests\Feature\AuditoriaRegistroTest
+  ✓ crear un tipo de accion queda auditado                               0.22s  
+  ✓ editar un tipo de accion guarda antes y despues                      0.15s  
+  ✓ dar de baja un tipo de accion queda auditado                         0.12s  
+  ✓ cambiar los segmentos queda auditado                                 0.14s  
+  ✓ guardar sin cambios no deja registro                                 0.16s  
+  ✓ ingresar y cerrar sesion no se auditan                               0.31s  
+  ✓ el login limita los intentos                                         2.11s  
+
+   PASS  Tests\Feature\AuditoriaTest
+  ✓ la auditoria exige autenticacion                                     0.18s  
+  ✓ la auditoria exige ver auditoria                                     0.13s  
+  ✓ lista de la mas reciente sin exponer los valores                     0.12s  
+  ✓ filtra por operacion resultado y entidad                             0.13s  
+  ✓ no lista sesiones ni sincronizaciones anteriores                     0.13s  
+  ✓ filtra por usuario y fechas                                          0.12s  
+  ✓ busca por accion usuario entidad e id                                0.12s  
+  ✓ deriva el nivel del resultado                                        0.11s  
+  ✓ el detalle incluye los valores                                       0.09s  
+  ✓ un registro inexistente devuelve 404                                 0.10s  
+  ✓ no hay rutas para modificar la auditoria                             0.13s  
+  ✓ devuelve las opciones de los filtros                                 0.09s  
+
+   PASS  Tests\Feature\AusenciasPendientesTest
+  ✓ ausencia persistente reaparicion y nueva ausencia conservan saldo e… 0.21s  
+  ✓ identidad invalida bloquea solo su origen y no impide presencias va… 0.14s  
+  ✓ cm duplicado no acredita una descarga integra para ausencias         0.10s  
+  ✓ cargas limitadas canceladas y fallidas no generan ausencias          0.12s  
+  ✓ una carga anterior no puede inferir ausencias sobre otra mas nueva   0.12s  
+  ✓ reaparicion tras resolucion conserva decision y abre otro caso       0.12s  
+  ✓ ficha y listado exponen casos sin cambiar totales y exigen permiso   0.30s  
+  ✓ migracion recupera presencias previas sin abrir casos retroactivos   0.17s  
+  ✓ fallo en la evaluacion revierte casos y marcas sin perder observaci… 0.12s  
+  ✓ cancelacion justo antes del cierre no detecta ausencias              0.10s  
+  ✓ una deuda solo vista en carga de prueba no se marca ausente          0.11s  
+
+   FAIL  Tests\Feature\AuthSeederTest
+  ✓ instalacion nueva conserva accesos de demostracion                   0.16s  
+  ✓ repetir semilla conserva concesiones revocaciones y cuentas modific… 0.16s  
+  ✓ capacidades protegidas exigen rol administrador aunque se asignen a… 0.11s  
+  ⨯ actualizacion de instalacion existente no reasigna roles ni exige c… 0.17s  
+  ✓ instalacion nueva asigna correctamente permiso confirmar pagos       0.13s  
+
+   PASS  Tests\Feature\AutorizacionInterfazTest
+  ✓ un lector no puede mutar gestiones con llamadas directas             0.21s  
+  ✓ registrar no concede validar y revocar se aplica en la siguiente pe… 0.16s  
+  ✓ perfil expone capacidades administrativas efectivas                  0.13s  
+
+   PASS  Tests\Feature\CanalesTest
+  ✓ catalogo administrativo y selector operativo                         0.18s  
+  ✓ desactivar exige reasignar configuracion habilitada                  0.10s  
+
+   PASS  Tests\Feature\CarteraTest
+  ✓ la cartera exige sesion                                              0.10s  
+  ✓ la cartera exige el permiso ver cartera                              0.09s  
+  ✓ lista ordenada por mora y filtra por segmento                        0.19s  
+  ✓ la busqueda numerica prioriza el cm antes del orden elegido          0.13s  
+  ✓ el resumen agrega por segmento                                       0.12s  
+  ✓ la mora se evalua solo donde hace falta                              0.16s  
+  ✓ la fila marca contacto y convenio                                    0.22s  
+  ✓ filtra por presencia de contacto                                     0.16s  
+  ✓ la fila expone la ultima gestion                                     0.18s  
+  ✓ el detalle omite historial de mora sin borrar registros              0.09s  
+  ✓ el detalle de deuda exige autenticacion                              0.10s  
+  ✓ el detalle de deuda exige permiso ver cartera                        0.09s  
+
+   PASS  Tests\Feature\CircuitoInstitucionalTest
+  ✓ circuito http cola cartera reimportacion y fallo parcial             0.41s  
+
+   PASS  Tests\Feature\ClasificacionDeudorTest
+  ✓ reglas y filtros coinciden sin duplicar deudas ni importes           0.31s  
+
+   PASS  Tests\Feature\ClasificacionesMoraApiTest
+  ✓ todas las rutas exigen autenticacion y permiso especifico            0.16s  
+  ✓ alta listado detalle edicion estado y auditoria                      0.19s  
+  ✓ edicion obsoleta no sobrescribe regla rangos ni estado               0.13s  
+  ✓ guardado sin cambios no incrementa version ni duplica auditoria      0.13s  
+  ✓ perfil general y cambio de especifico a general                      0.14s  
+  ✓ validaciones y duplicados no dejan altas parciales                   0.25s  
+  ✓ fallo de auditoria revierte clase y perfil                           0.12s  
+  ✓ sin carga general informa conflicto y revierte alta                  0.10s  
+  ✓ semilla asigna permiso solo al administrador                         0.19s  
+  ✓ actualizacion exige version y no permite alterar campos internos     0.14s  
+
+   PASS  Tests\Feature\ClienteInstitucionalTest
+  ✓ paginas avanza mientras has more sea true                            0.09s  
+  ✓ paginas corta si falta meta                                          0.07s  
+  ✓ paginas se detiene en el tope de seguridad                           1.40s  
+  ✓ cambio de total entre paginas se informa y no aborta                 0.10s  
+  ✓ cambio de total sin callback sigue abortando                         0.12s  
+  ✓ reintenta con espera creciente ante 502 503 504 pero no ante 500     0.08s  
+
+   PASS  Tests\Feature\CobrosSeguimientoTest
+  ✓ exporta tres hojas para la consulta completada con permiso           0.24s  
+  ✓ pago informado sin gestiones                                         0.16s  
+  ✓ pago sin hora en dia interior                                        0.11s  
+  ✓ pago sin hora en limite inicial                                      0.10s  
+  ✓ pago posterior al cierre no se contabiliza                           0.17s  
+  ✓ anulacion por otro motivo no es pago                                 0.10s  
+  ✓ motivo no informado es indeterminado                                 0.11s  
+  ✓ consulta completa sin cobros                                         0.11s  
+  ✓ consulta incompleta sin cobros                                       0.13s  
+  ✓ excluye padrones ajenos a la muestra                                 0.11s  
+  ✓ consulta pendiente no devuelve indicadores                           0.08s  
+  ✓ varios cobros no duplican el padron                                  0.11s  
+  ✓ indicadores conservan la observacion historica                       0.09s  
+  ✓ no confunde el mismo cm de distintas fuentes                         0.10s  
+  ✓ pago posterior a una gestion                                         0.10s  
+  ✓ pago anterior a una gestion                                          0.11s  
+  ✓ pago y gestion el mismo dia sin hora                                 0.09s  
+  ✓ varias gestiones no duplican el padron                               0.14s  
+  ✓ gestiones fuera del periodo no se contabilizan                       0.12s  
+  ✓ gestion en limite superior pertenece al periodo                      0.11s  
+  ✓ consulta de cobros exige sesion                                      0.12s  
+  ✓ consulta de cobros exige permisos                                    0.12s  
+  ✓ usuario de lectura puede ver pero no solicitar                       0.12s  
+  ✓ reutiliza una consulta completada                                    0.22s  
+  ✓ no encola dos veces la misma consulta                                0.19s  
+  ✓ rechaza cortes en orden incorrecto                                   0.11s  
+  ✓ duplicado identico no duplica el pago                                0.10s  
+  ✓ duplicado con motivos contradictorios                                0.14s  
+  ✓ duplicado con horarios contradictorios                               0.13s  
+  ✓ otro pago valido conserva la evidencia                               0.16s  
+  ✓ observacion marcada como duplicado detecta contradiccion             0.11s  
+  ✓ conserva consulta de version anterior                                0.12s  
+  ✓ rechaza consulta si version anterior esta activa                     0.11s  
+  ✓ no devuelve consulta de version anterior                             0.10s  
+  ✓ no encola consulta sin nuevas importaciones                          0.15s  
+  ✓ pago anterior a generacion de muestra                                0.13s  
+  ✓ porcentaje excluye padrones no evaluables                            0.14s  
+  ✓ porcentaje es nulo sin padrones evaluables                           0.11s  
+
+   PASS  Tests\Feature\CompatibilidadHistorialSincronizacionesTest
+  ✓ reutiliza los campos de padrones anteriores y copia el bloque        0.19s  
+  ✓ actualiza el historial anterior sin perder datos y permite revertir  0.20s  
+
+   PASS  Tests\Feature\ConfiguracionMoraTest
+  ✓ carga inicial repetible conserva ediciones deudas y acciones         0.11s  
+  ✓ nueva clase normaliza codigos y permite limites propios              0.10s  
+  ✓ rechaza regla duplicada aunque los codigos tengan otro orden         0.09s  
+  ✓ rechaza codigos invalidos y reglas incompletas                       0.09s  
+  ✓ rechaza limites negativos invertidos o fraccionarios                 0.11s  
+  ✓ base impide dos configuraciones generales                            0.12s  
+  ✓ base impide limites invalidos sin pasar por el modelo                0.07s  
+  ✓ base impide reglas exactamente duplicadas                            0.14s  
+  ✓ base impide dos perfiles para la misma clase                         0.11s  
+  ✓ clase heredada sin regla conserva sus relaciones                     0.14s  
+
+   PASS  Tests\Feature\ConfiguracionSincronizacionTest
+  ✓ solo administrador puede leer y guardar incluso con permisos de sin… 0.14s  
+  ✓ validaciones y conflicto de edicion no modifican la configuracion    0.13s  
+  ✓ guardado auditado y scheduler lee la base sin reiniciar              0.11s  
+  ✓ meses cortos bisiestos y siguiente periodo                           0.13s  
+  ✓ cambio de horario no repite periodo y desactivar no cancela la cola  0.17s  
+  ✓ proxima pendiente espera otra ejecucion y respeta nuevo horario      0.13s  
+  ✓ migracion conserva activacion anterior y el entorno deja de control… 0.09s  
+
+   PASS  Tests\Feature\ContribuyentesPadronesTest
+  ✓ consulta cobros del perfil por documento desde el primer vencimient… 0.11s  
+  ✓ periodo de cobros elegido sin primer vencimiento                     0.10s  
+  ✓ las consultas de pendientes usan el documento del perfil             0.13s  
+  ✓ filtra padrones por gestiones en cualquiera de sus deudas            0.14s  
+  ✓ los endpoints exigen autenticacion                                   0.09s  
+  ✓ los endpoints exigen permiso ver cartera                             0.14s  
+  ✓ lista y busca contribuyentes                                         0.18s  
+  ✓ detalle de contribuyente incluye padrones                            0.11s  
+  ✓ lista y filtra padrones                                              0.14s  
+  ✓ detalle de padron incluye deudas                                     0.20s  
+  ✓ valida los filtros                                                   0.12s  
+  ✓ devuelve 404 para registros inexistentes                             0.09s  
+  ✓ paginacion de contribuyentes                                         0.15s  
+  ✓ filtra padrones por contribuyente                                    0.12s  
+
+   PASS  Tests\Feature\EjecutorSincronizacionTest
+  ✓ crea registros y no reaplica los que no cambiaron                    0.13s  
+  ✓ detecta duplicados dentro de la misma corrida                        0.11s  
+  ✓ un registro invalido no corta la pagina                              0.15s  
+  ✓ si falla la segunda pagina queda parcial y conserva la primera       0.11s  
+  ✓ un 401 no deja el cuerpo de la respuesta                             0.15s  
+  ✓ marca ausentes y limpia la marca cuando reaparecen                   0.19s  
+  ✓ no marca ausentes si el recorrido quedo incompleto                   0.15s  
+  ✓ marca como interrumpida una corrida huerfana                         0.11s  
+  ✓ rechaza una ejecucion concurrente                                    0.12s  
+  ✓ la sincronizacion no se audita                                       0.09s  
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                        0.13s  
+
+   PASS  Tests\Feature\FacturasTest
+  ✓ consulta por cm sin padron local y conserva precision y filtros      0.09s  
+  ✓ falla institucional no se presenta como lista vacia                  0.10s  
+  ✓ consultas invalidas o sin permiso no llegan a la fuente              0.15s  
+
+   PASS  Tests\Feature\GenerarReporteJobTest
+  ✓ genera un reporte real correctamente                                 2.29s  
+  ✓ reporte disponible durante 24 horas                                  2.04s  
+  ✓ pasa a procesando antes de generar                                   1.86s  
+  ✓ no vuelve a generar un reporte completado                            1.96s  
+  ✓ no duplica un reporte en procesamiento                               1.85s  
+  ✓ error de generacion marca reporte fallido                            1.86s  
+  ✓ revocacion de permiso impide generar reporte                         1.94s  
+  ✓ usuario desactivado no puede generar reporte                         1.95s  
+
+   PASS  Tests\Feature\GestionesHistorialTest
+  ✓ el historial exige autenticacion                                     1.21s  
+  ✓ el historial exige ver cartera                                       0.14s  
+  ✓ lista las gestiones de la mas reciente a la mas antigua con su resp… 0.13s  
+  ✓ filtra por rango de fechas incluyendo el dia final                   0.14s  
+  ✓ filtra por responsable y tipo                                        0.12s  
+  ✓ busca por nombre del contribuyente                                   0.13s  
+  ✓ la busqueda trata los comodines como texto                           0.13s  
+  ✓ busca por numero de padron                                           0.15s  
+  ✓ filtra por contribuyente                                             0.12s  
+  ✓ el detalle muestra las revisiones con su autor                       0.13s  
+  ✓ devuelve las opciones de los filtros                                 0.14s  
+  ✓ valida los parametros                                                0.12s  
+
+   PASS  Tests\Feature\HistorialMoraServiceTest
+  ✓ asigna rango temprana y crea historial                               0.18s  
+  ✓ cierra rango anterior y abre el nuevo                                0.09s  
+  ✓ no duplica historial si el rango no cambia                           0.12s  
+  ✓ asigna rango tardia                                                  0.09s  
+  ✓ rechaza dias negativos                                               0.08s  
+  ✓ prioriza rango especifico del tributo                                0.10s  
+  ✓ inicializa historial si la deuda ya tiene rango                      0.09s  
+
+   PASS  Tests\Feature\ImportadorPendientesTest
+  ✓ filtro de fecha y limite conservan la evidencia de la fila correcta  0.11s  
+  ✓ cambio de total no genera ausencias ni referencia completa           2.78s  
+  ✓ formato actual con padron numerico y fecha inicial de deuda          0.12s  
+  ✓ identidad cedula y todos los registros por origen sin inventar dato… 0.68s  
+  ✓ repeticion actualiza sin duplicar y ausencia no cancela              0.13s  
+  ✓ recorre todas las paginas de ambos origenes y acumula posiciones     6.96s  
+  ✓ fallo en segunda pagina conserva lote confirmado y contadores        1.05s  
+  ✓ cm repetido entre paginas no sobrescribe el registro anterior        0.79s  
+  ✓ documentos invalidos y nombre ausente no generan personas ficticias  0.14s  
+  ✓ cambios de titular y documento ausente no reasignan ni actualizan d… 0.14s  
+  ✓ nombre discrepante conserva persona y contactos locales              0.13s  
+  ✓ nulos y decimales json se conservan sin pasarlos por float           0.14s  
+  ✓ filas invalidas se registran sin inventar valores                    0.13s  
+  ✓ cm repetidos no usan la ultima fila                                  0.10s  
+  ✓ fallo de un origen no impide el otro y no expone cuerpo              0.11s  
+  ✓ paginas invalidas y redirecciones no escriben cartera                0.11s  
+  ✓ coincidencias locales no se fusionan ni sobrescriben                 0.11s  
+  ✓ cedulas locales duplicadas requieren revision                        0.22s  
+  ✓ cedula antigua y verificador                                         0.08s  
+  ✓ modo ficticio vincula existentes sin duplicar y mantiene conflictos  0.17s  
+  ✓ modo ficticio no admite ausentes ni formatos invalidos y desglosa m… 0.21s  
+  ✓ recupera persona local por documento y vincula padron pendiente      0.11s  
+  ✓ error de persistencia revierte toda la pagina sin filtrar datos      0.11s  
+  ✓ timeout y configuracion ausente no modifican cartera                 3.10s  
+  ✓ observacion preserva campos desconocidos nulos y vacios              0.10s  
+  ✓ cartera expone decimales nulos personas pendientes y datos con proc… 0.18s  
+  ✓ fecha desde filtra por primer vencimiento y un cambio de total no a… 0.11s  
+  ✓ limite por origen corta al llegar a la cantidad pedida               0.12s  
+
+   PASS  Tests\Feature\ImportarCobrosSeguimientoTest
+  ✓ importa ambas fuentes y respeta identidad                            0.15s  
+  ✓ procesa multiples paginas                                            0.15s  
+  ✓ excluye padrones ajenos                                              0.16s  
+  ✓ registro invalido conserva evidencia                                 0.11s  
+  ✓ duplicado en misma pagina conserva vinculo                           0.23s  
+  ✓ duplicado entre paginas                                              0.22s  
+  ✓ duplicado contradictorio no es pago                                  0.20s  
+  ✓ rechaza fecha fuera del intervalo api                                0.12s  
+  ✓ respuesta vacia es valida                                            0.14s  
+  ✓ error http registra fallo sin exponer cuerpo                         0.17s  
+  ✓ no modifica deuda                                                    0.13s  
+  ✓ conserva observaciones de consulta anterior                          0.17s  
+  ✓ job no reprocesa consulta completada                                 0.13s  
+  ✓ job interrumpido cierra importacion activa                           0.10s  
+  ✓ paginacion incompleta no se considera exitosa                        0.14s  
+  ✓ cada fuente consulta su propio periodo                               0.17s  
+  ✓ solo consulta fuente con nueva importacion                           0.16s  
+  ✓ duplicados con distintas personas no invalidan fuente                0.15s  
+  ✓ importes contradictorios generan incidencia                          0.13s  
+  ✓ importes numericamente equivalentes                                  0.15s  
+
+   PASS  Tests\Feature\IteracionUnoPendientesTest
+  ✓ campos de ambos origenes son exactos y reimportar no duplica         0.25s  
+  ✓ vacios invalidos y cero no destruyen el ultimo valor                 0.12s  
+  ✓ contactos sin identidad y discrepantes son visibles sin asignarlos…  0.26s  
+  ✓ crud y reimportacion respetan correcciones bajas y permisos          0.27s  
+  ✓ historial conserva al creador original despues de la reactivacion    0.16s  
+  ✓ contacto local coincidente conserva procedencia y no se recrea tras… 0.26s  
+
+   PASS  Tests\Feature\LimpiarReportesTest
+  ✓ elimina archivos expirados                                           0.17s  
+  ✓ conserva archivos vigentes                                           0.18s  
+  ✓ expira reporte en el limite de disponibilidad                        0.15s  
+  ✓ expira reporte aunque el archivo ya no exista                        0.11s  
+  ✓ no modifica reportes pendientes                                      0.10s  
+  ✓ no modifica reportes en procesamiento                                0.08s  
+  ✓ limpieza puede ejecutarse repetidamente                              0.10s  
+  ✓ conserva metadatos del reporte expirado                              0.16s  
+
+   PASS  Tests\Feature\ModeloCobrosInformadosTest
+  ✓ proyeccion preserva precision nulos signo y precision de fecha       0.10s  
+  ✓ cobros compartidos y padrones ausentes no crean ni modifican deudas  0.16s  
+  ✓ identidad impide duplicar la misma asociacion aunque cambie la hora  0.10s  
+  ✓ observaciones conservan relecturas y filas invalidas sin vinculo     0.15s  
+
+   PASS  Tests\Feature\MoraActualTest
+  ✓ cambia de segmento al consultar sin escribir y todas las vistas coi… 0.77s  
+  ✓ fechas ausentes futuras y perfil ausente no usan el segmento guarda… 0.16s  
+  ✓ limites generales no usan rangos heredados por tributo               0.14s  
+  ✓ la cartera sugiere las acciones habilitadas para el segmento         0.17s  
+
+   PASS  Tests\Feature\MoraConfigurableTest
+  ✓ deuda multiclase tiene segmentos distintos sin duplicar saldo        0.41s  
+  ✓ regla nueva y ediciones api se reflejan sin reimportar               0.23s  
+  ✓ limites fechas y respaldo sin clase                                  0.33s  
+  ✓ ausencia de configuracion no usa rangos heredados                    0.13s  
+  ✓ numero de consultas no crece por fila                                0.23s  
+  ✓ acciones consideran todas las clases y revalidan al registrar        0.17s  
+  ✓ dos clases en el mismo segmento no duplican subtotales y conservan…  0.15s  
+  ✓ reglas editadas y exclusion cambian filtros y explicaciones          0.30s  
+  ✓ rango especifico cambia al pasar el dia en uruguay sin escribir      0.21s  
+  ✓ el umbral de 365 dias no depende del aniversario en anio bisiesto    0.16s  
+
+   PASS  Tests\Feature\PeriodoInstitucionalSeguimientoTest
+  ✓ utiliza fecha institucional y no fecha del corte                     0.08s  
+  ✓ cada fuente utiliza su propio periodo                                0.12s  
+  ✓ misma importacion no genera nuevo periodo                            0.09s  
+  ✓ solo una fuente tiene nueva importacion                              0.09s  
+  ✓ referencia faltante no genera periodo                                0.11s  
+  ✓ referencias en orden incorrecto                                      0.11s  
+  ✓ respeta zona horaria de uruguay                                      0.11s  
+
+   PASS  Tests\Feature\RecuperarReportesTest
+  ✓ recupera reporte procesando interrumpido                             1.96s  
+  ✓ no recupera reporte reciente                                         1.78s  
+  ✓ respeta el margen de recuperacion                                    1.69s  
+  ✓ recupera al alcanzar el limite                                       1.78s  
+  ✓ recupera pendiente sin trabajo en cola                               1.64s  
+  ✓ conserva pendiente con trabajo real en cola                          1.65s  
+  ✓ distingue trabajos de distintos reportes                             1.63s  
+  ✓ elimina archivos de reportes interrumpidos                           1.74s  
+  ✓ no modifica reportes completados                                     1.73s  
+  ✓ recuperacion es idempotente                                          1.69s  
+  ✓ job antiguo no regenera reporte recuperado                           1.75s  
+  ✓ no recupera reporte con bloqueo activo                               1.66s  
+  ✓ job no genera si otro proceso tiene el bloqueo                       1.59s  
+  ✓ comando recupera reportes                                            1.80s  
+
+   PASS  Tests\Feature\ReporteCarteraTest
+  ✓ genera una unica hoja con seis columnas                              2.06s  
+  ✓ conserva cm y padron como texto                                      1.91s  
+  ✓ conserva todos los tributos informados                               1.99s  
+  ✓ utiliza nombre del tributo si no hay codigos informados              2.03s  
+  ✓ importe vencido es numerico y conserva decimales                     1.95s  
+  ✓ calcula los dias de mora actuales                                    1.99s  
+  ✓ representa correctamente los convenios                               2.07s  
+  ✓ respeta la busqueda por cm                                           2.06s  
+  ✓ respeta el filtro con convenio informado                             2.42s  
+  ✓ respeta el filtro sin convenio informado                             2.03s  
+  ✓ respeta el importe minimo                                            2.07s  
+  ✓ cartera activa excluye deudas pagadas                                2.19s  
+  ✓ cartera pagada solo incluye deudas pagadas                           2.14s  
+  ✓ sin resultados genera excel valido                                   2.05s  
+  ✓ exporta todos los registros sin paginacion                           2.40s  
+  ✓ aplica autofiltros y congela el encabezado                           2.27s  
+
+   PASS  Tests\Feature\ReportesApiTest
+  ✓ exige autenticacion                                                  1.14s  
+  ✓ usuario con ver cartera puede exportar sin permiso exportar          0.21s  
+  ✓ usuario con ambos permisos puede exportar                            0.15s  
+  ✓ permiso exportar no reemplaza ver cartera                            0.11s  
+  ✓ usuario sin permisos no puede exportar                               0.12s  
+  ✓ usuario desactivado no puede exportar                                0.11s  
+  ✓ cambio de password obligatorio impide exportar                       0.10s  
+  ✓ conserva los filtros solicitados                                     0.10s  
+  ✓ rechaza filtros invalidos                                            0.15s  
+  ✓ rechaza parametros de paginacion                                     0.10s  
+  ✓ rechaza tipos no implementados                                       0.11s  
+  ✓ no permite dos reportes simultaneos del mismo usuario                0.15s  
+  ✓ distintos usuarios pueden solicitar reportes                         0.11s  
+  ✓ listado solo muestra reportes propios                                0.10s  
+  ✓ no permite consultar ni descargar reportes ajenos                    0.08s  
+  ✓ propietario puede consultar su reporte                               0.13s  
+  ✓ no permite descargar reporte pendiente                               0.09s  
+  ✓ no permite descargar reporte vencido                                 0.15s  
+  ✓ no permite descargar si el archivo no existe                         0.13s  
+  ✓ propietario puede descargar reporte disponible                       0.16s  
+  ✓ revocar permiso impide acceder a reportes anteriores                 0.12s  
+
+   PASS  Tests\Feature\RolesPermisosTest
+  ✓ lectura y escritura son exclusivas de administrador                  0.18s  
+  ✓ guardado audita cambios y rechaza version obsoleta sin sobrescribir  0.22s  
+  ✓ no permite modificar administrador delegar protegidos ni roles inco… 0.20s  
+  ✓ union de roles y permisos cambian sin nuevo inicio de sesion         0.17s  
+  ✓ fallo de auditoria revierte toda la matriz                           0.16s  
+  ✓ seeder no revierte matriz editada                                    0.16s  
+
+   PASS  Tests\Feature\SeguimientoTest
+  ✓ exige sesion y permisos                                              0.24s  
+  ✓ sin sesion responde 401                                              0.15s  
+  ✓ la muestra individual valida padrones y genera linea base            0.24s  
+  ✓ la muestra de cartera deja integrantes fijos                         0.18s  
+  ✓ rechaza la creacion por rango                                        0.13s  
+  ✓ cartera requiere importaciones completas                             0.13s  
+  ✓ el corte no cambia si despues cambian la deuda o las reglas          0.14s  
+  ✓ estados de observacion                                               0.17s  
+  ✓ una importacion fallida invalida la referencia anterior              0.20s  
+  ✓ sin importacion completa no se afirma ausencia                       0.23s  
+  ✓ una importacion con cambio de total no sirve de referencia           2.76s  
+  ✓ el nivel es null si las clasificaciones discrepan                    0.11s  
+  ✓ el comando es idempotente y omite archivadas                         0.21s  
+  ✓ las muestras cuatrimestrales solo cierran en abril agosto y diciemb… 0.46s  
+  ✓ el fallo de una muestra no frena las demas                           0.28s  
+  ✓ no se generan cortes durante una sincronizacion                      0.15s  
+  ✓ no genera cortes manuales en muestras archivadas                     0.20s  
+  ✓ compara movimientos transiciones y diferencia                        0.26s  
+  ✓ gestiones respetan los limites del periodo                           0.18s  
+  ✓ valida los cortes de la comparacion                                  0.21s  
+  ✓ avisa si cambiaron las reglas o no hubo datos nuevos                 0.20s  
+  ✓ registra en auditoria sin datos personales                           0.15s  
+  ✓ programa el comando cada cinco minutos                               0.11s  
+  ✓ recupera cierre despues de sincronizacion                            0.18s  
+  ✓ job automatico puede ejecutarse al dia siguiente                     0.21s  
+  ✓ job automatico rechaza ventana vencida                               0.17s  
+  ✓ no genera cierre anterior a la muestra                               0.20s  
+  ✓ recupera cierre cuatrimestral                                        0.21s  
+  ✓ recupera cierre de muestra historica                                 0.20s  
+  ✓ reintenta corte si comienza una sincronizacion                       0.23s  
+  ✓ no permite modificar muestra con corte pendiente                     0.25s  
+  ✓ no permite modificar muestra con corte procesando                    0.20s  
+  ✓ no permite modificar muestra en generacion                           0.16s  
+  ✓ permite modificar muestra disponible                                 0.19s  
+  ✓ api diferencia fecha programada y fecha real                         0.19s  
+
+   PASS  Tests\Feature\SeguridadCuentaTest
+  ✓ cuenta temporal solo accede a perfil cambio y logout                 0.15s  
+  ✓ cambio valida actual longitud confirmacion y reutilizacion           0.13s  
+  ✓ cambio con sesion real conserva sesion actual y revoca anteriores    0.19s  
+  ✓ restablecimiento revoca sesion tokens y recordarme y exige nuevo ca… 0.33s  
+  ✓ desactivar bloquea toda la api y reactivar no recupera sesion anter… 0.11s  
+  ✓ permisos revocados se reflejan en perfil y api sin reingresar        0.11s  
+
+   PASS  Tests\Feature\SincronizacionMensualTest
+  ✓ horario uruguayo y programacion desactivada                          0.09s  
+  ✓ recupera solo mes actual y no duplica ni tras un fallo               0.14s  
+  ✓ espera a la manual y esta no reemplaza la mensual                    0.16s  
+  ✓ mensual procesa ambos sin usuario y registra identidad del sistema   0.17s  
+  ✓ reintento manual solo del origen fallido y sin repetir periodo       0.21s  
+  ✓ interrupcion conserva origen completado y distingue si inicio        0.14s  
+  ✓ reintento requiere permisos y respeta ejecucion activa               0.17s  
+  ✓ reintento conserva fecha limite y origenes de la carga manual        0.11s  
+  ✓ programacion diaria no se ejecuta si la mensual esta habilitada      0.11s  
+  ✓ worker real ejecuta la mensual y no repite trabajos duplicados       0.15s  
+  ✓ unicidad del periodo tambien se exige en la base                     0.11s  
+  ✓ migracion conserva historial manual y sistema al revertir            0.14s  
+
+   PASS  Tests\Feature\SincronizacionTest
+  ✓ la sincronizacion exige sesion                                       0.10s  
+  ✓ el estado exige el permiso ver sincronizacion                        0.11s  
+  ✓ el historial y el detalle exigen ver sincronizacion                  0.09s  
+  ✓ ejecutar exige el permiso sincronizar                                0.11s  
+  ✓ el estado al principio no tiene ejecuciones                          0.11s  
+  ✓ el estado muestra la corrida en curso y la proxima programada        0.10s  
+  ✓ ejecutar encola la sincronizacion                                    0.09s  
+  ✓ ejecutar rechaza si hay una en curso                                 0.11s  
+  ✓ ejecutar avisa si no hay importadores                                0.13s  
+  ✓ el historial se filtra por estado tipo y fecha                       0.11s  
+  ✓ el detalle incluye los errores                                       0.10s  
+  ✓ la programacion diaria anterior no se reactiva con el panel mensual  0.09s  
+  ✓ probar registra la conexion exitosa                                  0.11s  
+  ✓ probar registra el error sin filtrar el cuerpo                       0.11s  
+  ✓ probar avisa cuando falta configuracion                              0.08s  
+  ✓ el historial expone el origen guardado y tolera fuente ausente       0.10s  
+
+   PASS  Tests\Feature\SincronizacionTiempoRealTest
+  ✓ origen elegido se persiste y el worker solo consulta ese origen      0.25s  
+  ✓ solo sucive no marca ausencias en geopagos                           0.13s  
+  ✓ origen invalido no encola sincronizacion                             0.11s  
+  ✓ carga local consulta solo primera pagina de cada origen y persiste…  0.25s  
+  ✓ carga limitada admite origenes sin pendientes                        0.17s  
+  ✓ parametros de carga se validan y valen en produccion                 0.12s  
+  ✓ trabajo importa solo los origenes elegidos con su fecha              0.10s  
+  ✓ cancelar en cola impide consultas y permite otra ejecucion           0.11s  
+  ✓ detener durante consulta conserva lote previo y no importa respuest… 0.77s  
+  ✓ detener exige permisos y no altera ejecuciones finalizadas           0.15s  
+  ✓ inicio encola atomicamente sin consultar api y rechaza duplicados    0.11s  
+  ✓ trabajo publica fases y estado recuperable sin reimportar al repeti… 0.16s  
+  ✓ permiso activo exigido en inicio lectura y canal privado             0.14s  
+  ✓ fallo de un origen se informa sin ocultar el otro                    0.13s  
+  ✓ recuperacion cierra vencidas y trabajo tardio no importa             0.18s  
+  ✓ failed del worker libera ejecucion y no publica excepcion            0.12s  
+  ✓ cuenta revocada antes de trabajar no importa                         0.11s  
+  ✓ worker consume la cola de base de datos y finaliza                   0.17s  
+  ✓ reverb caido no revierte estado persistido                           0.10s  
+  ✓ incidencias son consultables solo con permiso y por ejecucion        0.22s  
+  ✓ recuperacion de worker interrumpido conserva origen confirmado y es… 0.15s  
+
+   PASS  Tests\Feature\TiposAccionTest
+  ✓ catalogo vigente y edicion preservan referencias anteriores          0.13s  
+  ✓ los endpoints exigen autenticacion                                   0.10s  
+  ✓ la administracion exige el permiso administrar tipos accion          0.15s  
+  ✓ las acciones disponibles exigen ver cartera                          0.13s  
+  ✓ alta y edicion de un tipo                                            0.11s  
+  ✓ el nombre es obligatorio y unico                                     0.09s  
+  ✓ la baja es logica y conserva las acciones                            0.10s  
+  ✓ sincronizar segmentos es idempotente                                 0.11s  
+  ✓ sincronizar rechaza pares repetidos y segmentos inexistentes         0.10s  
+  ✓ los catalogos devuelven segmentos y canales activos                  0.11s  
+  ✓ acciones disponibles segun el segmento                               0.19s  
+  ✓ deuda sin segmento no tiene acciones                                 0.12s  
+
+   PASS  Tests\Feature\UsuariosApiTest
+  ✓ todos los endpoints exigen administrador real                        0.25s  
+  ✓ alta multirrol edicion y respuestas sin secretos                     0.23s  
+  ✓ validaciones no permiten duplicados roles invalidos ni campos inter… 0.18s  
+  ✓ busqueda filtros catalogo y paginacion                               0.16s  
+  ✓ no puede desactivarse ni quitarse rol administrador                  0.14s  
+  ✓ estado restablecimiento y reactivacion conservan roles y revocan se… 0.16s  
+  ✓ actor revocado no puede completar operacion con identidad obsoleta   0.13s  
+  ✓ fallo de auditoria revierte usuario y roles                          0.17s  
+  ✓ fallo de auditoria revierte restablecimiento y revocacion            0.11s  
+
+   PASS  Tests\Feature\UsuariosConcurrenciaTest
+  ✓ cambios administrativos se serializan en postgresql                  2.14s  
+
+   PASS  Tests\Feature\ValidacionIntegralPendientesTest
+  ✓ ciclo multipagina completo conserva identidades evidencia saldos y revisiones
+  ✓ fallo de paginacion no infiere ausencias y reintento reutiliza versiones confirmadas
+
+   PASS  Tests\Feature\VersionesPendientesTest
+  ✓ consultas repetidas cambios y reaparicion conservan la secuencia     1.28s  
+  ✓ tipos nulos vacios ausencias y origenes no se confunden              0.23s  
+  ✓ rechazados sin identidad conservan evidencia independiente           0.13s  
+  ✓ json conserva precision estructura y orden de listas                 0.09s  
+  ✓ migracion y reversion preservan consultas vinculos e incidencias     0.61s  
+  ✓ historial paginado respeta origen incluye rechazos y exige permiso   0.22s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\AuthSeederTest > actualizacion de instalacion exist…   
+  Failed asserting that two arrays are equal.
+   Array (
+       0 => 'administrar_roles_permisos'
+       1 => 'administrar_usuarios'
+  -    2 => 'ver_cartera'
+  +    2 => 'exportar'
+  +    3 => 'ver_cartera'
+  +    4 => 'ver_seguimiento'
+   )
+  
+
+  at tests/Feature/AuthSeederTest.php:96
+     92▕         $this->seed(AuthSeeder::class);
+     93▕ 
+     94▕         $this->assertFalse($usuario->refresh()->debe_cambiar_password);
+     95▕         $this->assertTrue(Hash::check('ClaveExistente123', $usuario->password));
+  ➜  96▕         $this->assertEqualsCanonicalizing(
+     97▕             ['ver_cartera', ...array_keys(CatalogoPermisos::PROTEGIDOS)],
+     98▕             $admin->permisos()->pluck('nombre')->all(),
+     99▕         );
+    100▕     }
+
+  1   tests/Feature/AuthSeederTest.php:96
+
+
+  Tests:    1 failed, 482 passed (7753 assertions)
+  Duration: 229.23s
+
