@@ -1,0 +1,6 @@
+# Entorno aislado para E2E y rendimiento: docker compose -p mora-e2e -f compose.yaml -f compose.e2e.yaml
+# Usa volúmenes propios del proyecto mora-e2e; nunca toca la base de desarrollo.
+services:
+  api:
+    environment:
+      APP_URL: http://localhost:${HOST_PORT:-8090}

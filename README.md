@@ -127,11 +127,37 @@ restablecer contraseñas y desactivar o reactivar cuentas.
 ```sh
 docker compose exec api php artisan test   # backend (PHPUnit)
 docker compose exec front npm test         # frontend (node:test)
+docker compose exec front npm run test:componentes   # componentes (Vitest + Testing Library)
 docker compose exec front npm run lint     # frontend (oxlint)
+docker compose exec api php artisan test --group=CAR-04   # un caso de la matriz de testing
 ```
 
 Las pruebas del backend corren sobre la base `mora_test` de PostgreSQL, que crea
-`infra/postgres/init.sql` al inicializar el volumen.
+`infra/postgres/init.sql` al inicializar el volumen. Cada caso del plan de
+testing está etiquetado con su ID (`#[Group('AUTH-01')]`, etc.); la matriz de
+ejecución está en `docs/testing/`.
+
+#### Entorno aislado para E2E y rendimiento
+
+Las pruebas E2E (Playwright) y de rendimiento (k6) corren contra un stack
+separado, con volúmenes propios, en el puerto 8090. Nunca usan la base de
+desarrollo:
+
+```sh
+export HOST_PORT=8090
+docker compose -p mora-e2e -f compose.yaml -f compose.e2e.yaml up -d --wait db api front proxy
+docker compose -p mora-e2e exec -T api php artisan migrate:fresh --force
+docker compose -p mora-e2e exec -T api php artisan db:seed --class=DatosPruebaSeeder --force
+cd front && npm run e2e                                  # Playwright
+docker compose -p mora-e2e down -v                       # al terminar
+```
+
+`DatosPruebaSeeder` siembra los usuarios de `AuthSeeder` (contraseña `password`),
+el contribuyente «Contribuyente E2E» con los padrones `E2E-0001` (tardía, con
+gestiones), `E2E-0002` (inicial) y `E2E-0003` (temprana), un contribuyente sin
+contacto (`E2E-0004`) y `SEED_DEUDAS` deudas aleatorias (60 por defecto).
+Necesita las dependencias de desarrollo (factories), así que no corre en
+producción.
 
 ### Auditoría
 
