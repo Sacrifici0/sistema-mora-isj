@@ -5,6 +5,7 @@ namespace App\Services\Cartera;
 use App\Integrations\Institucional\CedulaUruguaya;
 use App\Models\Deuda;
 use App\Models\Fuente;
+use App\Models\Padron;
 use App\Models\RangoMora;
 use App\Services\Acciones\AccionesDisponiblesService;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ class CarteraService
 
         $busqueda = $filtros['q'] ?? '';
         if (ctype_digit($busqueda)) {
-            $query->orderBy(DB::table('padrones')->whereColumn('padrones.id', 'deudas.padron_id')
+            $query->orderBy(Padron::query()->whereColumn('padrones.id', 'deudas.padron_id')
                 ->selectRaw('CASE WHEN cm = ? THEN 0 WHEN cm LIKE ? THEN 1 WHEN cm LIKE ? THEN 2 ELSE 3 END',
                     [$busqueda, $busqueda.'%', '%'.$busqueda.'%']));
         }
@@ -262,13 +263,13 @@ class CarteraService
             'deudas.convenio_informado',
         ])
         ->selectSub(
-            DB::table('padrones')
+            Padron::query()
                 ->whereColumn('padrones.id', 'deudas.padron_id')
                 ->select('cm'),
             'cm'
         )
         ->selectSub(
-            DB::table('padrones')
+            Padron::query()
                 ->whereColumn('padrones.id', 'deudas.padron_id')
                 ->select('numero_padron'),
             'numero_padron'
