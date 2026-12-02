@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -22,5 +23,11 @@ export default defineConfig({
     },
     // El navegador llega al HMR a traves de Nginx (puerto 8080), no al contenedor.
     hmr: { clientPort: 8080 },
+  },
+  // Solo componentes: las pruebas de tests/*.test.ts siguen con node --test.
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.tsx'],
+    setupFiles: ['src/test/setup.ts'],
   },
 })
