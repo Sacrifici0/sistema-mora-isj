@@ -94,7 +94,7 @@ class AuthSeederTest extends TestCase
         $this->assertFalse($usuario->refresh()->debe_cambiar_password);
         $this->assertTrue(Hash::check('ClaveExistente123', $usuario->password));
         $this->assertEqualsCanonicalizing(
-            ['ver_cartera', ...array_keys(CatalogoPermisos::PROTEGIDOS)],
+            ['ver_cartera', 'exportar', 'ver_seguimiento', ...array_keys(CatalogoPermisos::PROTEGIDOS)],
             $admin->permisos()->pluck('nombre')->all(),
         );
     }

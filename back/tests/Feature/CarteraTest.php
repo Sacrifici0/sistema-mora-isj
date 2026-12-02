@@ -11,6 +11,7 @@ use App\Models\Padron;
 use App\Models\RangoMora;
 use App\Models\Tributo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class CarteraTest extends TestCase
@@ -249,4 +250,26 @@ public function test_el_detalle_de_deuda_exige_permiso_ver_cartera(): void
         ->assertForbidden();
 }
 
+    #[Group('CAR-01')]
+    public function test_paginacion_sin_omisiones_ni_duplicados(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $tributo = Tributo::factory()->create(['codigo' => 'PU', 'nombre' => 'Patente urbana']);
+        $rango = RangoMora::factory()->tardia()->create();
+        // Empate total en el campo de orden: solo el desempate por id evita saltos entre páginas.
+        $creadas = collect(range(1, 45))
+            ->map(fn ($i) => $this->deudaDe("Empate {$i}", sprintf('48-%06d', $i), $tributo, $rango, 400, 1000)->id)
+            ->sort()->values()->all();
+
+        $vistas = [];
+        $pagina = 1;
+        do {
+            $respuesta = $this->getJson("/api/cartera?per_page=10&page={$pagina}")->assertOk();
+            array_push($vistas, ...array_column($respuesta->json('data'), 'id'));
+        } while ($pagina++ < $respuesta->json('meta.last_page'));
+
+        $this->assertSame(45, $respuesta->json('meta.total'));
+        $this->assertCount(45, $vistas);
+        $this->assertSame($creadas, collect($vistas)->sort()->values()->all());
+    }
 }

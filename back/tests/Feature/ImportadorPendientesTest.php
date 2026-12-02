@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class ImportadorPendientesTest extends TestCase
@@ -508,5 +509,15 @@ class ImportadorPendientesTest extends TestCase
         Http::assertSent(fn ($solicitud) => $solicitud['per_page'] == 1000);
         $this->expectException(\InvalidArgumentException::class);
         app(ImportadorPendientes::class)->importarOrigen('Geo Tributo', limite: ImportadorPendientes::LIMITE_MAXIMO + 1);
+    }
+
+    #[Group('SIN-03')]
+    public function test_respuesta_200_sin_data_no_importa_parcial(): void
+    {
+        Http::fake(['*' => Http::response(['foo' => [], 'meta' => ['total' => 1, 'current_page' => 1, 'last_page' => 1]])]);
+
+        $this->assertSame('error', $this->importar()['estado']);
+        $this->assertDatabaseCount('deudas', 0);
+        $this->assertDatabaseCount('padrones', 0);
     }
 }
