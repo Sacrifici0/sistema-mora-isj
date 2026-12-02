@@ -15,6 +15,7 @@ class CarteraResource extends JsonResource
             ...app(MoraActual::class)->presentar($this->resource, $this->padron->pad_tipo ?? null),
             'id' => $this->id,
             'cm' => $this->padron->cm ?? null,
+            'persona_informada' => $this->persona_informada,
             'contribuyente' => [
                 'id' => $this->padron->contribuyente->id ?? null,
                 'codigo' => $this->padron->contribuyente->codigo_contribuyente ?? null,
@@ -50,7 +51,6 @@ class CarteraResource extends JsonResource
             'cantidad_gestiones' => (int) $this->acciones_count,
             'acciones_sugeridas' => $this->acciones_sugeridas ?? [],
             'estado' => $this->estado,
-            'tiene_pagos_informados' => (bool) $this->tiene_pagos_informados,
             'confirmacion_pago_id' => $this->confirmacion_pago_id,
             'pago_confirmado_en' => $this->pago_confirmado_en,
             'pago_confirmado_por' => $this->pago_confirmado_por,

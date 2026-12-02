@@ -29,7 +29,7 @@ export type Segmento = Referencia & {
 };
 
 export type FilaCartera = {
-  tiene_pagos_informados?: boolean;
+  persona_informada: string | null;
   confirmacion_pago_id?: number | null;
   pago_confirmado_en?: string | null;
   pago_confirmado_por?: string | null;
@@ -105,17 +105,15 @@ export type ResumenCartera = {
 
 export type FiltrosCartera = {
   seccion?: 'activas' | 'pagadas';
-  revision_pendientes?: 'abierta' | 'reaparecida';
   clasificacion_deudor?: string;
   fuente_id?: number;
-  sin_vincular?: boolean;
   sin_clasificar?: boolean;
   convenio_informado?: 'SI' | 'NO';
   q?: string;
   rango_mora_id?: number;
   segmento_nivel?: number;
   con_contacto?: boolean;
-  con_convenio?: boolean;
+  con_gestion?: boolean;
   importe_min?: number;
   orden?: 'mora' | 'importe' | 'contribuyente';
   direccion?: 'asc' | 'desc';
@@ -161,23 +159,7 @@ export type AccionDeuda = {
   } | null
 }
 
-
-export type ConsultaRevision = {
-  id: number; estado: string; intentos: number; solicitada_en: string; error: string | null
-  intentos_detalle: {
-    id: number; numero: number; estado: string; iniciado_en: string; error: string | null
-    evidencias: { id: number; resultado: string; incidencias: string[]; datos: Record<string, string | null> }[]
-  }[]
-}
-
 export type DetalleDeuda = DatosDeudaInformada & {
-  confirmacion_pago_id: number | null
-  confirmaciones_pago: {
-    id: number; confirmada_en: string; usuario_nombre: string; observaciones: string
-    revertida_en: string | null; motivo_reversion: string | null; reaparecida_en: string | null
-    observacion_cobro_id: number
-    reversion_usuario_nombre: string | null; evidencia_json: string
-  }[]
   revision_pendientes_abierta: boolean
   ultima_presencia_en: string | null
   ausencia_detectada_en: string | null
@@ -187,7 +169,6 @@ export type DetalleDeuda = DatosDeudaInformada & {
     detectada_en: string; ultima_presencia_en: string | null; reaparecida_en: string | null
     importacion_apertura_id: number; importacion_reaparicion_id: number | null
     importe_institucional: string | null
-    consultas_cobros: ConsultaRevision[]
   }[]
   segmentos_mora: SegmentoCalculado[]
   clasificacion_explicacion: ExplicacionClasificacion
@@ -203,6 +184,7 @@ export type DetalleDeuda = DatosDeudaInformada & {
   convenio_informado: 'SI' | 'NO' | null
   fecha_ultimo_vencimiento: string | null
   actualizado_institucional_en: string | null
+  persona_informada: string | null
   observacion_institucional: {
     fecha: string
     endpoint: string

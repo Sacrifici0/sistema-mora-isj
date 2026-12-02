@@ -2,13 +2,8 @@
 <html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      try {
-        document.documentElement.classList.toggle('dark', localStorage.getItem('mora-theme') !== 'light')
-      } catch {
-        // Sin almacenamiento disponible se conserva el tema oscuro inicial.
-      }
-    </script>
+    <!-- Script clásico (bloqueante) para aplicar el tema antes del primer pintado; externo por la CSP. -->
+    <script src="%BASE_URL%tema.js"></script>
     <link rel="icon" type="image/png" href="/escudo-san-jose.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sistema de Gestión de Morosidad</title>

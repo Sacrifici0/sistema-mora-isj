@@ -38,8 +38,6 @@ export type DetalleGestion = Gestion & {
   descripcion: string | null
   contacto: { id: number; tipo: string; valor: string } | null
   revisiones: RevisionGestion[]
-  /** Primer cobro vigente del padrón posterior a la gestión: evidencia de que terminó en pago. */
-  cobro_relacionado: { id: number; fecha_cobro: string; importe_informado: string | null } | null
 }
 
 /** Estado de la vista en la URL; '' es sin filtro. Fechas en aaaa-mm-dd, como las espera la API. */
@@ -62,3 +60,37 @@ export type OpcionesFiltrosGestiones = {
 }
 
 export type RespuestaGestiones = { data: Gestion[]; meta: MetaPaginacion }
+export type EstadoCobrosGestion =
+  | 'PAGO_POSTERIOR'
+  | 'HORARIO_INDETERMINADO'
+  | 'COBRO_INFORMADO'
+  | 'SIN_COBROS'
+
+export type CobroGestion = {
+  cm: string
+  numero_cobro: string
+  fecha_cobro: string
+  hora_cobro: string | null
+  importe_informado: string | null
+  motivo_anulacion: string | null
+}
+
+export type RespuestaCobrosGestion = {
+  gestion_id: number
+  cm: string
+  fuente: string
+  desde: string
+  hasta: string
+
+  periodo_seguimiento: {
+    cantidad: number
+    unidad: 'dias' | 'semanas' | 'meses'
+    version: number
+  }
+
+  fecha_limite: string
+  consultado_en: string
+  estado: EstadoCobrosGestion
+  hay_pago_posterior: boolean
+  cobros: CobroGestion[]
+}

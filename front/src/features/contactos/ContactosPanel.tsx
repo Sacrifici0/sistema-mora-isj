@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Dialog } from 'radix-ui'
-import { AddressBook, CircleNotch, DeviceMobile, Envelope, FloppyDisk, MapPin, PencilSimple, Phone, Plus, Trash, X } from '@phosphor-icons/react'
+import { AddressBook, ArrowCounterClockwise, Check, CircleNotch, DeviceMobile, Envelope, FloppyDisk, MapPin, PencilSimple, Phone, Plus, Prohibit, X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError } from '@/shared/api/http'
 import { useAuth } from '@/shared/auth/useAuth'
+import { HistorialContactos } from './HistorialContactos'
 
 type Contacto = {
   id: number
@@ -18,6 +19,7 @@ type Contacto = {
   pertenece_a_tercero: boolean
   titular_descripcion: string | null
   estado: string
+  motivo_baja: string | null
   fuente: { nombre: string } | null
   clave_institucional: string | null
   modificado_manualmente: boolean
@@ -37,13 +39,16 @@ function validarContacto(tipo: string, valor: string): string {
   return ''
 }
 
-export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean }) {
+export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultarVacio = false, compacto = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean; ocultarVacio?: boolean; compacto?: boolean }) {
   const { puede } = useAuth()
   const id = useId()
   const [contactos, setContactos] = useState<Contacto[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<number | 'nuevo' | null>(null)
+  const [baja, setBaja] = useState<Contacto | null>(null)
+  const [bajaAbierta, setBajaAbierta] = useState(false)
+  const [motivo, setMotivo] = useState('')
   const [tituloEditor, setTituloEditor] = useState('Agregar contacto')
   const [formulario, setFormulario] = useState(nuevo)
   const [guardando, setGuardando] = useState(false)
@@ -79,6 +84,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
     try {
       await operacion()
       setEditor(null)
+      setBajaAbierta(false)
       window.dispatchEvent(new Event('contactos-actualizados'))
     } catch (e) {
       setError(e instanceof ApiError ? Object.values(e.errors).flat().join(' ') || e.message : 'No se pudo guardar el contacto.')
@@ -99,20 +105,29 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
     void ejecutar(() => editor === 'nuevo' ? api.post(ruta, datos) : api.put(`/contactos/${editor}`, datos))
   }
 
-  return <section className="space-y-3">
+  const visibles = compacto || ocultarVacio ? contactos.filter(c => c.estado === 'activo') : contactos
+  if (ocultarVacio && !error && !visibles.length && !editable) return null
+  if (soloLectura && ocultarVacio && ambito === 'padrones') return <>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {visibles.map(c => <div key={c.id} className="min-w-0 text-sm"><dt className="text-xs text-muted-foreground">{etiquetas[c.tipo] ?? c.tipo}</dt><dd className="break-words font-medium">{c.valor}</dd></div>)}
+  </>
+  return <section className={compacto ? 'space-y-1' : 'space-y-3'}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />Contactos {ambito === 'padrones' ? 'del padrón' : 'del contribuyente'}</h3>
-       {editable && <Button size="sm" variant="outline" disabled={guardando || cargando} onClick={e => { disparador.current = e.currentTarget; setError(''); setValidar(false); setTituloEditor('Agregar contacto'); setEditor('nuevo'); setFormulario(nuevo) }}><Plus aria-hidden />Agregar contacto</Button>}
+      <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />{compacto ? 'Contactos' : ambito === 'padrones' ? 'Contactos del padrón' : 'Contactos del contribuyente'}</h3>
+       <div className="flex flex-wrap items-center gap-1">{compacto && ambito === 'contribuyentes' && <HistorialContactos ruta={ruta} editable={editable} />}
+       {editable && <Button size="sm" variant="outline" disabled={guardando || cargando} onClick={e => { disparador.current = e.currentTarget; setBaja(null); setError(''); setValidar(false); setTituloEditor('Agregar contacto'); setEditor('nuevo'); setFormulario(nuevo) }}><Plus aria-hidden />Agregar contacto</Button>}</div>
     </div>
-    {error && editor === null && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && editor === null && !bajaAbierta && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando contactos…</p> : <>
-      {!error && !contactos.length && <p className="border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground">Sin contactos registrados.{editable && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
-      <ul className="divide-y divide-border">
-        {contactos.map(contacto => {
+      {!error && !visibles.length && <p className={compacto ? 'text-sm text-muted-foreground' : 'border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground'}>{compacto ? 'Sin contactos activos.' : 'Sin contactos registrados.'}{editable && !compacto && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
+      <ul className={compacto ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-x-5 gap-y-2' : 'divide-y divide-border'}>
+        {visibles.map(contacto => {
           const Icono = contacto.tipo === 'Celular' ? DeviceMobile : contacto.tipo === 'Email' ? Envelope : contacto.tipo === 'Carta' ? MapPin : Phone
-          return <li key={contacto.id} className="space-y-1 py-3 text-sm">
-           <p className="flex flex-wrap items-center gap-2 font-semibold"><Icono className="size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{contacto.valor}{contacto.estado !== 'activo' && ' · Eliminado'}</span>{contacto.principal && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Principal</span>}</p>
-           <p className="text-xs text-muted-foreground">{etiquetas[contacto.tipo] ?? contacto.tipo}{contacto.pertenece_a_tercero && ' · Pertenece a un tercero'}</p>
+          return <li key={contacto.id} className={compacto ? 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t pt-2 text-sm' : 'space-y-1 py-3 text-sm'}>
+           <p className="flex flex-wrap items-center gap-2 font-semibold"><Icono className="size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{contacto.valor}{contacto.estado === 'baja' && ' · Dado de baja'}</span>{contacto.principal && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Principal</span>}</p>
+           <div className={compacto ? 'order-last flex min-w-0 basis-full flex-wrap items-baseline gap-x-3 gap-y-1 [overflow-wrap:anywhere]' : 'space-y-1'}>
+           {!compacto && <><p className="text-xs text-muted-foreground">{etiquetas[contacto.tipo] ?? contacto.tipo}{contacto.pertenece_a_tercero && ' · Pertenece a un tercero'}</p>
+           {contacto.estado === 'baja' && contacto.motivo_baja && <p className="text-xs text-muted-foreground">Motivo de baja: {contacto.motivo_baja}</p>}
           <p className="text-xs text-muted-foreground">
             {contacto.clave_institucional ? 'Contacto importado · Sin verificación automática' : 'Contacto cargado por un usuario'}
             {contacto.modificado_manualmente && contacto.clave_institucional && ' · Modificado por un usuario'}
@@ -120,27 +135,44 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
           {contacto.origenes.filter(origen => ambito !== 'padrones' || origen.padron_id === entidadId).map(origen => <p key={origen.id} className="text-xs text-muted-foreground">
             Contacto informado por {origen.fuente.nombre} para este padrón · CM {origen.padron.cm}
             {origen.persona_informada && ` · Persona informada: ${origen.persona_informada}`}
-          </p>)}
-          {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
-          {editable && contacto.estado === 'activo' && <div className="flex gap-2">
+          </p>)}</>}
+           {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
+           {compacto && contacto.origenes?.length > 0 && <details className="basis-full text-xs text-muted-foreground">
+             <summary className="cursor-pointer">Informado en {contacto.origenes.length === 1 ? '1 padrón' : `${contacto.origenes.length} padrones`}</summary>
+             <ul>{contacto.origenes.map(origen => <li key={origen.id}>{origen.fuente.nombre} · CM {origen.padron.cm}</li>)}</ul>
+           </details>}
+           </div>
+           {editable && contacto.estado === 'activo' && <div className={compacto ? 'ms-auto flex flex-wrap gap-1' : 'flex gap-2'}>
             <Button size="sm" variant="outline" disabled={guardando} onClick={e => {
               disparador.current = e.currentTarget
               setError('')
               setValidar(false)
-              setEditor(contacto.id)
+               setEditor(contacto.id)
+               setBaja(null)
               setTituloEditor('Editar contacto')
               setFormulario({ tipo: contacto.tipo, valor: contacto.valor, titular_descripcion: contacto.titular_descripcion ?? '', principal: contacto.principal && !contacto.pertenece_a_tercero, pertenece_a_tercero: contacto.pertenece_a_tercero })
             }}><PencilSimple aria-hidden />Editar</Button>
-            <Button size="sm" variant="ghost" disabled={guardando} onClick={() => void ejecutar(() => api.delete(`/contactos/${contacto.id}`))}><Trash aria-hidden />Eliminar</Button>
-          </div>}
+             <Button size="sm" variant="ghost" disabled={guardando} onClick={e => { disparador.current = e.currentTarget; setError(''); setMotivo(''); setBaja(contacto); setBajaAbierta(true) }}><Prohibit aria-hidden />Dar de baja</Button>
+           </div>}
+           {editable && contacto.estado === 'baja' && <Button size="sm" variant="outline" disabled={guardando} onClick={() => void ejecutar(() => api.post(`/contactos/${contacto.id}/reactivar`, {}))}><ArrowCounterClockwise aria-hidden />Reactivar</Button>}
         </li>})}
       </ul>
     </>}
-    {editable && <Dialog.Root open={editor !== null} onOpenChange={abierto => { if (!abierto && !guardando) { setEditor(null); setError('') } }}>
+    {editable && <Dialog.Root open={editor !== null || bajaAbierta} onOpenChange={abierto => { if (!abierto && !guardando) { setEditor(null); setBajaAbierta(false); setError('') } }}>
       <Dialog.Portal>
         <Dialog.Overlay className="panel-fondo fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content onCloseAutoFocus={e => { e.preventDefault(); disparador.current?.focus() }} className="panel-superficie panel-centrado fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-card p-6 shadow-lg">
-        <Dialog.Title className="text-lg font-semibold">{tituloEditor}</Dialog.Title>
+        {baja ? <>
+          <Dialog.Title className="text-lg font-semibold">Dar de baja contacto</Dialog.Title>
+          <Dialog.Description className="mt-2 break-words text-sm">El contacto <strong>{baja.valor}</strong> quedará inactivo. Podés reactivarlo más adelante.</Dialog.Description>
+          <form className="mt-5 space-y-3" onSubmit={e => { e.preventDefault(); if (motivo.trim() && !guardando) void ejecutar(() => api.delete(`/contactos/${baja.id}`, { motivo_baja: motivo.trim() })) }}>
+            <Label htmlFor={`${id}-motivo`}>Motivo de la baja (obligatorio)</Label>
+            <Input id={`${id}-motivo`} required maxLength={255} disabled={guardando} value={motivo} onChange={e => setMotivo(e.target.value)} />
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <div className="flex gap-2"><Button type="button" variant="outline" disabled={guardando} onClick={() => { setBajaAbierta(false); setError('') }}><X aria-hidden />Cancelar</Button>
+              <Button type="submit" variant="destructive" disabled={guardando || !motivo.trim()}>{guardando ? <CircleNotch aria-hidden className="animate-spin" /> : <Check aria-hidden />}Confirmar baja</Button></div>
+          </form>
+        </> : <><Dialog.Title className="text-lg font-semibold">{tituloEditor}</Dialog.Title>
         <Dialog.Description className="mt-1 text-sm text-muted-foreground">Completá los datos de contacto {ambito === 'padrones' ? 'del padrón' : 'del contribuyente'}.</Dialog.Description>
         <form noValidate onSubmit={guardar} className="mt-5 space-y-3">
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -166,7 +198,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false }: { amb
           <Button type="submit" size="sm" disabled={guardando}>{guardando ? <CircleNotch className="animate-spin" aria-hidden /> : <FloppyDisk aria-hidden />}{guardando ? 'Guardando…' : 'Guardar'}</Button>
           <Button type="button" size="sm" variant="ghost" disabled={guardando} onClick={() => { setEditor(null); setError('') }}><X aria-hidden />Cancelar</Button>
         </div>
-        </form>
+        </form></>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>}

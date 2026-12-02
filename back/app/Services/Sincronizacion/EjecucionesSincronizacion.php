@@ -174,6 +174,7 @@ class EjecucionesSincronizacion
                         $origen['estado'] = 'cancelada';
                     }
                 }
+                unset($origen);
                 DB::table('importaciones_institucionales')->where('ejecucion_id', $fila['id'])->where('estado', 'en_curso')
                     ->update(['estado' => 'cancelada', 'parcial' => true, 'fecha_fin' => now()]);
 

@@ -91,7 +91,7 @@ class SincronizacionController extends Controller
 
             $fila = $this->registrar([
                 'estado' => Sincronizacion::ERROR,
-                'endpoint' => 'facturas/canceladas',
+                'endpoint' => 'facturas/pendientes',
                 'cantidad_errores' => 1,
                 'detalle_error' => $error['detalle'],
             ], $inicio);

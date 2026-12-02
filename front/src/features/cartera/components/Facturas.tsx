@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
-import { ArrowClockwise, Check, Funnel, X } from '@phosphor-icons/react'
+import { ArrowClockwise, Check, Funnel, Receipt, X } from '@phosphor-icons/react'
+import { CargandoConsulta } from '@/shared/ui/CargandoConsulta'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -14,7 +15,8 @@ type Factura = RespuestaFacturas['data'][number]
 
 function importe(f: Factura) {
   const simbolo = f.moneda === 'UYU' ? '$' : f.moneda === 'USD' ? 'U$S' : f.moneda
-  return `${simbolo} ${formatearSinMoneda(f.monto)}`
+  const monto = formatearSinMoneda(f.monto)
+  return simbolo ? `${simbolo} ${monto}` : monto
 }
 
 function EstadoVencimiento({ vencida }: Pick<Factura, 'vencida'>) {
@@ -73,20 +75,22 @@ function CamposFiltros({ valor, cambiar }: { valor: Seleccion; cambiar: (valor: 
   </>
 }
 
-export function Facturas({ cm }: { cm: string }) {
+export function Facturas({ cm, origen, enPerfil = false }: { cm: string; origen: string; enPerfil?: boolean }) {
   const [seleccion, setSeleccion] = useState<Seleccion>({ estado: 'PENDIENTE', vencimiento: 'todos', convenios: true })
   const [borrador, setBorrador] = useState<Seleccion | null>(null)
   const { estado, vencimiento, convenios } = seleccion
   const [revision, setRevision] = useState(0)
   const resultado = useFacturas(cm, {
+    origen,
     estado: estado === 'todos' ? undefined : estado,
     vencida: vencimiento === 'todos' ? undefined : vencimiento === 'si',
     incluir_convenios: convenios,
   }, revision)
 
-  return <section className="min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+  const titulo = enPerfil ? (estado === 'PENDIENTE' ? 'Facturas pendientes' : 'Facturas') : `Facturas del CM ${cm}`
+  return <section className={enPerfil ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 rounded-lg border bg-card p-4 sm:p-5'}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-heading text-lg font-semibold">Facturas del CM {cm}</h3>
+      <h3 className="font-heading text-lg font-semibold">{titulo}{enPerfil && resultado && 'respuesta' in resultado && <span className="ms-1 font-normal tabular-nums text-muted-foreground">({resultado.respuesta.meta.total})</span>}</h3>
       <Button className="md:hidden" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setBorrador(seleccion)}><Funnel aria-hidden />Filtros</Button>
     </div>
     <div className="hidden flex-wrap items-end gap-4 md:flex"><CamposFiltros valor={seleccion} cambiar={setSeleccion} /></div>
@@ -100,12 +104,12 @@ export function Facturas({ cm }: { cm: string }) {
         </div>
       </SheetContent>
     </Sheet>}
-    {!resultado ? <p role="status">Consultando facturas en la Intendencia…</p>
+    {!resultado ? <CargandoConsulta icono={Receipt} mensaje="Consultando facturas en la Intendencia…" />
       : 'error' in resultado ? <div className="space-y-2">
         <p role="alert">{resultado.error}</p>
         <Button size="sm" variant="outline" onClick={() => setRevision(v => v + 1)}><ArrowClockwise aria-hidden />Reintentar</Button>
       </div> : <>
-        <p role="status" className="text-sm text-muted-foreground">{resultado.respuesta.data.length === 0
+        <p role="status" className={enPerfil && resultado.respuesta.data.length > 0 ? 'sr-only' : 'text-sm text-muted-foreground'}>{resultado.respuesta.data.length === 0
           ? 'No hay facturas para este CM con los filtros seleccionados.'
           : `${resultado.respuesta.meta.total} ${resultado.respuesta.meta.total === 1 ? 'factura' : 'facturas'}`}</p>
         {resultado.respuesta.data.length > 0 && <>

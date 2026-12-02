@@ -28,7 +28,7 @@ Proyecto Fin de Carrera 2026 del Tecnólogo en Informática (UTEC).
 | Cartera | Consultar las deudas en mora por segmento, con filtros, resumen y ficha de cada contribuyente. | `ver_cartera` |
 | Gestiones | Historial de gestiones con filtros, responsable y revisiones de cada una. | `ver_cartera` |
 | Auditoría | Bitácora de solo lectura de quién hizo qué, cuándo y con qué valores antes y después. | `ver_auditoria` |
-| Sincronización | Importación de pendientes y cobros de Geo Tributo y SUCIVE, con origen, cantidad y fecha desde, y avance por WebSocket. | `ver_sincronizacion` |
+| Sincronización | Importación de pendientes de Geo Tributo y SUCIVE, con avance por WebSocket. | `ver_sincronizacion` |
 | Configuración | Catálogo de tipos de acción y su habilitación por segmento de mora y canal. | `administrar_tipos_accion` |
 
 ## Ambiente de desarrollo
@@ -50,14 +50,27 @@ dentro de la imagen de Nginx: `docker compose -f compose.prod.yaml up -d --build
 Cada push a `main` publica las imágenes `ghcr.io/sacrifici0/sistema-mora-isj-api` y
 `ghcr.io/sacrifici0/sistema-mora-isj-web` (etiquetas `latest` y el SHA del commit), y cada
 tag `v*` agrega la etiqueta de versión (por ejemplo `v1.0.0`). En el servidor solo hacen
-falta `compose.prod.yaml` y un `.env` con `APP_KEY` definida. Los workers se detienen
-mientras corren las migraciones:
+falta `compose.prod.yaml`, un `.env` con `APP_KEY` definida y el certificado TLS en
+`certs/`. El proxy publica HTTPS en el 443 y en el 80 solo redirige a `https://`. En el `.env`
+del servidor van `APP_URL=https://...` y `SESSION_SECURE_COOKIE=true`. Sin un certificado de
+la CA institucional, se genera uno autofirmado (los navegadores lo advierten hasta importarlo):
+
+```sh
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Sistema de Morosidad IMSJ" \
+  -addext "subjectAltName=IP:192.168.0.115,IP:127.0.0.1,DNS:localhost" \
+  -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+  -addext "extendedKeyUsage=serverAuth" -keyout certs/tls.key -out certs/tls.crt
+sudo chown 101 certs/tls.key && sudo chmod 600 certs/tls.key   # 101 = usuario nginx de la imagen
+```
+
+Los workers se detienen mientras corren las migraciones:
 
 ```sh
 docker login ghcr.io          # token con read:packages si el paquete es privado
-export TAG=v1.0.0             # o el SHA de un commit; sin TAG se usa latest
+export TAG=v1.1.0             # o el SHA de un commit; sin TAG se usa latest
 docker compose -f compose.prod.yaml pull
-docker compose -f compose.prod.yaml stop worker worker-institucional worker-cobros scheduler
+docker compose -f compose.prod.yaml stop worker worker-institucional scheduler
 docker compose -f compose.prod.yaml up -d db api
 docker compose -f compose.prod.yaml exec api php artisan migrate --force
 docker compose -f compose.prod.yaml up -d
@@ -71,10 +84,11 @@ Una carpeta `back/vendor` previa en la PC no se usa dentro de los contenedores.
 Al incorporar este cambio, ejecutá `docker compose up -d --build`: el servicio `init`
 prepara el volumen antes de iniciar PHP. La primera instalación requiere descargar las dependencias.
 
-Usuarios de demostración que crea el seeder (contraseña `password` en todos):
-Para cargar únicamente usuarios, roles y permisos, dejando la cartera vacía en una
-base recién migrada, ejecutá `docker compose exec api php artisan db:seed --class=AuthSeeder`
-en lugar del seeder completo. Este comando no borra datos existentes.
+El seeder inicial carga usuarios, roles, permisos y catálogos de configuración. En una
+base nueva, la cartera queda vacía hasta que se importan los pendientes desde la API
+de la Intendencia. Si ya cargaste datos de demostración, el seeder no los elimina.
+
+Usuarios de demostración que crea el seeder (contraseña inicial `password` en todos):
 
 | Usuario | Rol |
 | --- | --- |
@@ -179,10 +193,10 @@ ofrece «Actualizar estado» para una lectura manual. El proceso continúa al na
 o cerrar la pestaña. Los contadores se acumulan por página; un fallo conserva los
 lotes confirmados y deja la ejecución en error, permitiendo una nueva importación.
 
-Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional`, `worker-cobros` y `scheduler`,
+Servicios necesarios: `api`, `db`, `reverb`, `worker-institucional` y `scheduler`,
 además de frontend/proxy. `docker compose up -d` los levanta; si el entorno ya
 está preparado, aplicar las migraciones con `docker compose exec api php artisan migrate`.
-Pendientes usa la cola `institucional` (`worker-institucional`) y cobros la cola `institucional-cobros` (`worker-cobros`), así una importación no frena a la otra. La tarea de pendientes
+Pendientes usa la cola `institucional` (`worker-institucional`). La tarea de pendientes
 tiene un timeout de 21600 s (seis horas) y un intento; la reserva de cola vence a los
 21660 s. Cada avance renueva la vigencia de la ejecución por 15 minutos. El reintento HTTP
 institucional ante 503 sigue siendo independiente.
@@ -208,7 +222,7 @@ El valor predeterminado es `false`: exige el dígito verificador de la CI. El mo
 ficticio conserva normalización, formato de 7 u 8 dígitos y controles de titularidad,
 pero omite el verificador. No acepta documentos ausentes, texto arbitrario ni ceros.
 Cada importación registra el modo utilizado. Después de cambiarlo, actualizar la
-configuración cacheada si corresponde y reiniciar `worker-institucional` y `worker-cobros`.
+configuración cacheada si corresponde y reiniciar `worker-institucional`.
 Los entornos con datos reales deben usar `false` y una base separada de las pruebas.
 
 Volver a sincronizar vincula los padrones pendientes y actualiza las mismas deudas.
@@ -252,40 +266,11 @@ no son sumables y el total cuenta cada deuda una vez. Una fecha ausente o futura
 no permite calcular mora. El cambio de segmento se refleja en la siguiente
 consulta, sin importar nuevamente ni generar un historial de transiciones.
 
-### Cobros informados: base para la importación de canceladas
+### Consulta de cobros
 
-La [iteración 1 de cobros informados](docs/modelado/cobros-informados-iteracion-1.md)
-define el contrato v2, la identidad por origen/padrón/número/fecha y la conservación
-de observaciones. Incluye el esquema y la validación exacta de datos. La importación
-por períodos y su pantalla se implementan en las siguientes iteraciones. Estos
-registros no modifican saldos ni estados de deuda; pendientes sigue informando el saldo.
+Desde el detalle del contribuyente se consulta el último cobro por padrón directamente en la Intendencia. La consulta no modifica el saldo.
 
-La [iteración 2](docs/modelado/cobros-informados-iteracion-2.md) permite importar
-períodos diarios desde el backend, recorriendo todas las páginas y conservando
-incidencias y reconsultas:
-
-```sh
-docker compose exec -T api php artisan institucional:importar-cobros 2026-10-20 2026-10-27 --origen=ambos
-```
-
-La fecha final es exclusiva; el comando informa por separado los resultados de
-cada día y origen.
-
-La [iteración 3](docs/modelado/cobros-informados-iteracion-3.md) incorpora el panel
-**Sincronización → Cobros informados**: selección de fechas y origen, actualización
-con margen de reconsulta, reintento de períodos pendientes, cobertura e incidencias.
-Usa la cola institucional, progreso privado por WebSocket y recuperación sin polling.
-
-La [iteración 4](docs/modelado/cobros-informados-iteracion-4.md) muestra los cobros
-en el detalle de deuda y en cada padrón del contribuyente, con importes exactos,
-paginación, procedencia e incidencias. La fecha de consulta de pendientes se
-presenta separadamente; los cobros informados no modifican el saldo.
-
-La [iteración 5](docs/modelado/cobros-informados-iteracion-5.md) registra la
-aceptación integrada y la carga real de treinta días: 14.885 asociaciones,
-cuatro coincidencias con padrones locales y reimportación sin duplicados ni
-cambios en las deudas. Geo Tributo conserva 28 días pendientes de cobertura por
-filas rechazadas con CM repetido; SUCIVE completó las consultas del período.
+Al actualizar una instalación con Docker Compose, usá `docker compose up -d --remove-orphans` para retirar el antiguo servicio de cobros.
 
 #### Sincronización mensual de pendientes
 
@@ -332,7 +317,7 @@ automáticos todavía en cola, incluso si se desactiva la mensual desde la aplic
 
 #### Ejecutor genérico e historial por endpoint
 
-**Sincronización** tiene dos subopciones en el menú: Pendientes y Cobros. El ejecutor
+**Sincronización** permite importar pendientes. El ejecutor
 genérico no tiene importadores configurados y no se muestra en la interfaz; sus corridas
 usan el servicio `worker`.
 
@@ -354,7 +339,7 @@ Cada endpoint se lee mediante un importador registrado en `back/config/sincroniz
 Mientras no haya ninguno, la sincronización responde «No hay importadores configurados todavía.».
 
 Esta programación corresponde al ejecutor genérico: no programa las importaciones
-de pendientes ni de cobros. Mantenerla desactivada hasta configurar sus importadores.
+de pendientes. Mantenerla desactivada hasta configurar sus importadores.
 
 #### Integración institucional vigente
 

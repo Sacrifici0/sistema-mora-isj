@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoría de seguridad</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  :root { --tinta: #1f2933; --suave: #52606d; --linea: #d9e2ec; --fondo: #f5f7fa; --acento: #1d4ed8; --ok: #047857; --mal: #b91c1c; --aviso: #b45309; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--tinta); font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
+  @media print { main { padding: 0; } }
+  header { border-bottom: 3px solid var(--acento); padding-bottom: 10px; margin-bottom: 18px; }
+  h1 { font-size: 20pt; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 13pt; margin: 22px 0 8px; color: var(--acento); break-after: avoid; }
+  p { margin: 6px 0; }
+  .meta { color: var(--suave); font-size: 9.5pt; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .kpi { background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; padding: 10px; }
+  .kpi b { display: block; font-size: 15pt; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--suave); font-size: 8.5pt; }
+  .kpi b span { font-size: inherit; color: inherit; }
+  .kpi .antes { color: var(--mal); }
+  .kpi .despues { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 9.5pt; }
+  th, td { border-bottom: 1px solid var(--linea); padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--fondo); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code { font: 8.8pt Consolas, monospace; background: var(--fondo); padding: 0 3px; border-radius: 3px; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .mal { color: var(--mal); font-weight: 600; }
+  .aviso { color: var(--aviso); font-weight: 600; }
+  ul { margin: 6px 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .nota { border-left: 3px solid var(--aviso); background: #fffbeb; padding: 8px 10px; margin: 10px 0; font-size: 9.5pt; }
+  footer { margin-top: 24px; color: var(--suave); font-size: 8.5pt; border-top: 1px solid var(--linea); padding-top: 8px; }
+  @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, 1fr); } table { font-size: 8.5pt; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Auditoría de seguridad: antes y después</h1>
+  <div class="meta">Sistema de Gestión de Morosidad · 21 de noviembre de 2026 · Commit inicial <code>de9bbf0</code> · Rama <code>seguridad/escaneos</code> · PR #4</div>
+</header>
+
+<h2>Resumen</h2>
+<p>Corrimos SonarQube, OWASP ZAP, Gitleaks, Nmap y Trivy sobre el repositorio, las imágenes de producción, el stack local y la VM del cliente (por la VPN). Corregimos los hallazgos reales, repetimos la auditoría con los mismos parámetros y dejamos los cinco escaneos en CI.</p>
+<div class="kpis">
+  <div class="kpi"><span>High en Trivy y composer</span><b><span class="antes">8</span> → <span class="despues">0</span></b></div>
+  <div class="kpi"><span>ZAP baseline (reglas CI)</span><b><span class="antes">5</span> → <span class="despues">0</span></b><span>FAIL</span></div>
+  <div class="kpi"><span>Bugs en SonarQube</span><b><span class="antes">5</span> → <span class="despues">0</span></b></div>
+  <div class="kpi"><span>Secretos reales</span><b>0 → 0</b></div>
+</div>
+
+<h2>Herramientas y resultados</h2>
+<table>
+  <thead><tr><th>Herramienta</th><th>Qué revisa</th><th>Antes</th><th>Después</th></tr></thead>
+  <tbody>
+    <tr><td>Gitleaks 8.30.1</td><td>Secretos en el árbol y en los 158 commits</td><td>0 reales (14 falsos positivos)</td><td class="ok">0</td></tr>
+    <tr><td>Trivy 0.76.2</td><td>Dependencias, configuración e imágenes</td><td class="mal">7 High (root en Dockerfiles, libxml2, libxslt)</td><td class="ok">0</td></tr>
+    <tr><td>composer / npm audit</td><td>Control cruzado de dependencias</td><td class="mal">1 High (<code>symfony/yaml</code>)</td><td class="ok">0</td></tr>
+    <tr><td>SonarQube 26.11</td><td>SAST de backend y frontend</td><td>0 vulnerabilidades, 5 bugs</td><td class="ok">0 vulnerabilidades, 0 bugs</td></tr>
+    <tr><td>Nmap 7.98</td><td>Puertos de la VM</td><td>22 y 80 abiertos; 443 cerrado</td><td>Sin cambios (no desplegado)</td></tr>
+    <tr><td>OWASP ZAP 2.17</td><td>DAST pasivo y activo</td><td class="mal">Headers ausentes, versiones expuestas, CORS <code>*</code></td><td class="ok">0 FAIL; 0 High/Medium con sesión</td></tr>
+  </tbody>
+</table>
+<p>El escaneo activo no encontró inyecciones (SQL, XSS, SSTI, comandos, path traversal) ni errores 500, ni en la VM ni en local.</p>
+
+<h2>Hallazgos y estado</h2>
+<table>
+  <thead><tr><th>ID</th><th>Sev.</th><th>Hallazgo</th><th>Estado</th></tr></thead>
+  <tbody>
+    <tr><td class="n">HAL-01</td><td>—</td><td>Contraseñas inventadas en tests detectadas como secretos</td><td>Falso positivo</td></tr>
+    <tr><td class="n">HAL-02</td><td>High</td><td><code>symfony/yaml</code> con CVE (solo desarrollo)</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-03</td><td>High</td><td><code>libxml2</code> vulnerable en las imágenes</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-04</td><td>High</td><td><code>libxslt</code> y paquetes Alpine vulnerables en <code>web</code></td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-05</td><td>High</td><td>Imagen PHP de producción corre como root</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-06</td><td>High</td><td>Imagen nginx corre como root</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-07</td><td>Low</td><td>Dockerfiles sin <code>HEALTHCHECK</code></td><td>Aceptado (compose lo controla)</td></tr>
+    <tr><td class="n">HAL-08</td><td>Medium</td><td>Faltan headers de seguridad (CSP, anti-clickjacking, etc.)</td><td class="aviso">Corregido, falta desplegar</td></tr>
+    <tr><td class="n">HAL-09</td><td>Low</td><td>Versión de nginx y PHP expuesta</td><td class="aviso">Corregido, falta desplegar</td></tr>
+    <tr><td class="n">HAL-10</td><td>Medium</td><td>CORS abierto a cualquier origen</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-11</td><td>High</td><td>nginx con versión vulnerable conocida</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-12</td><td>Medium</td><td>La VM solo sirve HTTP, sin TLS</td><td class="mal">Pendiente</td></tr>
+    <tr><td class="n">HAL-13</td><td>Info</td><td>SSH expuesto en la red de la VM</td><td class="mal">Pendiente</td></tr>
+    <tr><td class="n">HAL-14</td><td>Medium</td><td>Contraseña de base por defecto (<code>secret</code>)</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-15</td><td>Low</td><td><code>.dockerignore</code> no excluía <code>.env</code></td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-16</td><td>Bug</td><td>5 bugs de confiabilidad (SonarQube)</td><td class="ok">Corregido</td></tr>
+    <tr><td class="n">HAL-17</td><td>—</td><td>Alertas de ZAP sin impacto real</td><td>Falsos positivos</td></tr>
+    <tr><td class="n">HAL-18</td><td>—</td><td>Escaneo con sesión en la VM: credenciales rechazadas</td><td class="mal">Bloqueado</td></tr>
+  </tbody>
+</table>
+
+<h2>Correcciones principales</h2>
+<ul>
+  <li><b>Contenedores sin root:</b> la imagen PHP corre como <code>www-data</code>; nginx pasó a <code>nginx-unprivileged</code> y escucha en el 8080.</li>
+  <li><b>Headers en nginx:</b> CSP sin scripts inline, <code>X-Frame-Options</code>, <code>nosniff</code>, <code>Referrer-Policy</code>, <code>Permissions-Policy</code>, COOP, COEP y CORP. El script del tema pasó a <code>front/public/tema.js</code>.</li>
+  <li><b>Sin versiones expuestas:</b> <code>server_tokens off</code> y <code>expose_php = Off</code>.</li>
+  <li><b>CORS desactivado:</b> la app y el API comparten origen.</li>
+  <li><b>Dependencias:</b> <code>symfony/yaml</code> actualizado y <code>apk upgrade</code> en las imágenes.</li>
+  <li><b>Secretos:</b> <code>DB_PASSWORD</code> obligatorio en producción; <code>.env</code> fuera del contexto de build.</li>
+  <li><b>Bugs:</b> <code>unset</code> tras <code>foreach</code> por referencia, promesa manejada y comparadores explícitos en <code>sort()</code>.</li>
+</ul>
+<p><b>Verificación:</b> 352 tests de backend y 36 de frontend OK, lint sin errores, y la app funciona en el navegador con la CSP activa (login, navegación y tiempo real).</p>
+
+<h2>Cumplimiento de requisitos</h2>
+<table>
+  <thead><tr><th>Requisito</th><th>Antes</th><th>Después</th></tr></thead>
+  <tbody>
+    <tr><td>SEG-SDL-01 (SAST)</td><td class="aviso">Parcial</td><td class="ok">Cumple</td></tr>
+    <tr><td>SEG-SDL-02 (SCA)</td><td class="mal">No cumple</td><td class="ok">Cumple</td></tr>
+    <tr><td>SEG-SDL-03 (DAST)</td><td class="aviso">Parcial</td><td class="aviso">Parcial (falta repetirlo en la VM)</td></tr>
+    <tr><td>SEG-CIF-01 (TLS)</td><td class="mal">No cumple</td><td class="mal">No cumple</td></tr>
+    <tr><td>SEG-CIF-02 (secretos)</td><td class="ok">Cumple</td><td class="ok">Cumple</td></tr>
+    <tr><td>SEG-OPS-01 (hardening)</td><td class="mal">No cumple</td><td class="aviso">Parcial</td></tr>
+  </tbody>
+</table>
+
+<h2>Pipeline de seguridad en CI</h2>
+<p><code>.github/workflows/seguridad.yml</code> corre en cada push y pull request a <code>main</code> y <code>development</code>. Falla ante cualquier High o Critical con arreglo disponible.</p>
+<table>
+  <thead><tr><th>Job</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td><code>secretos</code></td><td>Gitleaks sobre todo el historial</td></tr>
+    <tr><td><code>dependencias</code></td><td>Trivy <code>fs</code> y SBOM CycloneDX como artifact</td></tr>
+    <tr><td><code>imagenes</code></td><td>Build de <code>api</code> y <code>web</code> y escaneo con Trivy</td></tr>
+    <tr><td><code>sast</code></td><td>SonarQube efímero con quality gate</td></tr>
+    <tr><td><code>dast</code></td><td>Stack de producción, Nmap (solo 8080 expuesto) y ZAP baseline</td></tr>
+  </tbody>
+</table>
+
+<h2>Pendientes</h2>
+<ul>
+  <li><b>Desplegar en la VM:</b> las correcciones todavía no están en el servidor. Antes, el <code>.env</code> de la VM tiene que definir <code>DB_PASSWORD</code>, y el proxy ahora escucha en el puerto 8080 del contenedor.</li>
+  <li><b>HTTPS en la VM:</b> requiere certificado y configuración del servidor (HAL-12).</li>
+  <li><b>SSH:</b> restringir el puerto 22 por origen en el FortiGate (HAL-13).</li>
+  <li><b>Usuario de prueba:</b> hace falta uno válido en la VM para el escaneo con sesión (HAL-18).</li>
+</ul>
+<div class="nota"><b>Riesgo residual:</b> mientras no haya TLS, la VM manda credenciales y cookie de sesión por HTTP. Se mitiga parcialmente porque el tráfico solo circula dentro de la VPN.</div>
+
+<footer>Detalle completo y reportes de cada herramienta en <code>docs/seguridad/evidencias/2026-11-21/</code>: <code>auditoria-inicial.md</code>, <code>auditoria-posterior.md</code> y <code>comparativo.md</code>. Fuera de alcance: <code>servicios.sanjose.gub.uy</code>, GeoPagos, SUCIVE y pruebas de denegación de servicio.</footer>
+</main>
+</body>
+</html>

@@ -1,8 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { Check, CircleNotch, Coins, Flag, PencilSimple } from '@phosphor-icons/react'
-import { Link } from 'react-router'
-import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
+import { Check, CircleNotch, Flag, PencilSimple } from '@phosphor-icons/react'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { PresenciaPanel } from '@/components/ui/presencia-panel'
 import { Button } from '@/components/ui/button'
@@ -21,7 +19,7 @@ import {
 } from '../api/gestiones'
 import type { DetalleGestion } from '../types/gestiones'
 import { identificarPadron } from '../lib/padron'
-import { formatearFecha, formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
+import { formatearFechaHora, SIN_DATO } from '@/shared/lib/formato'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { etiquetaRespuesta } from '../lib/respuestas'
 import { etiquetaResultado } from '../lib/resultados'
@@ -29,6 +27,7 @@ import { EstadoGestion } from './TablaGestiones'
 import { EditarGestionPanel } from './EditarGestionPanel'
 import { ObservarGestionPanel } from './ObservarGestionPanel'
 import { useAuth } from '@/shared/auth/useAuth'
+import { CobrosGestion } from './CobrosGestion'
 
 type Props = {
   gestionId: number | null
@@ -199,14 +198,6 @@ export function DetalleGestionPanel({
                 <Dato etiqueta="Respuesta" valor={etiquetaRespuesta(detalle.respuesta)} />
                 <Dato etiqueta="Resultado" valor={etiquetaResultado(detalle.resultado)} />
                 <Dato etiqueta="Realizada por" valor={detalle.usuario?.nombre} />
-                {detalle.cobro_relacionado && (
-                  <Dato etiqueta="Cobro">
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="tabular-nums">{formatearImporte(detalle.cobro_relacionado.importe_informado)} el {formatearFecha(detalle.cobro_relacionado.fecha_cobro)}</span>
-                      <Button variant="outline" size="sm" asChild><Link to={`/cobros/${detalle.cobro_relacionado.id}`}><Coins aria-hidden />Ver cobro</Link></Button>
-                    </span>
-                  </Dato>
-                )}
               </Datos>
             </Seccion>
 
@@ -215,6 +206,10 @@ export function DetalleGestionPanel({
                 {detalle.descripcion || 'Sin descripción.'}
               </p>
             </Seccion>
+            <CobrosGestion
+              key={detalle.id}
+              gestionId={detalle.id}
+            />
 
             <Seccion titulo={`Revisiones (${detalle.revisiones.length})`}>
               <Lista

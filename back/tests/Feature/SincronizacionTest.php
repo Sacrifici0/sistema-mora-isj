@@ -72,7 +72,7 @@ class SincronizacionTest extends TestCase
             ->assertJsonPath('en_curso', null)
             ->assertJsonPath('por_endpoint.0.endpoint', 'contribuyentes-geopagos')
             ->assertJsonPath('por_endpoint.0.ultima', null)
-            ->assertJsonCount(6, 'por_endpoint');
+            ->assertJsonCount(4, 'por_endpoint');
     }
 
     public function test_el_estado_muestra_la_corrida_en_curso_y_la_proxima_programada(): void
@@ -90,7 +90,7 @@ class SincronizacionTest extends TestCase
             ->assertJsonPath('en_curso.ejecucion_id', $ejecucion)
             ->assertJsonPath('en_curso.endpoints.0.cantidad_registros', 1000)
             ->assertJsonPath('automatica', true)
-            ->assertJsonPath('por_endpoint.2.ultima.estado', Sincronizacion::EN_CURSO);
+            ->assertJsonPath('por_endpoint.1.ultima.estado', Sincronizacion::EN_CURSO);
 
         $this->assertNotNull($respuesta->json('proxima_programada'));
     }
@@ -207,7 +207,7 @@ class SincronizacionTest extends TestCase
         $this->assertDatabaseHas('sincronizaciones', [
             'estado' => 'ok',
             'cantidad_registros' => 2,
-            'endpoint' => 'facturas/canceladas',
+            'endpoint' => 'facturas/pendientes',
         ]);
     }
 

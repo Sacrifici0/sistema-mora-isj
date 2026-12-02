@@ -3,7 +3,6 @@
 namespace App\Services\Cartera;
 
 use App\Integrations\Institucional\CedulaUruguaya;
-use App\Models\Contribuyente;
 use App\Models\Deuda;
 use App\Models\Fuente;
 use App\Models\RangoMora;
@@ -26,19 +25,21 @@ class CarteraService
         $direccion = $filtros['direccion'] ?? 'desc';
         $perPage = $filtros['per_page'] ?? 25;
 
+        $busqueda = $filtros['q'] ?? '';
+        if (ctype_digit($busqueda)) {
+            $query->orderBy(DB::table('padrones')->whereColumn('padrones.id', 'deudas.padron_id')
+                ->selectRaw('CASE WHEN cm = ? THEN 0 WHEN cm LIKE ? THEN 1 WHEN cm LIKE ? THEN 2 ELSE 3 END',
+                    [$busqueda, $busqueda.'%', '%'.$busqueda.'%']));
+        }
+
         switch ($orden) {
             case 'importe':
                 $query->orderByRaw('importe_vencido '.$direccion.' NULLS LAST');
                 break;
             case 'contribuyente':
-                $query->orderBy(
-                    Contribuyente::query()
-                        ->select('contribuyentes.nombre')
-                        ->join('padrones', 'padrones.contribuyente_id', '=', 'contribuyentes.id')
-                        ->whereColumn('padrones.id', 'deudas.padron_id')
-                        ->limit(1),
-                    $direccion
-                );
+                $query->orderByRaw('CASE WHEN deudas.actualizado_institucional_en IS NOT NULL THEN deudas.persona_informada
+                    ELSE (SELECT c.nombre FROM padrones p JOIN contribuyentes c ON c.id = p.contribuyente_id
+                          WHERE p.id = deudas.padron_id) END '.$direccion.' NULLS LAST');
                 break;
             case 'mora':
             default:
@@ -60,9 +61,6 @@ class CarteraService
             ])
             ->withCount(['facturas', 'acciones'])
             ->withExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')])
-            ->selectSub(DB::table('cobros_informados as ci')->selectRaw('COUNT(*) > 0')
-                ->whereColumn('ci.padron_id', 'deudas.padron_id')->whereColumn('ci.fuente_id', 'deudas.fuente_id')
-                ->where('ci.motivo_anulacion', 'PAGO'), 'tiene_pagos_informados')
             ->selectSub(DB::table('confirmaciones_pago')->whereColumn('id', 'deudas.confirmacion_pago_id')->select('confirmada_en'), 'pago_confirmado_en')
             ->selectSub(DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
                 ->whereColumn('c.id', 'deudas.confirmacion_pago_id')->select('u.name'), 'pago_confirmado_por')
@@ -148,31 +146,6 @@ class CarteraService
         $deuda->loadExists(['revisionesPendientes as revision_pendientes_abierta' => fn ($q) => $q->where('estado', 'abierta')]);
         $deuda->setAttribute('revisiones_pendientes', $deuda->revisionesPendientes()->orderByDesc('id')->limit(20)->get());
         $deuda->setAttribute('total_revisiones_pendientes', $deuda->revisionesPendientes()->count());
-        $revisiones = $deuda->getAttribute('revisiones_pendientes');
-        $consultas = DB::table('consultas_revision')->whereIn('revision_id', $revisiones->pluck('id'))->orderByDesc('id')->get();
-        $intentos = DB::table('intentos_consulta_revision')->whereIn('consulta_id', $consultas->pluck('id'))->orderByDesc('id')->get();
-        $evidencias = DB::table('observaciones_cobros')->whereIn('importacion_id', $intentos->pluck('importacion_cobros_id')->filter())->orderBy('id')->get();
-        foreach ($revisiones as $revision) {
-            $revision->consultas_cobros = $consultas->where('revision_id', $revision->id)->values()->map(function ($consulta) use ($intentos, $evidencias) {
-                $consulta->intentos_detalle = $intentos->where('consulta_id', $consulta->id)->values()->map(function ($intento) use ($evidencias) {
-                    $intento->evidencias = $evidencias->where('importacion_id', $intento->importacion_cobros_id)->values()->map(function ($evidencia) {
-                        $datos = json_decode($evidencia->datos, true);
-                        $campos = is_array($datos) ? array_map(fn ($valor) => is_scalar($valor) ? (string) $valor : null, $datos) : [];
-
-                        return ['id' => $evidencia->id, 'resultado' => $evidencia->resultado,
-                            'datos' => (object) $campos, 'datos_json' => $evidencia->datos,
-                            'incidencias' => json_decode($evidencia->incidencias, true)];
-                    });
-
-                    return $intento;
-                });
-
-                return $consulta;
-            });
-        }
-        $deuda->setAttribute('confirmaciones_pago', DB::table('confirmaciones_pago as c')->join('users as u', 'u.id', '=', 'c.usuario_id')
-            ->leftJoin('users as rev', 'rev.id', '=', 'c.revertida_por')->join('observaciones_cobros as o', 'o.id', '=', 'c.observacion_cobro_id')
-            ->where('c.deuda_id', $deuda->id)->orderByDesc('c.id')->get(['c.*', 'u.name as usuario_nombre', 'rev.name as reversion_usuario_nombre', 'o.datos as evidencia_json']));
         $deuda->load([
             'padron.contribuyente.contactos',
             'padron.contribuyente.convenios',
@@ -209,19 +182,16 @@ class CarteraService
     private function filtrar(Builder $query, array $filtros): Builder
     {
         $query->where('deudas.estado', ($filtros['seccion'] ?? 'activas') === 'pagadas' ? '=' : '!=', 'pagada');
-        if (! empty($filtros['revision_pendientes'])) {
-            $query->whereHas('revisionesPendientes', fn ($q) => $filtros['revision_pendientes'] === 'abierta'
-                ? $q->where('estado', 'abierta') : $q->whereNotNull('reaparecida_en'));
-        }
         if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }
-        if (! empty($filtros['q'])) {
+        if (($filtros['q'] ?? '') !== '') {
             $patron = '%'.addcslashes($filtros['q'], '%_\\').'%';
             $documento = CedulaUruguaya::normalizar($filtros['q'], false);
             $query->where(function (Builder $q) use ($patron, $documento) {
                 $q->whereHas('padron', fn (Builder $p) => $p->where('cm', 'ILIKE', $patron)
                     ->orWhere('numero_padron', 'ILIKE', $patron)->orWhere('matricula', 'ILIKE', $patron))
+                    ->orWhere('deudas.persona_informada', 'ILIKE', $patron)
                     ->orWhereHas('padron.contribuyente', fn (Builder $c) => $c
                         ->where('codigo_contribuyente', 'ILIKE', $patron)
                         ->orWhere('nombre', 'ILIKE', $patron)->orWhere('documento', 'ILIKE', $patron)
@@ -248,10 +218,6 @@ class CarteraService
         if (! empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }
-        if (isset($filtros['sin_vincular'])) {
-            $query->whereHas('padron', fn ($p) => $filtros['sin_vincular']
-                ? $p->whereNull('contribuyente_id') : $p->whereNotNull('contribuyente_id'));
-        }
         if (! empty($filtros['sin_clasificar'])) {
             $query->whereRaw($this->mora->sinSegmentoSql());
         }
@@ -261,6 +227,10 @@ class CarteraService
 
         if (isset($filtros['importe_min'])) {
             $query->where('importe_vencido', '>=', $filtros['importe_min']);
+        }
+
+        if (isset($filtros['con_gestion'])) {
+            $filtros['con_gestion'] ? $query->has('acciones') : $query->doesntHave('acciones');
         }
 
         if (isset($filtros['con_contacto'])) {
@@ -277,18 +247,44 @@ class CarteraService
             }
         }
 
-        if (isset($filtros['con_convenio'])) {
-            if ($filtros['con_convenio']) {
-                $query->whereHas('padron.contribuyente.convenios', function ($q) {
-                    $q->where('estado', 'vigente');
-                });
-            } else {
-                $query->whereDoesntHave('padron.contribuyente.convenios', function ($q) {
-                    $q->where('estado', 'vigente');
-                });
-            }
-        }
 
         return $query;
     }
+
+    public function consultaExportacion(array $filtros): Builder
+{
+    $fechaReferencia = now('America/Montevideo');
+
+    return $this->filtrar(Deuda::query(), $filtros)
+        ->select([
+            'deudas.id',
+            'deudas.importe_vencido',
+            'deudas.convenio_informado',
+        ])
+        ->selectSub(
+            DB::table('padrones')
+                ->whereColumn('padrones.id', 'deudas.padron_id')
+                ->select('cm'),
+            'cm'
+        )
+        ->selectSub(
+            DB::table('padrones')
+                ->whereColumn('padrones.id', 'deudas.padron_id')
+                ->select('numero_padron'),
+            'numero_padron'
+        )
+        ->selectRaw("
+            COALESCE(
+                NULLIF(BTRIM(deudas.tributos_informados), ''),
+                (
+                    SELECT tributos.nombre
+                    FROM tributos
+                    WHERE tributos.id = deudas.tributo_id
+                )
+            ) AS tributo_nombre
+        ")
+        ->selectRaw(
+            $this->mora->diasSql($fechaReferencia).' AS dias_mora'
+        );
+}
 }

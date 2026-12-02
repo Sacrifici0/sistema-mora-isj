@@ -24,7 +24,6 @@ const assert = require('node:assert/strict')
       else if (p === '/api/cartera') { lecturas++; body = { data: [{ ...fila, ultima_gestion: registros ? '2026-11-02T12:00:00' : null }], meta: { current_page: 1, last_page: 1, total: 1, from: 1, to: 1, per_page: 25 } } }
       else if (p === '/api/cartera/resumen') body = { padrones: 1, deuda_vencida: '1000', sin_importe: 0, sin_clasificar: 0, institucionales: 0, facturas: 0, fuentes: [], segmentos: segmentos.map(s => ({ ...s, padrones: 1, deuda_vencida: '1000' })), segmentos_no_sumables: true, clasificaciones_deudor: clases }
       else if (p === '/api/cartera/1') body = { ...fila, padron: { id: 1, cm: '123', contribuyente: null }, facturas: [], acciones: [], mora_explicacion: { motivo: null, usa_general_sin_clase: false } }
-      else if (p.endsWith('/cobros')) body = { data: [], current_page: 1, last_page: 1, total: 0, fuente: null, ultima_consulta_origen: null, ultima_observacion_padron: null }
       else if (p === '/api/deudas/1/acciones-disponibles') body = { deuda_id: 1, segmentos_mora: segmentos, acciones: segmentos.map((s, i) => ({ tipo_accion_id: 1, nombre: 'Contacto', canal: null, segmento: s, clasificaciones: [clases[i]] })) }
       else if (p === '/api/canales') body = [{ id: 1, nombre: 'Email' }]
       else if (p === '/api/gestiones' && route.request().method() === 'POST') { registros++; assert.equal(route.request().postDataJSON().deuda_id, 1); body = { id: 1 } }

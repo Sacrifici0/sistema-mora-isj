@@ -27,8 +27,8 @@ class AuthSeeder extends Seeder
         if ($admin->wasRecentlyCreated) {
             $admin->permisos()->sync($porNombre(array_keys(CatalogoPermisos::todos())));
         }
-        // Incorporar las nuevas capacidades exclusivas sin reemplazar permisos existentes.
-        $admin->permisos()->syncWithoutDetaching($porNombre(array_keys(CatalogoPermisos::PROTEGIDOS)));
+        // Garantizar también la exportación de seguimiento en instalaciones existentes.
+        $admin->permisos()->syncWithoutDetaching($porNombre([...array_keys(CatalogoPermisos::PROTEGIDOS), 'ver_seguimiento', 'exportar']));
         if ($analista->wasRecentlyCreated) {
             $analista->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones', 'editar_contactos', 'ver_auditoria', 'ver_seguimiento', 'gestionar_seguimiento']));
         }
@@ -36,7 +36,13 @@ class AuthSeeder extends Seeder
             $notificador->permisos()->sync($porNombre(['ver_cartera', 'registrar_acciones']));
         }
         if ($aprobador->wasRecentlyCreated) {
-            $aprobador->permisos()->sync($porNombre(['ver_cartera', 'validar_acciones', 'ver_auditoria', 'confirmar_pagos', 'ver_seguimiento']));
+            $aprobador->permisos()->sync($porNombre([
+                'ver_cartera',
+                'validar_acciones',
+                'confirmar_pagos',
+                'ver_auditoria',
+                'ver_seguimiento',
+            ]));
         }
 
         $usuarios = [

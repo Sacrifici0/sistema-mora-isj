@@ -460,24 +460,21 @@ class ImportadorPendientesTest extends TestCase
         ]))]);
         $this->importar();
         $this->actingAs($this->usuarioCon('ver_cartera'));
-        $respuesta = $this->getJson('/api/cartera?sin_vincular=1')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.contribuyente.id', null)->assertJsonPath('data.0.importe_vencido', null)
-            ->assertJsonPath('data.0.importe_total', null)->assertJsonPath('data.0.dias_mora', 650)
-            ->assertJsonPath('data.0.convenio_informado', 'SI')->assertJsonPath('data.0.tiene_convenio', false);
-        $id = $respuesta->json('data.0.id');
+        $respuesta = $this->getJson('/api/cartera?orden=importe&direccion=desc')->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0.importe_vencido', '999999999999.99')
+            ->assertJsonPath('data.2.contribuyente.id', null)->assertJsonPath('data.2.importe_vencido', null)
+            ->assertJsonPath('data.2.importe_total', null)->assertJsonPath('data.2.dias_mora', 650)
+            ->assertJsonPath('data.2.convenio_informado', 'SI')->assertJsonPath('data.2.tiene_convenio', false);
+        $id = $respuesta->json('data.2.id');
         $this->getJson('/api/cartera/'.$id)->assertOk()->assertJsonPath('padron.contribuyente', null)
             ->assertJsonPath('fecha_primera_vencida', '2025-01-15')
             ->assertJsonPath('observacion_institucional.datos.EMAIL', 'informado@example.test')
             ->assertJsonPath('observacion_institucional.resultado', 'creadas');
         $this->getJson('/api/cartera?q=1.234.567-2')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/api/cartera?convenio_informado=SI&sin_clasificar=1')->assertOk()->assertJsonCount(3, 'data');
-        $this->getJson('/api/cartera?con_convenio=1')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('deuda_vencida', '999999999999.98')
             ->assertJsonPath('sin_importe', 1)->assertJsonPath('sin_clasificar', 3);
-        $this->getJson('/api/cartera/resumen?sin_vincular=1')->assertOk()->assertJsonPath('deuda_vencida', null);
         $this->getJson('/api/cartera?importe_min=0')->assertOk()->assertJsonCount(1, 'data');
-        $this->getJson('/api/cartera?orden=importe&direccion=desc')->assertOk()->assertJsonPath('data.0.importe_vencido', '999999999999.99')
-            ->assertJsonPath('data.2.importe_vencido', null);
         $this->getJson('/api/padrones/'.Deuda::find($id)->padron_id)->assertOk()
             ->assertJsonPath('data.deudas.0.importe_total', null);
         $this->assertDatabaseCount('contactos', 1);

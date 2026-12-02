@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\Seguridad\CatalogoPermisos;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -68,13 +67,7 @@ class User extends Authenticatable
 
     public function tienePermiso(string $permiso): bool
     {
-        // Estas capacidades nunca se delegan mediante la matriz de permisos.
-        if (array_key_exists($permiso, CatalogoPermisos::PROTEGIDOS)) {
-            return $this->roles()->where('nombre', CatalogoPermisos::ADMINISTRADOR)->exists();
-        }
-
-        return $this->roles()
-            ->whereHas('permisos', fn ($q) => $q->where('nombre', $permiso))
-            ->exists();
+        return $this->roles()->with('permisos')->get()
+            ->contains(fn (Rol $rol) => in_array($permiso, $rol->permisosEfectivos(), true));
     }
 }

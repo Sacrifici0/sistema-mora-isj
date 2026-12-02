@@ -7,6 +7,7 @@ x-laravel: &laravel
   # El .env del servidor: una sola APP_KEY compartida por todos los procesos.
   volumes:
     - ./.env:/var/www/html/.env:ro
+    - reportes_data:/var/www/html/storage/app/private/reportes
   depends_on:
     db:
       condition: service_healthy
@@ -18,7 +19,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-mora}
       POSTGRES_USER: ${DB_USERNAME:-mora}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definí DB_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -39,12 +40,14 @@ services:
     <<: *laravel
     command: php -d memory_limit=512M artisan queue:work institucional --queue=institucional --tries=1 --timeout=600 --memory=256
     stop_grace_period: 21630s
-
-  worker-cobros:
+  worker-seguimiento:
     <<: *laravel
-    command: php artisan queue:work institucional --queue=institucional-cobros --tries=1 --timeout=600
-    stop_grace_period: 21630s
-
+    command: php -d memory_limit=512M artisan queue:work seguimiento --queue=seguimiento --tries=1 --timeout=1800 --memory=256
+    stop_grace_period: 1830s
+  worker-reportes:
+    <<: *laravel
+    command: php -d memory_limit=512M artisan queue:work reportes --queue=reportes --tries=1 --timeout=1800 --memory=256
+    stop_grace_period: 1830s
   scheduler:
     <<: *laravel
     command: php artisan schedule:work
@@ -59,9 +62,14 @@ services:
       context: .
       dockerfile: infra/nginx/Dockerfile
     ports:
-      - "${HOST_PORT:-8080}:80"
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+    # tls.crt y tls.key legibles por el usuario 101 (nginx) de la imagen.
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
     depends_on: [api, reverb]
     restart: unless-stopped
 
 volumes:
   pgdata:
+  reportes_data:

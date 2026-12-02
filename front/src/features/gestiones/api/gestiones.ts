@@ -1,6 +1,7 @@
 
 import { api } from '@/shared/api/http'
 import { construirQuery } from '@/features/cartera/api/cartera'
+import type { RespuestaCobrosGestion } from '../types/gestiones'
 import type {
   DetalleGestion,
   FiltrosGestiones,
@@ -66,5 +67,13 @@ export async function observarGestion(
     { observacion }
   )
   return respuesta.data
+}
+
+export function consultarCobrosGestion(
+  id: number
+): Promise<RespuestaCobrosGestion> {
+  return api.get<RespuestaCobrosGestion>(
+    `/gestiones/${id}/cobros`
+  )
 }
 

@@ -10,7 +10,7 @@ export function datosGuardado(matriz: MatrizPermisos, seleccion: Record<number, 
   return {
     version: matriz.version,
     roles: matriz.roles.filter(rol => !rol.protegido).map(rol => ({
-      id: rol.id, permisos: [...new Set(seleccion[rol.id] ?? rol.permisos)].filter(p => editables.has(p)).sort(),
+      id: rol.id, permisos: [...new Set(seleccion[rol.id] ?? rol.permisos)].filter(p => editables.has(p)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     })),
   }
 }

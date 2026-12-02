@@ -108,9 +108,37 @@ class ClienteInstitucional
         yield from $this->paginasParaImportar($endpoint, [], $porPagina, $alConocerTotal, $alCambiarTotal, conEvidencia: true);
     }
 
-    public function facturas(array $filtros): array
+    private function prefijoOrigen(string $origen): string
     {
-        $respuesta = $this->http()->retry(1)->timeout(15)->get('facturas', $filtros)->throw();
+        return match ($origen) {
+            Fuente::GEO_TRIBUTO => '',
+            Fuente::SUCIVE => 'sucive/',
+        };
+    }
+
+    public function pendientesPorDocumento(string $tipo, string $documento, string $origen): array
+    {
+        $endpoint = $this->prefijoOrigen($origen).match ($tipo) {
+            'facturas' => 'facturas/pendientes',
+            'convenios' => 'convenios/pendientes',
+        };
+        $campos = $tipo === 'facturas' ? ['CM', 'NUMERO_PADRON', 'CANT_FACT_VENC', 'DEUDA_DESDE', 'MATRICULA', 'PADTIPO'] : ['NUMERO_CONVENIO', 'CANT_CUOTAS_VENC', 'CANT_CUOTAS_CONVENIOS'];
+        $permitidos = array_flip([...$campos, 'ULTIMO_VENCIMIENTO', 'IMPORTE_DEUDA']);
+        $resultado = [];
+        foreach ($this->paginasParaImportar($endpoint, ['documento' => $documento], 100, reintentarHttp: false) as $filas) {
+            foreach ($filas as $fila) {
+                if (($fila['DOCUMENTO'] ?? null) !== $documento) {
+                    throw new RuntimeException('La respuesta no corresponde al documento consultado.');
+                }
+                $resultado[] = ['origen' => $origen] + array_intersect_key($fila, $permitidos);
+            }
+        }
+        return $resultado;
+    }
+
+    public function facturas(array $filtros, string $origen): array
+    {
+        $respuesta = $this->http()->retry(1)->timeout(15)->get($this->prefijoOrigen($origen).'facturas', $filtros)->throw();
         $datos = $respuesta->json('data');
         $total = $respuesta->json('meta.total');
         if (! is_array($datos) || ! array_is_list($datos) || ! is_int($total) || $total < 0) {
@@ -156,21 +184,18 @@ class ClienteInstitucional
     }
 
     /**
-     * Sonda de conectividad: facturas/canceladas con ventana de un día y una
-     * sola fila; la cantidad sale de meta.total. fecha_hasta es exclusivo.
+     * Sonda de conectividad sobre pendientes con una sola fila.
      *
      * @return array{endpoint: string, registros: int}
      */
     public function probar(): array
     {
-        $respuesta = $this->http()->get('facturas/canceladas', [
-            'fecha_desde' => now()->subDay()->format('Y-m-d'),
-            'fecha_hasta' => now()->format('Y-m-d'),
+        $respuesta = $this->http()->get('facturas/pendientes', [
             'page' => 1,
             'per_page' => 1,
         ])->throw();
 
-        return ['endpoint' => 'facturas/canceladas', 'registros' => (int) $respuesta->json('meta.total', 0)];
+        return ['endpoint' => 'facturas/pendientes', 'registros' => (int) $respuesta->json('meta.total', 0)];
     }
 
     private function http(): PendingRequest

@@ -16,7 +16,7 @@ class PadronService
             ->with('contribuyente')
             ->withCount('deudas');
 
-        if (!empty($filtros['q'])) {
+        if (($filtros['q'] ?? '') !== '') {
             $patron = '%' . $filtros['q'] . '%';
 
             $query->where(function ($q) use ($patron) {
@@ -37,6 +37,14 @@ class PadronService
 
         if (!empty($filtros['pad_tipo'])) {
             $query->where('pad_tipo', $filtros['pad_tipo']);
+        }
+
+        if (isset($filtros['con_gestion'])) {
+            if ($filtros['con_gestion']) {
+                $query->has('deudas.acciones');
+            } else {
+                $query->doesntHave('deudas.acciones');
+            }
         }
 
         if (!empty($filtros['estado'])) {

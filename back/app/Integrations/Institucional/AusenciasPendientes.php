@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Integrations\Institucional;
 
 use App\Services\Auditoria\Auditor;
-use App\Services\Sincronizacion\ConsultasRevision;
 use Illuminate\Support\Facades\DB;
 
 /** Se invoca dentro de la transacción final, bajo el mismo bloqueo que la importación. */
@@ -66,14 +65,10 @@ final class AusenciasPendientes
             ->orderBy('id')->chunkById(500, function ($deudas) use ($importacion) {
                 foreach ($deudas as $deuda) {
                     $ultima = DB::table('revisiones_pendientes')->where('deuda_id', $deuda->id)->orderByDesc('id')->first();
-                    $revisionId = $ultima?->id;
                     if (! $ultima || $ultima->estado !== 'abierta') {
-                        $revisionId = $this->abrir($deuda, $importacion, $ultima?->id);
+                        $this->abrir($deuda, $importacion, $ultima?->id);
                     }
                     DB::table('deudas')->where('id', $deuda->id)->update(['ausencia_detectada_en' => $importacion->fecha_inicio, 'ausencia_importacion_id' => $importacion->id]);
-                    if ($deuda->confirmacion_pago_id === null) {
-                        app(ConsultasRevision::class)->solicitar($revisionId);
-                    }
                 }
             });
 

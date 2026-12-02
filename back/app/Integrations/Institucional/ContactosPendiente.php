@@ -7,6 +7,7 @@ namespace App\Integrations\Institucional;
 use App\Models\Contacto;
 use App\Models\ContactoInstitucional;
 use App\Models\Padron;
+use Illuminate\Support\Facades\DB;
 
 final class ContactosPendiente
 {
@@ -29,47 +30,68 @@ final class ContactosPendiente
             $clave = hash('sha256', $tipo.':'.$normalizado);
             $referencia = ContactoInstitucional::where('padron_id', $padron->id)
                 ->where('fuente_id', $padron->fuente_id)->where('clave', $clave)->first();
-            $contacto = $referencia?->contacto;
-            if ($contacto) {
-                // Ni una baja ni una corrección manual pueden ser deshechas por la API.
-                if ($contacto->clave_institucional !== null && ! $contacto->modificado_manualmente && $contacto->estado === 'activo') {
+            $anterior = $referencia?->contacto;
+            if ($anterior && ($anterior->modificado_manualmente || $anterior->estado !== 'activo' || ! $anterior->clave_institucional)) {
+                // La sincronización no revierte correcciones ni bajas.
+                continue;
+            }
+            $unicoOrigen = false;
+            if ($anterior && $anterior->contribuyente_id === $personaId) {
+                $contacto = $anterior;
+            } else {
+                $contacto = $this->buscarContacto($padron, $personaId, $tipo, $normalizado, $clave, $anterior?->id);
+                // Un origen que cambia de titular no puede reasignar los demás orígenes.
+                $unicoOrigen = $anterior && ! $anterior->origenes()->where('id', '<>', $referencia->id)->exists();
+                if (! $contacto && $unicoOrigen) {
+                    $contacto = $anterior;
                     $contacto->contribuyente_id = $personaId;
+                    $contacto->padron_id = $personaId === null ? $padron->id : null;
                     $contacto->titular_descripcion = $fila['PERSONA'] ?? null;
-                    $cambio = $contacto->isDirty() || $cambio;
-                    $contacto->save();
                 }
-
-                continue;
             }
-            $existente = Contacto::query()->where(function ($q) use ($padron, $personaId) {
-                $q->where('padron_id', $padron->id);
-                if ($personaId !== null) {
-                    $q->orWhere(fn ($q) => $q->whereNull('padron_id')->where('contribuyente_id', $personaId));
-                }
-            })->where('tipo', $tipo)->get()->first(fn ($c) => Contacto::normalizar($tipo, $c->valor) === $normalizado);
-            if ($existente) {
-                $this->referenciar($existente, $padron, $clave, $fila);
-                $cambio = true;
-
-                continue;
-            }
-            $contacto = $padron->contactos()->create([
+            $contacto ??= new Contacto([
                 'fuente_id' => $padron->fuente_id, 'contribuyente_id' => $personaId,
+                'padron_id' => $personaId === null ? $padron->id : null,
                 'tipo' => $tipo, 'valor' => trim((string) $valor), 'clave_institucional' => $clave,
-                'titular_descripcion' => $fila['PERSONA'] ?? null, 'fecha_obtencion' => now(),
+                'fecha_obtencion' => now(),
             ]);
-            $this->referenciar($contacto, $padron, $clave, $fila);
-            $cambio = true;
+            if (! $contacto->exists || ($contacto === $anterior && $contacto->titular_descripcion === null)) {
+                $contacto->titular_descripcion = $fila['PERSONA'] ?? null;
+            }
+            if ($contacto->isDirty()) {
+                $contacto->save();
+                $cambio = true;
+            }
+            $origen = $referencia ?? new ContactoInstitucional([
+                'padron_id' => $padron->id, 'fuente_id' => $padron->fuente_id, 'clave' => $clave,
+            ]);
+            $origen->fill(['contacto_id' => $contacto->id, 'persona_informada' => $fila['PERSONA'] ?? null]);
+            if ($origen->isDirty()) {
+                $origen->save();
+                $cambio = true;
+            }
+            if ($anterior && $anterior->id !== $contacto->id && $unicoOrigen) {
+                DB::table('acciones')->where('contacto_id', $anterior->id)->update(['contacto_id' => $contacto->id]);
+                $anterior->delete();
+            }
         }
 
         return $cambio;
     }
 
-    private function referenciar(Contacto $contacto, Padron $padron, string $clave, array $fila): void
+    private function buscarContacto(Padron $padron, ?int $personaId, string $tipo, string $normalizado, string $clave, ?int $excepto): ?Contacto
     {
-        $contacto->origenes()->create([
-            'padron_id' => $padron->id, 'fuente_id' => $padron->fuente_id, 'clave' => $clave,
-            'persona_informada' => $fila['PERSONA'] ?? null,
-        ]);
+        $contactos = Contacto::where(function ($q) use ($personaId, $padron) {
+            // También se conserva el contacto local cargado manualmente en este padrón.
+            $q->where(fn ($p) => $p->whereNull('contribuyente_id')->where('padron_id', $padron->id));
+            if ($personaId !== null) {
+                $q->orWhere('contribuyente_id', $personaId);
+            }
+        })->where(fn ($q) => $q->where('tipo', $tipo)->orWhere('clave_institucional', $clave))
+            ->when($excepto !== null, fn ($q) => $q->where('id', '<>', $excepto))
+            ->orderByRaw('contribuyente_id IS NULL')->orderBy('estado')->orderBy('id')->get();
+
+        return $contactos->first(fn ($c) => $c->clave_institucional === $clave
+            || ($c->tipo === $tipo && Contacto::normalizar($tipo, $c->valor) === $normalizado));
     }
 }

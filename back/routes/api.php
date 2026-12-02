@@ -13,6 +13,10 @@ use App\Http\Controllers\Api\AccionesDisponiblesController;
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\GestionController;
 use App\Http\Controllers\Api\SincronizacionController;
+use App\Http\Controllers\Api\ConsultaCobrosGestionController;
+use App\Http\Controllers\Api\ConfiguracionSeguimientoCobrosController;
+use App\Http\Controllers\Api\ConsultaCobrosSeguimientoController;
+use App\Http\Controllers\Api\ReporteController;
 
 Route::get('/health', function () {
     try {
@@ -44,6 +48,21 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::patch('/{usuario}/estado', [$controller, 'estado'])->whereNumber('usuario')->name('usuarios.estado');
         Route::put('/{usuario}/password', [$controller, 'password'])->whereNumber('usuario')->name('usuarios.password');
     });
+    // Generación y descarga de reportes Excel.
+    Route::prefix('reportes')
+        ->controller(ReporteController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+
+            Route::post('/', 'store')
+                ->middleware('throttle:3,1');
+
+            Route::get('/{reporte}', 'show')
+                ->whereNumber('reporte');
+
+            Route::get('/{reporte}/descargar', 'descargar')
+                ->whereNumber('reporte');
+        });
 
     Route::middleware('can:administrar_clasificaciones_mora')->prefix('configuracion')->group(function () {
         $controller = \App\Http\Controllers\Api\ClasificacionMoraController::class;
@@ -54,7 +73,17 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/clasificaciones-mora/{clasificacion}', [$controller, 'show'])->whereNumber('clasificacion');
         Route::put('/clasificaciones-mora/{clasificacion}', [$controller, 'update'])->whereNumber('clasificacion');
         Route::patch('/clasificaciones-mora/{clasificacion}/estado', [$controller, 'update'])->whereNumber('clasificacion');
+        
+                
     });
+
+    Route::middleware('can:administrar_seguimiento_cobros')
+        ->prefix('configuracion/seguimiento-cobros')
+        ->controller(ConfiguracionSeguimientoCobrosController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::put('/', 'update');
+        });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
@@ -68,30 +97,28 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
             ->whereIn('ambito', ['padrones', 'contribuyentes'])->whereNumber('entidad');
         Route::put('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'update'])->whereNumber('contacto');
         Route::delete('/contactos/{contacto}', [\App\Http\Controllers\Api\ContactoController::class, 'destroy'])->whereNumber('contacto');
+        Route::post('/contactos/{contacto}/reactivar', [\App\Http\Controllers\Api\ContactoController::class, 'reactivar'])->whereNumber('contacto');
     });
     Route::middleware('can:ver_cartera')->group(function () {
+        Route::get('/contribuyentes/{contribuyente}/contactos/historial', [\App\Http\Controllers\Api\ContactoController::class, 'historial'])->whereNumber('contribuyente');
         Route::get('/facturas', \App\Http\Controllers\Api\FacturasController::class);
-        Route::middleware('can:confirmar_pagos')->group(function () {
-            $revision = \App\Http\Controllers\Api\RevisionPendienteController::class;
-            Route::post('/revisiones-pendientes/{revision}/consultar-cobros', [$revision, 'consultar'])->whereNumber('revision')->middleware('throttle:6,1');
-            Route::post('/revisiones-pendientes/{revision}/confirmar-pago', [$revision, 'confirmar'])->whereNumber('revision');
-            Route::post('/confirmaciones-pago/{confirmacion}/revertir', [$revision, 'revertir'])->whereNumber('confirmacion');
-        });
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);
         Route::get('/cartera', [CarteraController::class, 'index']);
         Route::get('/contribuyentes', [ContribuyenteController::class, 'index']);
         Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);
+        Route::get('/contribuyentes/{contribuyente}/consulta-cobros', \App\Http\Controllers\Api\ConsultaCobrosPerfilController::class)
+            ->whereNumber('contribuyente')->middleware('throttle:6,1');
+        Route::get('/contribuyentes/{contribuyente}/pendientes/{tipo}', [ContribuyenteController::class, 'pendientes'])
+            ->whereNumber('contribuyente')->whereIn('tipo', ['facturas', 'convenios']);
         Route::get('/padrones', [PadronController::class, 'index']);
         Route::get('/padrones/{padron}', [PadronController::class, 'show']);
-        Route::get('/padrones/{padron}/cobros', \App\Http\Controllers\Api\CobrosPadronController::class)->whereNumber('padron');
         Route::get('/padrones/{padron}/historial-pendientes', \App\Http\Controllers\Api\HistorialPendientesController::class)->whereNumber('padron');
         Route::get('/deudas/{deuda}/acciones-disponibles', AccionesDisponiblesController::class);
-        Route::get('/cobros', [\App\Http\Controllers\Api\CobroController::class, 'index']);
-        Route::get('/cobros/{cobro}', [\App\Http\Controllers\Api\CobroController::class, 'show'])->whereNumber('cobro');
         Route::get('/gestiones/filtros', [GestionController::class, 'filtros']);
         Route::get('/gestiones', [GestionController::class, 'index']);
         Route::get('/gestiones/{accion}', [GestionController::class, 'show']);
+        Route::get('/gestiones/{accion}/cobros', ConsultaCobrosGestionController::class)->whereNumber('accion')->middleware('throttle:6,1');
     });
 
     Route::patch(
@@ -110,6 +137,12 @@ Route::post(
     [GestionController::class, 'observar']
 )->middleware('can:validar_acciones');
 
+
+    Route::middleware('can:administrar_canales')->prefix('configuracion/canales')->controller(\App\Http\Controllers\Api\CanalController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::patch('/{canal}', 'update')->whereNumber('canal');
+    });
 
     Route::get('/canales', function () {
     return \App\Models\Canal::query()
@@ -147,12 +180,24 @@ Route::post(
         Route::patch('/muestras/{muestra}/periodicidad', [MuestraController::class, 'periodicidad'])->whereNumber('muestra');
         Route::post('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'store'])
             ->whereNumber('muestra')->middleware('throttle:3,1');
+        Route::post(
+    '/muestras/{muestra}/cobros',
+    [ConsultaCobrosSeguimientoController::class, 'store']
+)
+    ->whereNumber('muestra')
+    ->middleware('throttle:3,1');
     });
     Route::middleware('can:ver_seguimiento')->group(function () {
         Route::get('/muestras', [MuestraController::class, 'index']);
         Route::get('/muestras/{muestra}', [MuestraController::class, 'show'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/cortes', [CorteMuestraController::class, 'index'])->whereNumber('muestra');
         Route::get('/muestras/{muestra}/comparacion', [CorteMuestraController::class, 'comparacion'])->whereNumber('muestra');
+        Route::get('/muestras/{muestra}/cobros/resumen.xlsx', [ConsultaCobrosSeguimientoController::class, 'exportar'])
+            ->whereNumber('muestra')->middleware('can:exportar');
+        Route::get(
+    '/muestras/{muestra}/cobros',
+    [ConsultaCobrosSeguimientoController::class, 'show']
+)->whereNumber('muestra');
     });
 
     Route::get('/sincronizacion/importaciones', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'index'])
@@ -164,12 +209,6 @@ Route::post(
     Route::post('/sincronizacion/importaciones/{ejecucion}/reintentar', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'reintentar'])->whereNumber('ejecucion')->middleware('throttle:6,1');
     Route::post('/sincronizacion/importaciones/{ejecucion}/detener', [\App\Http\Controllers\Api\ImportacionPendientesController::class, 'detener'])
         ->whereNumber('ejecucion')->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
-    Route::get('/sincronizacion/cobros', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'index'])
-        ->middleware('can:ver_sincronizacion');
-    Route::post('/sincronizacion/cobros', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'store'])
-        ->middleware(['can:ver_sincronizacion', 'can:sincronizar']);
-    Route::get('/sincronizacion/cobros/{ejecucion}/incidencias', [\App\Http\Controllers\Api\ImportacionCobrosController::class, 'incidencias'])
-        ->whereNumber('ejecucion')->middleware('can:ver_sincronizacion');
     // /sincronizacion/estado antes de /sincronizacion/{sincronizacion}, igual que /cartera/resumen.
     Route::middleware('can:ver_sincronizacion')->group(function () {
         Route::get('/sincronizacion/estado', [SincronizacionController::class, 'estado']);

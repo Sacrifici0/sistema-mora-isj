@@ -1,0 +1,1355 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.0",
+	"@generated": "Sun, 22 Nov 2026 02:45:35",
+	"created": "2026-11-22T02:45:35.369541388Z",
+	"insights":[
+		{
+			"level": "Low",
+			"reason": "Exceeded High",
+			"site": "http://proxy:8080",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "78"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "60"
+		},
+		{
+			"level": "Info",
+			"reason": "Exceeded Low",
+			"site": "http://proxy:8080",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "39"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "86"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "13"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "91"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "8"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://proxy:8080",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "106"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://proxy:8080",
+			"@host": "proxy",
+			"@port": "8080",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "10010",
+					"alertRef": "10010",
+					"alert": "Cookie No HttpOnly Flag",
+					"name": "Cookie No HttpOnly Flag",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>A cookie has been set without the HttpOnly flag, which means that the cookie can be accessed by JavaScript. If a malicious script can be run on this page then the cookie will be accessible and can be transmitted to another site. If this is a session cookie then session hijacking may be possible.</p>",
+					"instances":[ 
+						{
+							"id": "29",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/clasificaciones-mora/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/roles-permisos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/roles-permisos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "35",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/contribuyentes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/contribuyentes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that the HttpOnly flag is set for all cookies.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://owasp.org/www-community/HttpOnly</p>",
+					"cweid": "1004",
+					"wascid": "13",
+					"sourceid": "18"
+				},
+				{
+					"pluginid": "100001",
+					"alertRef": "100001",
+					"alert": "Unexpected Content-Type was returned",
+					"name": "Unexpected Content-Type was returned",
+					"riskcode": "1",
+					"confidence": "3",
+					"riskdesc": "Low (High)",
+					"desc": "<p>A Content-Type of text/html was returned by the server.</p><p>This is not one of the types expected to be returned by an API.</p><p>Raised by the 'Alert on Unexpected Content Types' script</p>",
+					"instances":[ 
+						{
+							"id": "83",
+							"uri": "http://proxy:8080",
+							"nodeName": "http:\/\/proxy:8080",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "20833",
+							"uri": "http://proxy:8080/",
+							"nodeName": "http:\/\/proxy:8080\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "57",
+							"uri": "http://proxy:8080/4719276630740699801",
+							"nodeName": "http:\/\/proxy:8080\/4719276630740699801",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "84",
+							"uri": "http://proxy:8080/sistema-mora-imsj",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "20831",
+							"uri": "http://proxy:8080/sistema-mora-imsj/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "58",
+							"uri": "http://proxy:8080/sistema-mora-imsj/2243051417227229395",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/2243051417227229395",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "59",
+							"uri": "http://proxy:8080/sistema-mora-imsj/317850742992002876",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/317850742992002876",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "85",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15526",
+							"uri": "http://proxy:8080/computeMetadata/v1/",
+							"nodeName": "http:\/\/proxy:8080\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15520",
+							"uri": "http://proxy:8080/latest/meta-data/",
+							"nodeName": "http:\/\/proxy:8080\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15542",
+							"uri": "http://proxy:8080/metadata/instance",
+							"nodeName": "http:\/\/proxy:8080\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15544",
+							"uri": "http://proxy:8080/metadata/v1",
+							"nodeName": "http:\/\/proxy:8080\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15530",
+							"uri": "http://proxy:8080/opc/v1/instance/",
+							"nodeName": "http:\/\/proxy:8080\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15534",
+							"uri": "http://proxy:8080/opc/v2/instance/",
+							"nodeName": "http:\/\/proxy:8080\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "15546",
+							"uri": "http://proxy:8080/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/proxy:8080\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						}
+					],
+					"count": "15",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "120"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "56",
+							"uri": "http://proxy:8080/4719276630740699801",
+							"nodeName": "http:\/\/proxy:8080\/4719276630740699801",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20834",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "60",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/8353466144407968323",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/8353466144407968323",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "23340",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/actuator/health",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20835",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "61",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria/5176938436993550660",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria\/5176938436993550660",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "62",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera/8125449173117655070",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera\/8125449173117655070",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera/resumen?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera\/resumen (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20837",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "63",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros/4990513733180444414",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros\/4990513733180444414",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "98",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20838",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "64",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/1037927964806926923",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/1037927964806926923",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "65",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/clasificaciones-mora/1258405927873123086",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/1258405927873123086",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "66",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios/3821196758692920107",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios\/3821196758692920107",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/contribuyentes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/contribuyentes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "69",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/contribuyentes/1/8170672012432463523",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/contribuyentes\/1\/8170672012432463523",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "67",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/contribuyentes/2358061594767004138",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/contribuyentes\/2358061594767004138",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "137",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20841",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "146",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas/1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20842",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "71",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas/1/961048980343593912",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas\/1\/961048980343593912",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "70",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/deudas/6513258491244783928",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/deudas\/6513258491244783928",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/facturas?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/facturas (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "20843",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/facturas/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/facturas\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/gestiones?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/gestiones (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "72",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/gestiones/4527360375044292925",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/gestiones\/4527360375044292925",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "178",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20847",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "74",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/5438888947974783270",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/5438888947974783270",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/comparacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/comparacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20846",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/comparacion/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/comparacion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/cortes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/cortes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20845",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/1/cortes/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/1\/cortes\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "73",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/6447384319746945849",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/6447384319746945849",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/previsualizar?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/previsualizar (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "20849",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/muestras/previsualizar/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/muestras\/previsualizar\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "3687",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/padrones?q=a&page=1&orden=a&direccion=a&estado=https%3A%2F%2F6556610345403697318%252eowasp%252eorg&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/padrones (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "76",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/padrones/1/1293919703997551413",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/padrones\/1\/1293919703997551413",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1678",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/padrones/1/cobros?q=a&page=http%3A%2F%2Fwww.google.com%2F&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/padrones\/1\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "1677",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/padrones/1/historial-pendientes?q=a&page=http%3A%2F%2Fwww.google.com%2F&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/padrones\/1\/historial-pendientes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "75",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/padrones/1591296546839861923",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/padrones\/1591296546839861923",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "54",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20850",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "77",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/7293333290831681694",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/7293333290831681694",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1607",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20852",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "79",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/1/7805130288985555400",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/7805130288985555400",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "52",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/1/incidencias?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/incidencias (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20853",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/1/incidencias/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/incidencias\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "78",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/cobros/2014464437774538048",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/2014464437774538048",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1625",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20855",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/1/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "81",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/1/6842488933934787639",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/6842488933934787639",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "53",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/1/incidencias?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/incidencias (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20856",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/1/incidencias/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/incidencias\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "80",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/sincronizacion/importaciones/160890523878015730",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/160890523878015730",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "82",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/tipos-accion/3607419485907555603",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/tipos-accion\/3607419485907555603",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "15525",
+							"uri": "http://proxy:8080/computeMetadata/v1/",
+							"nodeName": "http:\/\/proxy:8080\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15519",
+							"uri": "http://proxy:8080/latest/meta-data/",
+							"nodeName": "http:\/\/proxy:8080\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15541",
+							"uri": "http://proxy:8080/metadata/instance",
+							"nodeName": "http:\/\/proxy:8080\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15543",
+							"uri": "http://proxy:8080/metadata/v1",
+							"nodeName": "http:\/\/proxy:8080\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15529",
+							"uri": "http://proxy:8080/opc/v1/instance/",
+							"nodeName": "http:\/\/proxy:8080\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15533",
+							"uri": "http://proxy:8080/opc/v2/instance/",
+							"nodeName": "http:\/\/proxy:8080\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15545",
+							"uri": "http://proxy:8080/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/proxy:8080\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "55",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/login",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "419",
+							"otherinfo": ""
+						},
+						{
+							"id": "20828",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/login/",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/login\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "419",
+							"otherinfo": ""
+						}
+					],
+					"count": "76",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "71"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "68",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/login",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password\nreferer=http://localhost:8090/sistema-mora-imsj/"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=email</p><p>userValue=zaproxy@example.com</p><p>passwordParam=password</p><p>referer=http://localhost:8090/sistema-mora-imsj/</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "70"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "32",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/clasificaciones-mora/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "31",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/roles-permisos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/roles-permisos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "30",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "38",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "37",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/contribuyentes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/contribuyentes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "18"
+				},
+				{
+					"pluginid": "10112",
+					"alertRef": "10112",
+					"alert": "Session Management Response Identified",
+					"name": "Session Management Response Identified",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
+					"instances":[ 
+						{
+							"id": "26",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "14",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "15",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/auditoria/filtros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/auditoria\/filtros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "25",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/canales?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/canales (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "16",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "18",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "23",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cartera/resumen?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cartera\/resumen (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "19",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "24",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/cobros/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/cobros\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "22",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/clasificaciones-mora?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "21",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/mora-general?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/mora-general (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "20",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "17",
+							"uri": "http://proxy:8080/sistema-mora-imsj/api/configuracion/usuarios/roles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/proxy:8080\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						}
+					],
+					"count": "13",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>cookie:XSRF-TOKEN</p><p>cookie:sistema-de-gestion-de-morosidad-session</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "1"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}

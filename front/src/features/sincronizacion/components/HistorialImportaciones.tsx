@@ -13,7 +13,7 @@ import { CajaResultados, EstadoResultados } from '@/shared/ui/BarraFiltros'
 
 export function HistorialImportaciones({ historial, onVolver, onSeleccionar }: { historial: Ejecucion[]; onVolver: () => void; onSeleccionar: (fila: Ejecucion) => void }) {
   return <section className="space-y-4" aria-labelledby="titulo-historial-pendientes">
-    <Button variant="ghost" onClick={onVolver}><ArrowLeft aria-hidden />Volver a pendientes</Button>
+    <Button variant="ghost" onClick={onVolver}><ArrowLeft aria-hidden />Volver</Button>
     <h2 id="titulo-historial-pendientes" className="text-xl font-semibold">Historial de pendientes</h2>
     <CajaResultados etiqueta="Ejecuciones" estado={<EstadoResultados cargando={false} total={historial.length} singular="ejecución" plural="ejecuciones" />}>
     <div className="overflow-x-auto">

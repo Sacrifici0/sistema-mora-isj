@@ -10,6 +10,7 @@ import { api } from '@/shared/api/http'
 import { fechaParaApi } from '@/shared/lib/fecha'
 import { formatearEntero, formatearFechaHora } from '@/shared/lib/formato'
 import { useEstadoUrl } from '@/shared/lib/useEstadoUrl'
+import { useVolver } from '@/shared/lib/useVolver'
 import { Ayuda } from '@/shared/ui/Ayuda'
 import { enCurso, parametrosEjecucion, type Ejecucion } from './ejecuciones'
 import { useImportaciones } from './useImportaciones'
@@ -22,6 +23,7 @@ const DEFECTOS_URL = { vista: '' }
 export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boolean }) {
   const { historial, conectado, cargando, error, recibir, actualizar, reconectar, limiteMaximo } = useImportaciones()
   const [{ vista }, setUrl] = useEstadoUrl(DEFECTOS_URL)
+  const volver = useVolver(() => setUrl({ vista: '' }))
   const [origen, setOrigen] = useState('ambos')
   const [limite, setLimite] = useState('')
   const [fechaDesde, setFechaDesde] = useState('')
@@ -65,7 +67,7 @@ export function ImportacionesPanel({ puedeSincronizar }: { puedeSincronizar: boo
   const origenesVacios = Object.fromEntries((origen === 'ambos' ? ORIGENES : [origen]).map(nombre => [nombre, { estado: 'pendiente' }]))
 
   return <>
-    {vista === 'historial' ? <HistorialImportaciones historial={historial} onVolver={() => setUrl({ vista: '' }, { push: true })} onSeleccionar={setSeleccionada} />
+    {vista === 'historial' ? <HistorialImportaciones historial={historial} onVolver={volver} onSeleccionar={setSeleccionada} />
       : <section className="space-y-5" aria-labelledby="titulo-importaciones">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="titulo-importaciones" className="text-xl font-semibold">Pendientes de pago</h2>

@@ -1,16 +1,20 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArrowLeft, NotePencil, Receipt } from '@phosphor-icons/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useParams } from 'react-router'
+import { BotonVolver } from '@/shared/ui/BotonVolver'
+import { CargandoConsulta } from '@/shared/ui/CargandoConsulta'
+import { ArrowClockwise, Receipt, MapPin, Handshake, MagnifyingGlass, CircleNotch, X, NotePencil, Money } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ConveniosPerfil, PendientesContribuyente, usePendientesPerfil, type Fila } from './PendientesContribuyente'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearDiasMora, formatearEntero, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
-import { Ayuda } from '@/shared/ui/Ayuda'
-import { FechaHora } from '@/shared/ui/FechaHora'
+import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
+import { GestionesFicha as GestionesPadron } from '@/features/gestiones/components/GestionesFicha'
 import { api } from '@/shared/api/http'
-import { EstadoGestion } from '@/features/gestiones/components/TablaGestiones'
-import type { RespuestaGestiones } from '@/features/gestiones/types/gestiones'
-import { CobrosInformados } from '@/features/cartera/components/CobrosInformados'
-import { DatosPendientes, DireccionPadron } from '@/features/cartera/components/DatosPendientes'
+import type { Gestion, RespuestaGestiones } from '@/features/gestiones/types/gestiones'
+import { formatearSinMoneda } from '@/shared/lib/decimal'
+import { DatosPendientes } from '@/features/cartera/components/DatosPendientes'
 import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { DetalleGestionPanel } from '@/features/gestiones/components/DetalleGestionPanel'
 import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
@@ -18,14 +22,27 @@ import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/share
 import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
 import type { ContribuyenteDetalle, PadronDetalle } from './types/contribuyente'
 
-const COLUMNAS = ['Tributo', 'Clasificación del deudor', 'Segmento', 'Primer vencimiento', 'Deuda total', 'Deuda vencida']
+const pestanas = [
+  ['padrones', 'Padrones', MapPin], ['gestiones', 'Gestiones', NotePencil], ['cobros', 'Cobros', Money], ['facturas', 'Facturas pendientes', Receipt],
+  ['convenios', 'Convenios pendientes', Handshake],
+] as const
+
+const fechaValidaMora = (fecha?: string | null): fecha is string => !!fecha && fecha !== '1000-01-01'
+const clavePadron = (fuente: string | null, cm?: string) => `${fuente}:${String(cm ?? '').replace(/^0+(?=\d)/, '')}`
 
 export function ContribuyentePage() {
   const { id } = useParams<{ id: string }>()
+  return <Perfil key={id} id={id} />
+}
+
+function Perfil({ id }: { id?: string }) {
+  const [tab, setTab] = useState('padrones')
+  const [pendientesVisitados, setPendientesVisitados] = useState({ facturas: false, convenios: false })
   const [contribuyente, setContribuyente] = useState<ContribuyenteDetalle | null>(null)
   const [padrones, setPadrones] = useState<PadronDetalle[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const pendientes = usePendientesPerfil(contribuyente?.documento?.trim() ? contribuyente.id : undefined, 'facturas')
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -66,22 +83,21 @@ export function ContribuyentePage() {
   const resumen = useMemo(() => {
     const deudas = padrones.flatMap((padron) => padron.deudas ?? [])
     return {
-      deudas: deudas.length,
-      total: deudas.some(deuda => deuda.importe_total === null) ? null : sumarImportes(deudas.map(deuda => deuda.importe_total)),
       vencida: sumarImportes(deudas.map(deuda => deuda.importe_vencido)),
-      institucional: deudas.some(deuda => deuda.institucional),
     }
   }, [padrones])
 
+  const respuesta = pendientes.resultado
+  const consultandoPendientes = !!contribuyente?.documento?.trim() && !respuesta
+  const informados = useMemo(() => new Map((respuesta?.filas ?? []).map(f => [clavePadron(f.origen, f.CM), f])), [respuesta])
+  const locales = new Set(padrones.flatMap(p => p.deudas.map(d => clavePadron(d.fuente, p.cm))))
+  const completo = !!respuesta?.filas && !respuesta.sinOrigen && !respuesta.filas.some(f => !f.CM || f.IMPORTE_DEUDA == null)
+  const total = completo ? (informados.size ? sumarImportes([...informados.values()].map(f => f.IMPORTE_DEUDA ?? null)) : '0.00') : null
+  const primerVencimiento = [...informados.values()].map(f => f.DEUDA_DESDE).concat(padrones.flatMap(p => p.deudas.map(d => d.fecha_primera_vencida ?? undefined))).filter(fechaValidaMora).sort()[0] ?? ''
+
   return (
     <div className="space-y-6">
-      <Link
-        to="/cartera"
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Volver a la cartera
-      </Link>
+      <BotonVolver destinoDirecto="/cartera" />
 
       {cargando && (
         <div role="status" aria-label="Cargando la ficha" className="space-y-4">
@@ -100,231 +116,214 @@ export function ContribuyentePage() {
 
       {!cargando && contribuyente && (
         <>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
-          <header>
+          <header className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <div>
             <h2 className="text-2xl font-semibold tracking-tight">{contribuyente.nombre ?? 'Nombre no informado'}</h2>
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-              <Dato etiqueta="Código" valor={contribuyente.codigo} mono />
               <Dato etiqueta="Documento" valor={contribuyente.documento ?? SIN_DATO} mono />
-              <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(contribuyente.tipo_persona)} />
               <Dato etiqueta="Estado" valor={etiquetaEstado(contribuyente.estado)} />
+              {contribuyente.codigo && <Dato etiqueta="Código" valor={contribuyente.codigo} mono />}
+              {contribuyente.tipo_persona?.trim() && <Dato etiqueta="Tipo de persona" valor={etiquetaTipoPersona(contribuyente.tipo_persona)} />}
             </dl>
-          </header>
-          <aside aria-label="Contactos del contribuyente" className="rounded-md border border-border bg-card p-5">
-            <ContactosPanel key={contribuyente.id} ambito="contribuyentes" entidadId={contribuyente.id} />
-          </aside>
-          </div>
-
-          <section
-            aria-label="Resumen de deuda"
-            className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-sm border border-border bg-card px-5 py-4"
-          >
-            <div>
-              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                Deuda vencida
-                {resumen.institucional && <Ayuda etiqueta="Sobre la deuda vencida"><p>Muestra parcial, sin moneda informada. Puede incluir deuda compartida por convenios.</p></Ayuda>}
-              </p>
-              <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(resumen.vencida)}</p>
             </div>
-            <Cifra etiqueta="Deuda total" valor={formatearImporte(resumen.total)} />
-            <Cifra etiqueta="Padrones" valor={formatearEntero(padrones.length)} />
-            <Cifra etiqueta="Deudas" valor={formatearEntero(resumen.deudas)} />
+          <section
+            aria-label="Deuda y contactos del contribuyente"
+            className="grid items-start gap-4 rounded-sm border border-border bg-card px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)]"
+          >
+             {consultandoPendientes ? <div role="status" className="space-y-2">
+               <span className="sr-only">Consultando el total de deuda y la cantidad de padrones…</span>
+               <Skeleton className="h-4 w-44" />
+               <Skeleton className="h-9 w-36" />
+               <Skeleton className="h-4 w-40" />
+             </div> : <div>
+                <p className="text-sm text-muted-foreground">{total !== null ? `Deuda informada por ${respuesta?.origenes?.join(' y ')}` : 'Deuda registrada en cartera'}</p>
+               <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total ?? resumen.vencida)}</p>
+               {total !== null && <p className="text-sm text-muted-foreground">{informados.size} {informados.size === 1 ? 'padrón' : 'padrones'} con pendientes</p>}
+               {respuesta && total === null && <p className="text-sm">Total institucional no disponible. <Button size="sm" variant="ghost" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button></p>}
+             </div>}
+             <div className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+              <ContactosPanel ambito="contribuyentes" entidadId={contribuyente.id} compacto />
+            </div>
           </section>
-
-          <section className="space-y-3">
-            <h3 className="text-base font-semibold">Deudas por padrón</h3>
-
-            {padrones.length === 0 ? (
-              <p className="rounded-sm border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
-                El contribuyente no tiene padrones asociados.
-              </p>
-            ) : (
-              <div className="overflow-x-auto border-y border-border bg-card">
-                <table className="w-full min-w-[44rem] border-collapse text-sm">
-                  <thead className="tabla-encabezado">
-                    <tr>
-                      {COLUMNAS.map((columna, i) => (
-                        <th
-                          key={columna}
-                          scope="col"
-                          className={cn('px-4 py-2.5', i >= 4 ? 'text-right' : 'text-left')}
-                        >
-                          {columna}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {padrones.map((padron) => (
-                      <Fragment key={padron.id}>
-                        <tr className="border-b border-border bg-secondary/60">
-                          <th scope="rowgroup" colSpan={COLUMNAS.length} className="px-4 py-2 text-left font-normal">
-                            <span className="font-mono text-xs font-medium">CM {padron.cm} · Padrón {padron.numero_padron ?? SIN_DATO} · Matrícula {padron.matricula ?? SIN_DATO}</span>
-                            <span className="ml-3 text-xs text-muted-foreground">
-                              {padron.deudas.some(deuda => deuda.institucional) ? padron.pad_tipo ?? SIN_DATO : etiquetaTipoPadron(padron.pad_tipo)}, {etiquetaEstado(padron.estado).toLowerCase()}
-                            </span>
-                          </th>
-                        </tr>
-
-                        {(padron.deudas ?? []).length === 0 && (
-                          <tr className="border-b border-border last:border-b-0">
-                            <td colSpan={COLUMNAS.length} className="px-4 py-3 text-muted-foreground">
-                              Sin deudas registradas en este padrón.
-                            </td>
-                          </tr>
-                        )}
-
-                        {(padron.deudas ?? []).map((deuda) => (
-                          <tr key={deuda.id} className="border-b border-border last:border-b-0">
-                            <td className="px-4 py-2.5">
-                              <span className="block">{deuda.tributo ?? (deuda.tributos_informados ? `Códigos: ${deuda.tributos_informados}` : SIN_DATO)}</span>
-                              <span className="block text-xs text-muted-foreground">{deuda.fuente ?? SIN_DATO}</span>
-                            </td>
-                            <td className="px-4 py-2.5">
-                              {deuda.clasificaciones_deudor.length > 0
-                                ? <ul className="space-y-1">{deuda.clasificaciones_deudor.map(clase => <li key={clase.codigo} className="font-medium">{clase.nombre}</li>)}</ul>
-                                : <span className="text-muted-foreground">Sin clasificación</span>}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <span className="block">{deuda.clasificaciones_deudor.length > 0
-                                ? deuda.clasificaciones_deudor.map(clase => `${clase.nombre}: ${clase.segmento?.nombre ?? 'Sin segmento'}`).join(' · ')
-                                : deuda.segmentos_mora.map(segmento => segmento.nombre).join(' · ') || SIN_DATO}</span>
-                              <span className="block text-xs text-muted-foreground tabular-nums">
-                                {deuda.dias_mora === null ? SIN_DATO : formatearDiasMora(deuda.dias_mora)}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
-                              {formatearFecha(deuda.fecha_primera_vencida)}
-                            </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
-                              {formatearImporte(deuda.importe_total)}
-                            </td>
-                            <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                              {formatearImporte(deuda.importe_vencido)}
-                              {deuda.institucional && <span className="mt-1 block text-xs font-normal text-muted-foreground">Pendientes consultados: {formatearFechaHora(deuda.actualizado_institucional_en)}</span>}
-                            </td>
-                          </tr>
-                        ))}
-                        <tr className="border-b border-border last:border-b-0">
-                          <td colSpan={COLUMNAS.length} className="px-4 py-3">
-                            <details className="mb-4">
-                              <summary className="cursor-pointer font-medium">Ver datos de pendientes y contactos del padrón</summary>
-                              <div className="mt-4 max-w-3xl space-y-6">
-                                <DireccionPadron datos={padron} />
-                                <ContactosPanel ambito="padrones" entidadId={padron.id} soloLectura />
-                                {padron.deudas.map(deuda => <DatosPendientes key={deuda.id} datos={deuda} />)}
-                              </div>
-                            </details>
-                            <CobrosPadronDesplegable padronId={padron.id} />
-                          </td>
-                        </tr>
-                      </Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <LineaTiempo key={contribuyente.id} contribuyenteId={contribuyente.id} padronIds={padrones.map(p => p.id)} />
+          </header>
+          <Tabs value={tab} onValueChange={valor => {
+            setTab(valor)
+            if (valor === 'facturas' || valor === 'convenios') {
+              setPendientesVisitados(prev => prev[valor] ? prev : { ...prev, [valor]: true })
+            }
+          }} className="ficha-cuenta" activationMode="manual">
+            <TabsList aria-label="Perfil del contribuyente" className="flex w-full justify-start rounded-none border-0 border-b bg-transparent p-0">
+              {pestanas.map(([valor, texto, Icono]) => <TabsTrigger key={valor} value={valor} className="flex items-center gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none focus-visible:-outline-offset-2"><Icono className="size-4" aria-hidden />{texto}</TabsTrigger>)}
+            </TabsList>
+          <TabsContent value="padrones" forceMount hidden={tab !== 'padrones'}>
+            <div className="space-y-4">{padrones.map(p => <FichaPadron key={p.id} padron={p} informados={informados} />)}
+              {[...informados].filter(([clave]) => !locales.has(clave)).map(([clave, f]) => <article key={clave} className="space-y-3 rounded-md border bg-card px-5 py-4">
+                <h4 className="font-heading text-xl font-semibold">Padrón {f.NUMERO_PADRON ?? `CM ${f.CM}`}</h4>
+                <p className="text-sm text-muted-foreground">{[f.origen, `CM ${f.CM}`, f.MATRICULA && `Matrícula ${f.MATRICULA}`, 'Informado por documento'].filter(Boolean).join(' · ')}</p>
+                <div className="flex flex-wrap gap-x-8 gap-y-3"><Cifra etiqueta="Importe informado" valor={formatearImporte(f.IMPORTE_DEUDA)} /><Cifra etiqueta="Facturas vencidas" valor={f.CANT_FACT_VENC ?? SIN_DATO} />
+                  {f.DEUDA_DESDE && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(f.DEUDA_DESDE) ? formatearFecha(f.DEUDA_DESDE) : 'Fecha a verificar'} />}</div>
+              </article>)}
+              {consultandoPendientes
+                ? <CargandoConsulta icono={MapPin} mensaje="Consultando padrones en la API…" />
+                : respuesta && !respuesta.filas
+                  ? <div className="flex flex-wrap items-center gap-3">
+                      <p role="alert">No se pudieron consultar los padrones en la API.</p>
+                      <Button variant="outline" size="sm" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button>
+                    </div>
+                  : !padrones.length && !informados.size && <p>El contribuyente no tiene padrones registrados en cartera.</p>}
+            </div>
+          </TabsContent>
+          <TabsContent value="gestiones"><GestionesPerfil persona={contribuyente} padrones={padrones} /></TabsContent>
+          <TabsContent value="cobros" forceMount hidden={tab !== 'cobros'}>
+            <CobrosPerfil persona={contribuyente} padrones={padrones} primerVencimiento={primerVencimiento} />
+          </TabsContent>
+          {(['facturas', 'convenios'] as const).map(tipo => <TabsContent key={tipo} value={tipo}
+            forceMount={pendientesVisitados[tipo] ? true : undefined} hidden={tab !== tipo}>
+            {contribuyente.documento?.trim()
+               ? tipo === 'facturas' ? <PendientesContribuyente tipo={tipo} consulta={pendientes} /> : <ConveniosPerfil id={contribuyente.id} />
+              : <p className="text-sm text-muted-foreground">El contribuyente no tiene documento asociado.</p>}
+          </TabsContent>)}
+          </Tabs>
         </>
       )}
     </div>
   )
 }
 
-type Evento =
-  | { tipo: 'gestion'; clave: string; orden: string; id: number; fecha: string; titulo: string; responsable: string; estado: string }
-  | { tipo: 'cobro'; clave: string; orden: string; fecha: string | null; dia: string; titulo: string; importe: string | null }
+type CobroConsultado = { numero_cobro: string; fecha_cobro: string; importe_informado: string | null; motivo_anulacion: string | null }
+type ConsultaCobros = { padrones: Record<string, CobroConsultado[]>; consultado_en: string; desde: string; hasta: string }
 
-type RespuestaCobros = { data: { id: number; fecha_cobro: string; hora_cobro: string | null; importe_informado: string | null }[]; fuente: { nombre: string } | null }
+type PropsPerfil = { persona: ContribuyenteDetalle; padrones: PadronDetalle[] }
 
-/** Clave ordenable en hora local; las gestiones vienen en UTC y los cobros en fecha y hora local. */
-const claveLocal = (fecha: Date) => new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000).toISOString().slice(0, 19)
-
-// ponytail: primera página de gestiones (100) y de cobros por padrón (10); paginar si una ficha llega a tener más.
-function LineaTiempo({ contribuyenteId, padronIds }: { contribuyenteId: number; padronIds: number[] }) {
-  const [gestionSeleccionada, setGestionSeleccionada] = useState<number | null>(null)
+function GestionesPerfil({ persona, padrones }: PropsPerfil) {
+  const [gestiones, setGestiones] = useState<Gestion[]>()
+  const [errorGestiones, setErrorGestiones] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [eventos, setEventos] = useState<Evento[] | null>(null)
-  const [error, setError] = useState(false)
-  const padrones = padronIds.join(',')
-
+  const [seleccion, setSeleccion] = useState<number | null>(null)
   useEffect(() => {
-    const controlador = new AbortController()
-    setError(false)
-    const { signal } = controlador
-    const cargar = async () => {
-      const [gestiones, ...cobros] = await Promise.all([
-        api.get<RespuestaGestiones>(`/gestiones?contribuyente_id=${contribuyenteId}&per_page=100`, { signal }),
-        ...(padrones ? padrones.split(',') : []).map(id => api.get<RespuestaCobros>(`/padrones/${id}/cobros`, { signal })),
-      ])
-      const lista: Evento[] = [
-        ...gestiones.data.map((g): Evento => ({
-          tipo: 'gestion', clave: `g${g.id}`, orden: claveLocal(new Date(g.fecha_hora)), id: g.id, fecha: g.fecha_hora,
-          titulo: [g.tipo_accion?.nombre ?? 'Gestión', g.canal?.nombre].filter(Boolean).join(' · '),
-          responsable: g.usuario?.nombre ?? SIN_DATO, estado: g.estado,
-        })),
-        ...cobros.flatMap(r => r.data.map((c): Evento => ({
-          tipo: 'cobro', clave: `c${c.id}`, orden: `${c.fecha_cobro}T${c.hora_cobro ?? '00:00:00'}`,
-          fecha: c.hora_cobro ? `${c.fecha_cobro}T${c.hora_cobro}` : null, dia: c.fecha_cobro,
-          titulo: `Cobro informado${r.fuente ? ` · ${r.fuente.nombre}` : ''}`, importe: c.importe_informado,
-        }))),
-      ]
-      // Un mismo cobro puede venir en varios padrones.
-      const unicos = [...new Map(lista.map(e => [e.clave, e])).values()]
-      unicos.sort((a, b) => b.orden.localeCompare(a.orden))
-      if (!signal.aborted) setEventos(unicos)
+    const abort = new AbortController()
+    async function cargar() {
+      const lista: Gestion[] = []
+      for (let page = 1; ; page++) {
+        const r = await api.get<RespuestaGestiones>(`/gestiones?contribuyente_id=${persona.id}&per_page=100&page=${page}`, { signal: abort.signal })
+        lista.push(...r.data)
+        if (page >= r.meta.last_page || !r.data.length) break
+      }
+      if (!abort.signal.aborted) { setGestiones(lista); setErrorGestiones(false) }
     }
-    cargar().catch(() => { if (!signal.aborted) setError(true) })
-    return () => controlador.abort()
-  }, [contribuyenteId, padrones, revision])
-
-  return (
-    <div className="space-y-6">
-      {(['gestion', 'cobro'] as const).map(tipo => <section key={tipo} className="space-y-3" aria-label={tipo === 'gestion' ? 'Gestiones realizadas' : 'Cobros informados'}>
-      <h3 className="text-base font-semibold">{tipo === 'gestion' ? 'Gestiones realizadas' : 'Cobros informados'}</h3>
-      {error && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las gestiones y los cobros.</p>}
-      {!error && !eventos && <Skeleton role="status" aria-label={tipo === 'gestion' ? 'Cargando gestiones' : 'Cargando cobros'} className="h-24 w-full" />}
-      {eventos && !eventos.some(evento => evento.tipo === tipo) && <p className="text-sm text-muted-foreground">{tipo === 'gestion' ? 'Sin gestiones realizadas.' : 'Sin cobros informados.'}</p>}
-      {eventos && eventos.some(evento => evento.tipo === tipo) && (
-        <ol className="divide-y divide-border border-y border-border bg-card text-sm">
-          {eventos.filter(evento => evento.tipo === tipo).map(evento => {
-            const contenido = <>
-              <div className="w-24 shrink-0">{evento.tipo === 'cobro' && !evento.fecha ? <span className="tabular-nums">{formatearFecha(evento.dia)}</span> : <FechaHora valor={evento.fecha} />}</div>
-              {evento.tipo === 'gestion'
-                ? <NotePencil className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Gestión" />
-                : <Receipt className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Cobro" />}
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{evento.titulo}</p>
-                {evento.tipo === 'gestion' && <p className="text-xs text-muted-foreground">{evento.responsable}</p>}
-              </div>
-              {evento.tipo === 'gestion'
-                ? <EstadoGestion estado={evento.estado} />
-                : <span className="font-mono tabular-nums">{formatearImporte(evento.importe)}</span>}
-            </>
-            return (
-              <li key={evento.clave}>
-                {evento.tipo === 'gestion'
-                  ? <button type="button" onClick={() => setGestionSeleccionada(evento.id)} aria-label={`Ver detalle: ${evento.titulo}`} className="flex w-full items-start gap-4 px-4 py-2.5 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">{contenido}</button>
-                  : <div className="flex items-start gap-4 px-4 py-2.5">{contenido}</div>}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      </section>)}
-      <DetalleGestionPanel gestionId={gestionSeleccionada} onCerrar={() => setGestionSeleccionada(null)} onActualizada={() => setRevision(valor => valor + 1)} />
-    </div>
-  )
+    cargar().catch(() => { if (!abort.signal.aborted) setErrorGestiones(true) })
+    return () => abort.abort()
+  }, [persona.id, revision])
+  const deudas = new Set(padrones.flatMap(p => p.deudas.map(d => d.id)))
+  const generales = gestiones?.filter(g => !deudas.has(g.deuda?.id))
+  return <section className="space-y-4">
+    {errorGestiones ? <p role="alert">No se pudieron cargar las gestiones. <Button variant="outline" onClick={() => setRevision(r => r + 1)}><ArrowClockwise aria-hidden />Reintentar</Button></p> : !gestiones && <p role="status">Cargando gestiones…</p>}
+    {gestiones?.length === 0 && <p>Sin gestiones realizadas.</p>}
+    {padrones.map(p => {
+      const filas = gestiones?.filter(g => p.deudas.some(d => d.id === g.deuda?.id))
+      return filas?.length ? <div key={p.id} className="rounded-md border bg-card"><GestionesPadron titulo={`Padrón ${p.numero_padron ?? `CM ${p.cm}`}`} gestiones={filas} seleccionar={setSeleccion} /></div> : null
+    })}
+    {!!generales?.length && <GestionesPadron titulo="Gestiones generales del contribuyente" gestiones={generales} seleccionar={setSeleccion} />}
+    <DetalleGestionPanel gestionId={seleccion} onCerrar={() => setSeleccion(null)} onActualizada={() => setRevision(r => r + 1)} />
+  </section>
 }
 
-function CobrosPadronDesplegable({ padronId }: { padronId: number }) {
-  const [abierto, setAbierto] = useState(false)
-  return <details onToggle={e => setAbierto(e.currentTarget.open)}>
-    <summary className="cursor-pointer font-medium">Ver cobros informados de este padrón</summary>
-    {abierto && <div className="mt-4 max-w-3xl"><CobrosInformados key={padronId} padronId={padronId} /></div>}
-  </details>
+function CobrosPerfil({ persona, padrones, primerVencimiento }: PropsPerfil & { primerVencimiento: string }) {
+  const [consulta, setConsulta] = useState<ConsultaCobros>()
+  const [procesando, setProcesando] = useState(false)
+  const peticionCobros = useRef<AbortController | null>(null)
+  const [cancelada, setCancelada] = useState(false)
+  useEffect(() => () => peticionCobros.current?.abort(), [])
+  const [error, setError] = useState('')
+  const [desdeElegido, setDesde] = useState<string>()
+  const desde = desdeElegido ?? primerVencimiento
+  const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Montevideo' }).format(new Date())
+  const [hasta, setHasta] = useState(hoy)
+  const motivo = !persona.documento?.trim() ? 'El contribuyente no tiene documento asociado.' : ''
+  const errorPeriodo = !desde || !hasta ? 'Seleccioná ambas fechas para consultar cobros.' : desde > hasta ? 'Desde no puede ser posterior a Hasta.' : hasta > hoy ? 'Hasta no puede ser posterior a hoy.' : ''
+  async function consultar() {
+    if (peticionCobros.current || motivo || errorPeriodo) return
+    const controlador = new AbortController()
+    peticionCobros.current = controlador
+    setProcesando(true); setError(''); setCancelada(false)
+    try {
+      const datos = await api.get<ConsultaCobros>(`/contribuyentes/${persona.id}/consulta-cobros?${new URLSearchParams({ desde, hasta })}`, { signal: controlador.signal })
+      if (!controlador.signal.aborted) setConsulta(datos)
+    } catch (e) {
+      if (!controlador.signal.aborted) setError(e instanceof Error ? e.message : 'No se pudieron consultar los cobros.')
+    } finally {
+      if (peticionCobros.current === controlador) { peticionCobros.current = null; setProcesando(false) }
+    }
+  }
+  const cantidad = consulta ? Object.values(consulta.padrones).flat().length : 0
+  const accionCobros = <div className="space-y-3">
+    {motivo ? <p className="text-sm text-muted-foreground">{motivo}</p> : <fieldset className="space-y-2"><legend className="text-sm font-medium">Último cobro por padrón</legend>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1"><Label htmlFor="cobros-desde">Desde</Label><DatePicker id="cobros-desde" etiqueta="Desde" value={desde} onChange={setDesde} hasta={hoy} disabled={procesando} /></div>
+        <div className="grid gap-1"><Label htmlFor="cobros-hasta">Hasta</Label><DatePicker id="cobros-hasta" etiqueta="Hasta" value={hasta} onChange={setHasta} hasta={hoy} disabled={procesando} /></div>
+        <Button variant="outline" className="h-10" disabled={procesando || !!errorPeriodo} onClick={consultar}>{procesando ? <CircleNotch className="motion-safe:animate-spin" aria-hidden /> : error ? <ArrowClockwise aria-hidden /> : <MagnifyingGlass aria-hidden />}{procesando ? 'Consultando…' : error ? 'Reintentar consulta de cobros' : padrones.length > 1 ? 'Consultar cobros de todos los padrones' : 'Consultar cobros'}</Button>
+        {procesando && <Button type="button" variant="outline" className="h-10" onClick={() => { peticionCobros.current?.abort(); setCancelada(true) }}><X aria-hidden />Cancelar consulta</Button>}
+      </div>{errorPeriodo && <p role="status" className="text-sm text-muted-foreground">{errorPeriodo}</p>}</fieldset>}
+    {cancelada && <p role="status" className="text-sm text-muted-foreground">Consulta cancelada.{consulta && ' Se conserva el resultado anterior.'}</p>}
+    {error && <p role="alert" className="border-l-2 border-destructive px-3 py-2 text-sm">No se pudo completar la consulta. {error}</p>}
+    <div role="status" className="empty:hidden">{consulta && !procesando && !error && <p className="rounded-sm bg-muted px-3 py-2 text-sm font-medium">{cantidad === 0 ? 'No se encontraron cobros' : cantidad === 1 ? 'Se encontró 1 cobro' : `Se encontraron ${cantidad} cobros`} del {formatearFecha(consulta.desde)} al {formatearFecha(consulta.hasta)}.</p>}</div>
+  </div>
+  if (!padrones.length) return <p>El contribuyente no tiene padrones asociados.</p>
+  return <section aria-labelledby="titulo-cobros-perfil" className="space-y-4 rounded-md border bg-card px-4 py-5 sm:px-6">
+      <h3 id="titulo-cobros-perfil" className="font-heading text-lg font-semibold">Cobros</h3>
+      {accionCobros}
+      {padrones.map(p => {
+        const cobros = consulta?.padrones[p.id]
+        return cobros?.length ? <section key={p.id} className="space-y-2 border-t pt-4 text-sm">
+          <h4 className="font-semibold">Padrón {p.numero_padron ?? `CM ${p.cm}`}</h4>
+          <ul className="divide-y">{cobros.map(c => <li className="flex flex-wrap items-baseline gap-x-5 gap-y-1 py-2" key={`${c.numero_cobro}/${c.fecha_cobro}`}><span>{formatearFecha(c.fecha_cobro)}</span><span>Cobro n.º {c.numero_cobro}</span><strong className="tabular-nums">{formatearSinMoneda(c.importe_informado)}</strong>{c.motivo_anulacion && <span>{c.motivo_anulacion}</span>}</li>)}</ul>
+        </section> : null
+      })}
+  </section>
+}
+
+function FichaPadron({ padron, informados }: { padron: PadronDetalle; informados: Map<string, Fila> }) {
+  const institucional = padron.deudas.some(d => d.institucional)
+  return <article className="space-y-4" aria-labelledby={`padron-${padron.id}`}><div className="divide-y divide-border rounded-md border bg-card">
+    <header className="space-y-1 px-4 py-4 sm:px-6">
+      <div className="flex flex-wrap items-baseline gap-3"><h4 id={`padron-${padron.id}`} className="font-heading text-xl font-semibold">Padrón {padron.numero_padron ?? `CM ${padron.cm}`}</h4>
+        {padron.estado && <span className="text-sm text-muted-foreground">{etiquetaEstado(padron.estado)}</span>}</div>
+       <p className="text-sm text-muted-foreground">{[padron.numero_padron && `CM ${padron.cm}`, padron.pad_tipo && `Tipo de padrón: ${institucional ? padron.pad_tipo : etiquetaTipoPadron(padron.pad_tipo)}`, padron.matricula && `Matrícula ${padron.matricula}`].filter(Boolean).join(' · ')}</p>
+      <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-2 empty:hidden">
+        {(padron.direccion || padron.numero_puerta) && <Dato etiqueta="Dirección" valor={[padron.direccion, padron.numero_puerta].filter(Boolean).join(' ')} />}
+        <ContactosPanel ambito="padrones" entidadId={padron.id} soloLectura ocultarVacio />
+      </dl>
+    </header>
+    {padron.deudas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Sin deudas registradas en este padrón.</p>}
+    {padron.deudas.map((d, i) => <section key={d.id} className="space-y-4 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h5 className="font-semibold">Deuda registrada{padron.deudas.length > 1 && ` ${i + 1}`}</h5>
+        <p className="inline-flex items-baseline gap-2 rounded-sm bg-marca/10 px-3 py-1 text-marca-texto">
+          <span className="text-sm">Origen:</span>
+          <strong className="font-heading text-lg font-semibold">{d.fuente?.trim() || 'No informado'}</strong>
+        </p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+            <Cifra etiqueta="Deuda registrada en cartera" valor={formatearImporte(d.importe_vencido)} />
+            {informados.has(clavePadron(d.fuente, padron.cm)) && <Cifra etiqueta="Importe informado por documento" valor={formatearImporte(informados.get(clavePadron(d.fuente, padron.cm))?.IMPORTE_DEUDA)} />}
+            {d.fecha_primera_vencida && <Cifra etiqueta="Primer vencimiento" valor={fechaValidaMora(d.fecha_primera_vencida) ? formatearFecha(d.fecha_primera_vencida) : 'Fecha a verificar'} />}
+            {d.dias_mora != null && <Cifra etiqueta="Antigüedad de la mora" valor={formatearDiasMora(d.dias_mora)} />}
+          </div>
+          <dl className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            <Dato etiqueta="Tributos" valor={d.tributo ?? d.tributos_informados} />
+            <Dato etiqueta="Clasificación del deudor" valor={d.clasificaciones_deudor.map(c => c.nombre).join(' · ') || 'Sin clasificación'} />
+            <Dato etiqueta="Segmento" valor={(d.clasificaciones_deudor.length ? d.clasificaciones_deudor.map(c => (d.clasificaciones_deudor.length > 1 ? `${c.nombre}: ` : '') + (c.segmento?.nombre ?? 'Sin segmento')) : d.segmentos_mora.map(s => s.nombre)).join(' · ') || 'Sin segmento'} />
+            {d.importe_total != null && <Dato etiqueta="Deuda total" valor={formatearImporte(d.importe_total)} />}
+          </dl>
+          {d.actualizado_institucional_en && <p className="text-xs text-muted-foreground">Consulta: {formatearFechaHora(d.actualizado_institucional_en)}</p>}
+        </div>
+        <DatosPendientes datos={d} soloInformados />
+      </div>
+    </section>)}
+    </div>
+  </article>
 }
 
 function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string | null; mono?: boolean }) {

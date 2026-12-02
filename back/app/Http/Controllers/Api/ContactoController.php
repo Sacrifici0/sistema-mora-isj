@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contacto;
+use App\Models\Auditoria;
 use App\Models\Contribuyente;
 use App\Models\Padron;
 use App\Services\Auditoria\Auditor;
@@ -33,6 +34,29 @@ class ContactoController extends Controller
         }
 
         return response()->json($consulta->with(['fuente:id,nombre', 'origenes.fuente:id,nombre', 'origenes.padron:id,cm'])->orderBy('id')->get());
+    }
+
+    public function historial(Contribuyente $contribuyente)
+    {
+        $contactos = $contribuyente->contactos()->orderBy('id')->get();
+        $eventos = Auditoria::where('entidad', 'contactos')->whereIn('entidad_id', $contactos->modelKeys())
+            ->where('resultado', Auditor::EXITOSA)->whereIn('tipo_operacion', [Auditor::CREAR, Auditor::ACTUALIZAR, Auditor::ELIMINAR])
+            ->with('usuario:id,name')->orderBy('id')->get()->groupBy('entidad_id');
+
+        return response()->json($contactos->map(function ($c) use ($eventos) {
+            $historial = $eventos->get($c->id, collect());
+            $alta = $historial->firstWhere('tipo_operacion', Auditor::CREAR);
+            return [
+                'id' => $c->id, 'valor' => $c->valor, 'estado' => $c->estado,
+                'creador' => $alta?->usuario?->name ?? (!$alta && $c->clave_institucional ? 'Importado' : 'Creador no registrado'),
+                'eventos' => $historial->map(function ($a) {
+                    $baja = $a->tipo_operacion === Auditor::ELIMINAR || $a->accion === 'Dar de baja contacto';
+                    return ['id' => $a->id, 'fecha' => $a->fecha_hora, 'responsable' => $a->usuario?->name ?? ($a->fuente === 'SISTEMA' ? 'Sistema' : 'Responsable no registrado'),
+                        'accion' => $baja ? 'Baja' : ($a->tipo_operacion === Auditor::CREAR ? 'Alta' : ($a->accion === 'Reactivar contacto' ? 'Reactivación' : 'Edición')),
+                        'motivo' => $baja ? ($a->valores_despues['motivo_baja'] ?? null) : null];
+                })->values(),
+            ];
+        }))->header('Cache-Control', 'no-store');
     }
 
     public function store(Request $request, string $ambito, int $entidad)
@@ -73,9 +97,14 @@ class ContactoController extends Controller
         });
     }
 
-    public function destroy(Contacto $contacto)
+    public function destroy(Request $request, Contacto $contacto)
     {
-        DB::transaction(function () use ($contacto) {
+        $motivo = $request->validate(['motivo_baja' => 'required|string|max:255'], [
+            'motivo_baja.required' => 'Indicá el motivo de la baja.',
+            'motivo_baja.string' => 'El motivo debe ser un texto.',
+            'motivo_baja.max' => 'El motivo no puede superar los 255 caracteres.',
+        ])['motivo_baja'];
+        DB::transaction(function () use ($contacto, $motivo) {
             DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
             $contacto = Contacto::lockForUpdate()->findOrFail($contacto->id);
             if ($contacto->estado !== 'activo') {
@@ -83,8 +112,31 @@ class ContactoController extends Controller
             }
             $antes = $contacto->toArray();
             $contacto->fill(['estado' => 'baja', 'fecha_baja' => now(), 'principal' => false,
-                'motivo_baja' => 'Eliminado por el usuario.', 'modificado_manualmente' => true])->save();
-            app(Auditor::class)->registrar(Auditor::ELIMINAR, 'contactos', $contacto->id, $antes, $contacto->toArray());
+                'motivo_baja' => $motivo, 'modificado_manualmente' => true])->save();
+            app(Auditor::class)->registrar(Auditor::ACTUALIZAR, 'contactos', $contacto->id, $antes, $contacto->toArray(), accion: 'Dar de baja contacto');
+        });
+
+        return response()->noContent();
+    }
+
+    public function reactivar(Contacto $contacto)
+    {
+        DB::transaction(function () use ($contacto) {
+            DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+            $contacto = Contacto::lockForUpdate()->findOrFail($contacto->id);
+            if ($contacto->estado === 'activo') {
+                return;
+            }
+            abort_unless($contacto->estado === 'baja', 422, 'El contacto no está dado de baja.');
+            if ($contacto->contribuyente_id) {
+                $this->sinDuplicados('contribuyente_id', $contacto->contribuyente_id, $contacto->toArray(), $contacto->id);
+            }
+            foreach ($contacto->origenes()->pluck('padron_id')->push($contacto->padron_id)->filter()->unique() as $padronId) {
+                $this->sinDuplicados('padron_id', $padronId, $contacto->toArray(), $contacto->id);
+            }
+            $antes = $contacto->toArray();
+            $contacto->fill(['estado' => 'activo', 'principal' => false, 'fecha_baja' => null, 'motivo_baja' => null, 'modificado_manualmente' => true])->save();
+            app(Auditor::class)->registrar(Auditor::ACTUALIZAR, 'contactos', $contacto->id, $antes, $contacto->toArray(), accion: 'Reactivar contacto');
         });
 
         return response()->noContent();

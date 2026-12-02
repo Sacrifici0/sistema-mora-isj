@@ -35,17 +35,20 @@ function EstadoCampo({ estado }: { estado: string | undefined }) {
   return <span className="block text-xs text-muted-foreground">{estado === 'invalido' ? 'Valor inválido en la última consulta.' : 'No informado en la última consulta.'} Se conserva el último valor válido, si existe.</span>
 }
 
-export function DatosPendientes({ datos }: { datos: DatosDeudaInformada }) {
+export function DatosPendientes({ datos, soloInformados = false }: { datos: DatosDeudaInformada; soloInformados?: boolean }) {
+  const mismoAnio = soloInformados && datos.anio_desde != null && datos.anio_desde === datos.anio_hasta && [datos.estado_campos_institucionales?.anio_desde, datos.estado_campos_institucionales?.anio_hasta].every(e => !e || e === 'informado')
+  const visibles = Object.entries(campos).filter(([campo]) => !(mismoAnio && campo === 'anio_hasta') && (!soloInformados || datos[campo as keyof typeof campos] != null || datos.estado_campos_institucionales?.[campo] === 'invalido'))
+  if (!visibles.length) return null
   return <section className="space-y-3">
     <h3 className="flex items-center gap-1.5 text-sm font-semibold">
       Datos informados de pendientes
       <Ayuda etiqueta="Sobre los datos de pendientes"><p>Importes informados por la API. No se vuelven a restar créditos ni saldos.</p></Ayuda>
     </h3>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-      {Object.entries(campos).map(([campo, etiqueta]) => {
+      {visibles.map(([campo, etiqueta]) => {
         const valor = datos[campo as keyof typeof campos]
         return <Fragment key={campo}>
-          <dt className="text-muted-foreground">{etiqueta}</dt>
+          <dt className="text-muted-foreground">{mismoAnio && campo === 'anio_desde' ? 'Año de deuda' : etiqueta}</dt>
           <dd className="tabular-nums">{['deuda_facturas', 'saldo_a_favor', 'credito_descontado'].includes(campo)
              ? valor === null ? 'No informado' : formatearSinMoneda(String(valor)) : valor ?? 'No informado'}
             <EstadoCampo estado={datos.estado_campos_institucionales?.[campo]} />

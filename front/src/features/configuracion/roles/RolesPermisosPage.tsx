@@ -64,7 +64,7 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Permisos por rol. Las casillas editables se guardan con el botón Guardar cambios.</caption>
         <thead className="tabla-encabezado"><tr><th scope="col" className="min-w-60 px-3 py-2.5">Permiso</th>
-          {matriz.roles.map(rol => <th key={rol.id} scope="col" className="min-w-28 px-3 py-2.5 text-center">{etiquetaRol(rol.nombre)}{rol.protegido && <span className="block text-xs font-normal text-muted-foreground">Protegido</span>}</th>)}
+          {matriz.roles.map(rol => <th key={rol.id} scope="col" className="min-w-28 px-3 py-2.5 text-center">{etiquetaRol(rol.nombre)}</th>)}
         </tr></thead>
         <tbody>{matriz.permisos.map(permiso => <tr key={permiso.nombre} className="border-t border-border">
           <th scope="row" className="px-3 py-3 font-normal">{permiso.descripcion}{permiso.protegido && <span className="block text-xs text-muted-foreground">Exclusivo del Administrador</span>}</th>
@@ -72,7 +72,7 @@ function EditorMatriz({ inicial, onRecargar }: { inicial: MatrizPermisos; onReca
             const marcado = (seleccion[rol.id] ?? rol.permisos).includes(permiso.nombre)
             const protegido = rol.protegido || permiso.protegido
             return <td key={rol.id} className="px-3 py-3 text-center">
-              {protegido ? <span aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}, ${marcado ? 'permitido' : 'no permitido'}, protegido`} className="text-muted-foreground">{marcado ? 'Sí' : 'No'}</span>
+              {protegido ? <span aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}, ${marcado ? 'permitido' : 'no permitido'}, solo lectura`} className="text-muted-foreground">{marcado ? 'Sí' : 'No'}</span>
                 : <Checkbox className="mx-auto" checked={marcado} disabled={guardando || conflicto} aria-label={`${permiso.descripcion}: ${etiquetaRol(rol.nombre)}`}
                   onCheckedChange={valor => setSeleccion(actual => {
                     const permisos = actual[rol.id] ?? rol.permisos

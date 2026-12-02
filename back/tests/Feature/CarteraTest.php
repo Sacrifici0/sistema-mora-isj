@@ -86,6 +86,24 @@ class CarteraTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_la_busqueda_numerica_prioriza_el_cm_antes_del_orden_elegido(): void
+    {
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $tributo = Tributo::factory()->create();
+        $rango = RangoMora::factory()->temprana()->create();
+        $this->deudaDe('Otro campo 4822', '3118797', $tributo, $rango, 100, 100);
+        $this->deudaDe('Coincidencia parcial', '2544822', $tributo, $rango, 80, 80);
+        $this->deudaDe('Primer prefijo', '4822511', $tributo, $rango, 40, 40);
+        $this->deudaDe('Segundo prefijo', '4822041', $tributo, $rango, 60, 60);
+        $this->deudaDe('Coincidencia exacta', '4822', $tributo, $rango, 20, 20);
+
+        $porMora = $this->getJson('/api/cartera?q=4822')->assertOk()->json('data');
+        $this->assertSame(['4822', '4822041', '4822511', '2544822', '3118797'], array_column($porMora, 'cm'));
+
+        $porImporte = $this->getJson('/api/cartera?q=4822&orden=importe&direccion=asc')->assertOk()->json('data');
+        $this->assertSame(['4822', '4822511', '4822041', '2544822', '3118797'], array_column($porImporte, 'cm'));
+    }
+
     public function test_el_resumen_agrega_por_segmento(): void
     {
         $this->cargarCartera();
@@ -168,6 +186,11 @@ class CarteraTest extends TestCase
 
         $this->assertNotNull($fila['ultima_gestion']);
         $this->assertStringStartsWith('2026-10-05', $fila['ultima_gestion']);
+        $this->getJson('/api/cartera?con_gestion=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $deuda->id);
+        $sinGestion = $this->getJson('/api/cartera?con_gestion=0')->assertOk()->assertJsonCount(2, 'data')->json('data');
+        $this->assertNotContains($deuda->id, array_column($sinGestion, 'id'));
+        $this->getJson('/api/cartera/resumen?con_gestion=1')->assertOk()->assertJsonPath('padrones', 1);
+        $this->getJson('/api/cartera/resumen?con_gestion=0')->assertOk()->assertJsonPath('padrones', 2);
     }
 
     

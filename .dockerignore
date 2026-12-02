@@ -1,4 +1,5 @@
 .git
+.env
 docs
 back/vendor
 back/.env

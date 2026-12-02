@@ -2,10 +2,8 @@ import {
   ArrowsClockwise,
   ChartBar,
   ChartLineUp,
-  ClipboardText,
   ClockCounterClockwise,
   Clock,
-  Coins,
   FileText,
   Gear,
   Handshake,
@@ -19,13 +17,16 @@ import {
   type Icon,
 } from '@phosphor-icons/react'
 import { pestanasConfiguracion } from '../../features/configuracion/permisos.ts'
+import { Money } from '@phosphor-icons/react'
 
 const iconosConfiguracion: Record<(typeof pestanasConfiguracion)[number]['valor'], Icon> = {
   'clasificaciones-mora': ChartBar,
   'tipos-accion': ListChecks,
+  canales: PaperPlaneTilt,
   usuarios: Users,
   'roles-permisos': ShieldCheck,
   sincronizacion: Clock,
+  'seguimiento-cobros': Money,
 }
 
 export type ItemNav = {
@@ -65,7 +66,6 @@ export function itemsVisibles(items: ItemNav[], puede: (ruta: string) => boolean
 export const navegacion: ItemNav[] = [
   { clave: 'cartera', etiqueta: 'Cartera', icono: House, ruta: '/cartera', prefijos: ['/contribuyentes'] },
   { clave: 'gestiones', etiqueta: 'Gestiones', icono: PhoneCall, ruta: '/gestiones', permiso: 'ver_cartera' },
-  { clave: 'cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/cobros', permiso: 'ver_cartera' },
   { clave: 'convenios', etiqueta: 'Convenios', icono: Handshake },
   { clave: 'notificaciones', etiqueta: 'Notificaciones', icono: PaperPlaneTilt },
   { clave: 'aprobaciones', etiqueta: 'Aprobaciones', icono: SealCheck },
@@ -73,13 +73,7 @@ export const navegacion: ItemNav[] = [
   { clave: 'seguimiento', etiqueta: 'Seguimiento', icono: ChartLineUp, ruta: '/seguimiento', permiso: 'ver_seguimiento' },
   { clave: 'tablero', etiqueta: 'Tablero', icono: ChartBar },
   { clave: 'auditoria', etiqueta: 'Auditoría', icono: ClockCounterClockwise, ruta: '/auditoria', permiso: 'ver_auditoria' },
-  {
-    clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, permiso: 'ver_sincronizacion',
-    hijos: [
-      { clave: 'sincronizacion-pendientes', etiqueta: 'Pendientes', icono: ClipboardText, ruta: '/sincronizacion/pendientes' },
-      { clave: 'sincronizacion-cobros', etiqueta: 'Cobros', icono: Coins, ruta: '/sincronizacion/cobros' },
-    ],
-  },
+  { clave: 'sincronizacion', etiqueta: 'Sincronización', icono: ArrowsClockwise, ruta: '/sincronizacion/pendientes', permiso: 'ver_sincronizacion' },
   { clave: 'usuarios', etiqueta: 'Usuarios', icono: Users },
   {
     clave: 'configuracion', etiqueta: 'Configuración', icono: Gear,

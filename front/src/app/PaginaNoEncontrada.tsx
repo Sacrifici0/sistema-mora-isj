@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, FolderOpen, MagnifyingGlass } from '@phosphor-icons/react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { useVolver } from '@/shared/lib/useVolver'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/shared/auth/useAuth'
 import { destinoInicial } from '@/shared/auth/accesos'
@@ -7,15 +8,8 @@ import { destinoInicial } from '@/shared/auth/accesos'
 export function PaginaNoEncontrada() {
   const { usuario } = useAuth()
   const inicio = usuario ? destinoInicial(usuario) : '/ingresar'
-  const navegar = useNavigate()
+  const volver = useVolver(inicio)
   const { pathname } = useLocation()
-  const volver = () => {
-    if (typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) {
-      void navegar(-1)
-    } else {
-      void navegar(inicio, { replace: true })
-    }
-  }
 
   return <section aria-labelledby="titulo-no-encontrada" className="mx-auto grid min-h-[calc(100svh-9rem)] max-w-6xl items-center gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
     <div className="order-2 min-w-0 lg:order-1">

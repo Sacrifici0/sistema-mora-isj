@@ -1,6 +1,7 @@
 import { api } from '@/shared/api/http'
 
 export interface FiltrosFacturas {
+  origen: string
   estado?: string
   vencida?: boolean
   incluir_convenios?: boolean
@@ -15,7 +16,7 @@ export interface RespuestaFacturas {
     cuota: number
     total_cuotas: number
     monto: string
-    moneda: string
+    moneda: string | null
     estado: string
     vencida: boolean | null
     fecha_vencimiento: string | null

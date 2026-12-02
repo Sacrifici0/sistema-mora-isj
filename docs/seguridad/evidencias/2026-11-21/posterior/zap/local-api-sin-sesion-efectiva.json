@@ -1,0 +1,2135 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.0",
+	"@generated": "Sun, 22 Nov 2026 02:32:10",
+	"created": "2026-11-22T02:32:10.797968427Z",
+	"insights":[
+		{
+			"level": "Medium",
+			"reason": "Exceeded High",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "97"
+		},
+		{
+			"level": "Low",
+			"reason": "Exceeded High",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "65"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8080",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "100"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8080",
+			"key": "insight.endpoint.ctype.text/plain",
+			"description": "Percentage of endpoints with content type text/plain",
+			"statistic": "100"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8080",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "100"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8080",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "2"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "90"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "8"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "94"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "5"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8090",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "155"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://host.docker.internal:8080",
+			"@host": "host.docker.internal",
+			"@port": "8080",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 403 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "49995",
+							"uri": "http://host.docker.internal:8080/sistema-mora-imsj/",
+							"nodeName": "http:\/\/host.docker.internal:8080\/sistema-mora-imsj\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "51124"
+				}
+			]
+		},
+		{
+			"@name": "http://host.docker.internal:8090",
+			"@host": "host.docker.internal",
+			"@port": "8090",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "10010",
+					"alertRef": "10010",
+					"alert": "Cookie No HttpOnly Flag",
+					"name": "Cookie No HttpOnly Flag",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>A cookie has been set without the HttpOnly flag, which means that the cookie can be accessed by JavaScript. If a malicious script can be run on this page then the cookie will be accessible and can be transmitted to another site. If this is a session cookie then session hijacking may be possible.</p>",
+					"instances":[ 
+						{
+							"id": "28",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/roles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "Set-Cookie: XSRF-TOKEN",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that the HttpOnly flag is set for all cookies.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://owasp.org/www-community/HttpOnly</p>",
+					"cweid": "1004",
+					"wascid": "13",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "100001",
+					"alertRef": "100001",
+					"alert": "Unexpected Content-Type was returned",
+					"name": "Unexpected Content-Type was returned",
+					"riskcode": "1",
+					"confidence": "3",
+					"riskdesc": "Low (High)",
+					"desc": "<p>A Content-Type of text/html was returned by the server.</p><p>This is not one of the types expected to be returned by an API.</p><p>Raised by the 'Alert on Unexpected Content Types' script</p>",
+					"instances":[ 
+						{
+							"id": "112",
+							"uri": "http://host.docker.internal:8090",
+							"nodeName": "http:\/\/host.docker.internal:8090",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "87",
+							"uri": "http://host.docker.internal:8090/2340065853945387750",
+							"nodeName": "http:\/\/host.docker.internal:8090\/2340065853945387750",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "113",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "49993",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "88",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/2392388811241733784",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/2392388811241733784",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "89",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/8251346364193051633",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/8251346364193051633",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "114",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37290",
+							"uri": "http://host.docker.internal:8090/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37284",
+							"uri": "http://host.docker.internal:8090/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37306",
+							"uri": "http://host.docker.internal:8090/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:8090\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37309",
+							"uri": "http://host.docker.internal:8090/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37294",
+							"uri": "http://host.docker.internal:8090/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37298",
+							"uri": "http://host.docker.internal:8090/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "37312",
+							"uri": "http://host.docker.internal:8090/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:8090\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						}
+					],
+					"count": "14",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "120"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 403 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "49996",
+							"uri": "http://host.docker.internal:8090/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "86",
+							"uri": "http://host.docker.internal:8090/2340065853945387750",
+							"nodeName": "http:\/\/host.docker.internal:8090\/2340065853945387750",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "49997",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "90",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/5926575525760312725",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/5926575525760312725",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "56015",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/actuator/health",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "116",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50002",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50000",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "91",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/7122404972780919327",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/7122404972780919327",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/filtros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/filtros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50001",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/filtros/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/filtros\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/canales?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/canales (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50004",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/canales/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/canales\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "120",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50007",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50010",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "92",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/5906430350084773691",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/5906430350084773691",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/resumen?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/resumen (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50006",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/resumen/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/resumen\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "129",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50013",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50014",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "93",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros/1322359953809875866",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros\/1322359953809875866",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "138",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50012",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "94",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/7196469187565049223",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/7196469187565049223",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "149",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50018",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50019",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "95",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora/868678812924920549",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora\/868678812924920549",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/mora-general?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/mora-general (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50017",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/mora-general/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/mora-general\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/roles-permisos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/roles-permisos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50020",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/roles-permisos/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/roles-permisos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50022",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/sincronizacion/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/sincronizacion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "165",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50024",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50025",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "96",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/7455813572099015255",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/7455813572099015255",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "15",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/roles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50028",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/roles/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "180",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "17",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50030",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "202",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "18",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50034",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "98",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1/5225999892821050378",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1\/5225999892821050378",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "84",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1/contactos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1\/contactos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50033",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1/contactos/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1\/contactos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "97",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/contribuyentes/1610478046307229521",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/contribuyentes\/1610478046307229521",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "221",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50035",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "242",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50038",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "100",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/1/4577729664202179753",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/1\/4577729664202179753",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "19",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/1/acciones-disponibles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/1\/acciones-disponibles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50041",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/1/acciones-disponibles/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/1\/acciones-disponibles\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "99",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/deudas/2580011973803309964",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/deudas\/2580011973803309964",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/facturas?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/facturas (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50040",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/facturas/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/facturas\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "266",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "21",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50044",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "23",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50043",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "101",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/5666936182769865465",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/5666936182769865465",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/filtros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/filtros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50042",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/gestiones/filtros/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/gestiones\/filtros\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/me?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/me (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50047",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/me/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/me\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "295",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "45",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50048",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "322",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "68",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50051",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "103",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/2972355848836500745",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/2972355848836500745",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "69",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/comparacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/comparacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50052",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/comparacion/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/comparacion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "70",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/cortes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/cortes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50050",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/1/cortes/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/1\/cortes\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "102",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/7067864018702682856",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/7067864018702682856",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "67",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/previsualizar?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/previsualizar (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50056",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/muestras/previsualizar/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/muestras\/previsualizar\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "583",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "71",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50058",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3388",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "72",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50059",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "105",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/9219511141551718232",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/9219511141551718232",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "73",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50063",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/cobros/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/cobros\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "74",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/historial-pendientes?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/historial-pendientes (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50065",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/1/historial-pendientes/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/1\/historial-pendientes\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "104",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/padrones/5839358464400037377",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/padrones\/5839358464400037377",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3418",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "75",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50064",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "81",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50068",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "106",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/3181639597357226144",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/3181639597357226144",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3447",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "76",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50070",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3471",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50069",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "108",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/1/2867865604212931345",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/2867865604212931345",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "77",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/1/incidencias?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/incidencias (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50071",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/1/incidencias/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/1\/incidencias\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "107",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/cobros/7748108188364413326",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/cobros\/7748108188364413326",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "78",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/estado?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/estado (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50072",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/estado/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/estado\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3495",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "79",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50076",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3518",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "50077",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "110",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/1/2834462762647020822",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/2834462762647020822",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "80",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/1/incidencias?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/incidencias (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50080",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/1/incidencias/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/1\/incidencias\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "109",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/sincronizacion/importaciones/7197123453956768979",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/sincronizacion\/importaciones\/7197123453956768979",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3544",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "82",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50082",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "111",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion/8600799262266745882",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion\/8600799262266745882",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "83",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion/catalogos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion\/catalogos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "50084",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/tipos-accion/catalogos/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/tipos-accion\/catalogos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "37289",
+							"uri": "http://host.docker.internal:8090/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37283",
+							"uri": "http://host.docker.internal:8090/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37305",
+							"uri": "http://host.docker.internal:8090/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:8090\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37308",
+							"uri": "http://host.docker.internal:8090/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37293",
+							"uri": "http://host.docker.internal:8090/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37297",
+							"uri": "http://host.docker.internal:8090/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37311",
+							"uri": "http://host.docker.internal:8090/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:8090\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "85",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/login",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "419",
+							"otherinfo": ""
+						},
+						{
+							"id": "49998",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/login/",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/login\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "419",
+							"otherinfo": ""
+						}
+					],
+					"count": "149",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "51127"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "187",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/login",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password\nreferer=http://localhost:8090/sistema-mora-imsj/"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=email</p><p>userValue=zaproxy@example.com</p><p>passwordParam=password</p><p>referer=http://localhost:8090/sistema-mora-imsj/</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "70"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "43",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "47",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "54",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "48",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						},
+						{
+							"id": "46",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/roles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "private",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "7"
+				},
+				{
+					"pluginid": "10112",
+					"alertRef": "10112",
+					"alert": "Session Management Response Identified",
+					"name": "Session Management Response Identified",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
+					"instances":[ 
+						{
+							"id": "26",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "35",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "36",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/auditoria/filtros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/auditoria\/filtros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "30",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "27",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "55",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cartera/resumen?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cartera\/resumen (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "37",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "52",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/cobros/1?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/cobros\/1 (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "31",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/clasificaciones-mora?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/clasificaciones-mora (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "42",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/roles-permisos?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/roles-permisos (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "41",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/sincronizacion?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/sincronizacion (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						},
+						{
+							"id": "24",
+							"uri": "http://host.docker.internal:8090/sistema-mora-imsj/api/configuracion/usuarios/roles?q=a&page=1&orden=a&direccion=a&estado=a&desde=a&hasta=a&segmento=a&fuente_id=1&tipo=a&usuario_id=1",
+							"nodeName": "http:\/\/host.docker.internal:8090\/sistema-mora-imsj\/api\/configuracion\/usuarios\/roles (desde,direccion,estado,fuente_id,hasta,orden,page,q,segmento,tipo,usuario_id)",
+							"method": "GET",
+							"param": "XSRF-TOKEN",
+							"attack": "",
+							"evidence": "XSRF-TOKEN",
+							"otherinfo": "cookie:XSRF-TOKEN\ncookie:sistema-de-gestion-de-morosidad-session"
+						}
+					],
+					"count": "12",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>cookie:XSRF-TOKEN</p><p>cookie:sistema-de-gestion-de-morosidad-session</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "1"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}

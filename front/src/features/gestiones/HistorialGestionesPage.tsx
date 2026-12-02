@@ -42,7 +42,7 @@ export function HistorialGestionesPage() {
   return (
     <div className="space-y-4">
       <BarraFiltros>
-        <CampoBusqueda valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="Contribuyente, documento o padrón" />
+        <CampoBusqueda consultaAplicada={filtros.q} valor={busqueda} onCambiar={setBusqueda} onBuscar={q => actualizar({ q })} ayuda="Contribuyente, documento o padrón" />
         <FiltroSelect etiqueta="Responsable" valor={filtros.user_id} opciones={(opciones?.usuarios ?? []).map(u => ({ valor: String(u.id), texto: u.nombre }))} onCambiar={v => actualizar({ user_id: v })} />
         <FiltroSelect etiqueta="Acción" valor={filtros.tipo_accion_id} opciones={(opciones?.tipos_accion ?? []).map(t => ({ valor: String(t.id), texto: t.nombre }))} onCambiar={v => actualizar({ tipo_accion_id: v })} />
         <FiltroSelect etiqueta="Estado" valor={filtros.estado} opciones={(opciones?.estados ?? []).map(e => ({ valor: e, texto: etiquetaEstado(e) }))} onCambiar={v => actualizar({ estado: v })} />

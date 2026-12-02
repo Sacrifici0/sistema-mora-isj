@@ -5,22 +5,27 @@ namespace App\Services\Cartera;
 use App\Models\Deuda;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Carbon\CarbonInterface;
 
 /** Proyección de lectura: no escribe segmentos, días ni transiciones históricas. */
 class MoraActual
 {
-    public function diasSql(): string
+    public function diasSql(?CarbonInterface $fechaReferencia = null): string
     {
-        $fecha = now('America/Montevideo')->toDateString();
+        $fecha = ($fechaReferencia ?? now('America/Montevideo'))
+            ->toDateString();
 
-        return "CASE WHEN deudas.fecha_primera_vencida <= DATE '$fecha' THEN DATE '$fecha' - deudas.fecha_primera_vencida END";
+        return "CASE WHEN deudas.fecha_primera_vencida <= DATE '$fecha'
+            THEN DATE '$fecha' - deudas.fecha_primera_vencida END";
     }
 
     /** Una fila por clase; si no hay coincidencias, una evaluación general sin clase. */
-    public function evaluacionesSql(): string
+    public function evaluacionesSql(
+    ?CarbonInterface $fechaReferencia = null
+    ): string
     {
         $clases = ClasificacionDeudor::clasesSql();
-        $dias = $this->diasSql();
+        $dias = $this->diasSql($fechaReferencia);
 
         return "SELECT c.id AS clase_id, COALESCE(c.codigo, 'id:' || c.id::text) AS codigo, c.nombre,
                 c.pad_tipo, c.modo_codigos, c.codigos AS codigos_regla, c.codigos_coincidentes,
@@ -40,29 +45,62 @@ class MoraActual
     }
 
     /** Puente con las referencias existentes de acciones; no determina los límites. */
-    public function idRangoSql(string $nivel): string
+   public function idRangoSql(
+        string $nivel,
+        ?CarbonInterface $fechaReferencia = null
+    ): string
     {
-        $fecha = now('America/Montevideo')->toDateString();
+        $fecha = ($fechaReferencia ?? now('America/Montevideo'))
+            ->toDateString();
 
-        return "(SELECT r.id FROM rangos_mora r WHERE r.nivel = ($nivel) AND r.activo = true
+        return "(SELECT r.id FROM rangos_mora r
+            WHERE r.nivel = ($nivel)
+            AND r.activo = true
             AND r.tributo_id IS NULL
             AND (r.fecha_desde IS NULL OR r.fecha_desde <= DATE '$fecha')
             AND (r.fecha_hasta IS NULL OR r.fecha_hasta >= DATE '$fecha')
             ORDER BY r.version DESC, r.id DESC LIMIT 1)";
     }
 
-    public function proyectar(Builder $query): Builder
-    {
-        $evaluaciones = $this->evaluacionesSql();
-        $agregado = "SELECT jsonb_agg(to_jsonb(e) ORDER BY e.clase_id) AS evaluaciones,
-            CASE WHEN COUNT(DISTINCT e.nivel) = 1 AND COUNT(*) = COUNT(e.nivel)
-                THEN MIN(e.nivel) END AS nivel_unico FROM ($evaluaciones) e";
+    public function proyectar(
+    Builder $query,
+    ?CarbonInterface $fechaReferencia = null
+): Builder
+{
+    $fechaReferencia ??= now('America/Montevideo');
 
-        return $query->join(DB::raw("LATERAL ($agregado) AS mora_actual"), DB::raw('true'), '=', DB::raw('true'))
-            ->select('deudas.*')->selectRaw($this->diasSql().' AS dias_mora')
-            ->selectRaw('mora_actual.evaluaciones AS evaluaciones_mora')
-            ->selectRaw($this->idRangoSql('mora_actual.nivel_unico').' AS rango_mora_id');
-    }
+    $evaluaciones = $this->evaluacionesSql($fechaReferencia);
+
+    $agregado = "SELECT
+        jsonb_agg(to_jsonb(e) ORDER BY e.clase_id) AS evaluaciones,
+        CASE
+            WHEN COUNT(DISTINCT e.nivel) = 1
+            AND COUNT(*) = COUNT(e.nivel)
+            THEN MIN(e.nivel)
+        END AS nivel_unico
+        FROM ($evaluaciones) e";
+
+    return $query
+        ->join(
+            DB::raw("LATERAL ($agregado) AS mora_actual"),
+            DB::raw('true'),
+            '=',
+            DB::raw('true')
+        )
+        ->select('deudas.*')
+        ->selectRaw(
+            $this->diasSql($fechaReferencia).' AS dias_mora'
+        )
+        ->selectRaw(
+            'mora_actual.evaluaciones AS evaluaciones_mora'
+        )
+        ->selectRaw(
+            $this->idRangoSql(
+                'mora_actual.nivel_unico',
+                $fechaReferencia
+            ).' AS rango_mora_id'
+        );
+}
 
     public function filtrarSegmento(Builder $query, int $nivel, ?string $clase = null): void
     {

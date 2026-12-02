@@ -6,6 +6,7 @@ import { etiquetasRangos, limitesValidos, normalizarCodigos } from '../src/featu
 test('configuración admite cada permiso independiente y no expone pestañas ajenas', () => {
   assert.deepEqual(configuracionesPermitidas(['ver_cartera', 'configurar_rangos']), [])
   assert.deepEqual(configuracionesPermitidas(['administrar_tipos_accion']).map(p => p.valor), ['tipos-accion'])
+  assert.deepEqual(configuracionesPermitidas(['administrar_canales']).map(p => p.valor), ['canales'])
   assert.deepEqual(configuracionesPermitidas(['administrar_clasificaciones_mora']).map(p => p.valor), ['clasificaciones-mora'])
   assert.equal(configuracionesPermitidas(['administrar_tipos_accion', 'administrar_clasificaciones_mora']).length, 2)
 })

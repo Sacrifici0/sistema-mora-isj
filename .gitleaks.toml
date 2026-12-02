@@ -1,0 +1,23 @@
+[extend]
+useDefault = true
+
+# Los tests usan contraseñas inventadas para probar validaciones (HAL-20261121-01, falso positivo).
+# Solo se excluye la regla genérica; un token con formato real (AWS, GitHub, etc.) se sigue detectando.
+[[allowlists]]
+description = "Contraseñas de prueba en tests de Laravel"
+targetRules = ["generic-api-key"]
+paths = ['''^back/tests/''']
+
+# Reportes generados por las herramientas: UUID de issues de SonarQube y la huella
+# pública GPG de PHP (variable GPG_KEYS de la imagen base). No contienen secretos.
+[[allowlists]]
+description = "Evidencias de auditoría generadas por herramientas"
+targetRules = ["generic-api-key"]
+paths = ['''^docs/seguridad/evidencias/''']
+
+# El job sast rota la clave por defecto (admin:admin) de una instancia SonarQube efímera.
+[[allowlists]]
+description = "Clave por defecto de SonarQube efímero en CI"
+targetRules = ["curl-auth-user"]
+paths = ['''^\.github/workflows/seguridad\.yml$''']
+regexes = ['''admin:admin''']

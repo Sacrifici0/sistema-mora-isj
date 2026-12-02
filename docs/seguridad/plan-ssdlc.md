@@ -113,7 +113,7 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 | SEG-VAL-02 | El acceso a datos utilizara consultas parametrizadas o mecanismos equivalentes. | Las pruebas y la revision no detectan concatenacion insegura de entradas en consultas. | Propuesto | R-07 |
 | SEG-VAL-03 | El contenido mostrado o enviado se codificara para su contexto. | Las pruebas no permiten ejecutar contenido ingresado en observaciones, contactos o mensajes. | Propuesto | R-07 |
 | SEG-CIF-01 | El acceso publicado utilizara HTTPS/WSS y las integraciones HTTPS validaran certificados. FastCGI, WS y HTTP internos quedaran restringidos a la red del compose. | Nginx termina TLS; HTTP solo redirige a HTTPS si se habilita. Los servicios internos no publican puertos al host. | Propuesto | R-01, R-04, R-11, R-17 |
-| SEG-CIF-02 | Los secretos no se almacenaran en el repositorio ni dentro de las imagenes. | El escaneo de secretos no encuentra credenciales validas versionadas. | Propuesto | R-01, R-10 |
+| SEG-CIF-02 | Los secretos no se almacenaran en el repositorio ni dentro de las imagenes. | El escaneo de secretos no encuentra credenciales validas versionadas. | Implementado | R-01, R-10 |
 | SEG-CIF-03 | Se definira el cifrado en reposo de datos y respaldos segun la plataforma elegida. | La configuracion y una prueba de restauracion demuestran la proteccion aplicada. | Pendiente | R-01, R-12 |
 | SEG-DAT-01 | Los datos personales y financieros se limitaran a los necesarios para cada funcion. | La respuesta de cada operacion contiene solamente los campos autorizados para el rol. | Propuesto | R-01, R-08, R-18 |
 | SEG-DAT-02 | Se definiran retencion, baja y eliminacion de datos y auditorias. | Existe una politica aprobada y verificable para cada categoria de datos. | Pendiente | R-01, R-06 |
@@ -137,9 +137,9 @@ La columna `Riesgos` referencia la [matriz de riesgos](matriz-riesgos.md).
 | SEG-TR-02 | El tiempo real tendra limites de conexiones y mensajes, recuperacion por REST y publicacion de cambios despues del commit. | Se prueban desconexion/reconexion, duplicados, eventos desactualizados, rollback y fallas de worker/Reverb; la interfaz recupera el estado persistido sin depender de recibir todos los eventos. | Propuesto | R-04, R-09 |
 | SEG-OPS-01 | Produccion utilizara configuracion segura y minimo privilegio. | Se completa y revisa el checklist de hardening previo a cada entrega. | Propuesto | R-01, R-10, R-11 |
 | SEG-OPS-02 | Los respaldos deberan estar protegidos y su restauracion se probara. | Existe evidencia de una restauracion exitosa con los permisos requeridos. | Pendiente | R-12 |
-| SEG-SDL-01 | Los cambios de codigo pasaran analisis estatico y revision. | No quedan hallazgos criticos o altos sin corregir o aceptar formalmente. | Propuesto | R-07, R-10 |
-| SEG-SDL-02 | Las dependencias y artefactos se analizaran mediante SCA. | Se conserva inventario y reporte sin hallazgos criticos o altos no tratados. | Propuesto | R-10 |
-| SEG-SDL-03 | La aplicacion desplegada se analizara mediante DAST en un ambiente autorizado. | Los hallazgos se registran, corrigen y vuelven a probar antes de produccion. | Propuesto | R-01, R-02, R-07 |
+| SEG-SDL-01 | Los cambios de codigo pasaran analisis estatico y revision. | No quedan hallazgos criticos o altos sin corregir o aceptar formalmente. | Implementado | R-07, R-10 |
+| SEG-SDL-02 | Las dependencias y artefactos se analizaran mediante SCA. | Se conserva inventario y reporte sin hallazgos criticos o altos no tratados. | Implementado | R-10 |
+| SEG-SDL-03 | La aplicacion desplegada se analizara mediante DAST en un ambiente autorizado. | Los hallazgos se registran, corrigen y vuelven a probar antes de produccion. | Implementado | R-01, R-02, R-07 |
 
 ## Actividades por fase
 
@@ -256,6 +256,24 @@ Las siguientes opciones no implican que ya se hayan ejecutado.
 | DAST web | OWASP ZAP | Ambiente de testing o staging | Reporte, tickets y resultado de la nueva prueba |
 | Pruebas especificas | sqlmap, Nikto u otra herramienta autorizada | Segun alcance y riesgo | Alcance autorizado y resultados revisados |
 
+### Herramientas adoptadas
+
+Desde el 2026-11-21 corren en `.github/workflows/seguridad.yml` en cada push y
+pull request a `main` y `development`. Un hallazgo High o Critical sin tratar
+hace fallar el workflow.
+
+| Objetivo | Herramienta | Configuracion |
+| --- | --- | --- |
+| SAST | SonarQube Community (instancia efimera en el job) | `sonar-project.properties`; falla si el quality gate da ERROR |
+| SCA, infraestructura y SBOM | Trivy `fs` (CycloneDX como artefacto) | Severidad HIGH/CRITICAL con arreglo disponible |
+| Secretos | Gitleaks sobre el historial completo | `.gitleaks.toml` |
+| Imagenes | Trivy `image` sobre `api` y `web` | Severidad HIGH/CRITICAL con arreglo disponible |
+| DAST web | OWASP ZAP baseline sobre el stack de produccion levantado en el runner | `.zap/rules.tsv` |
+| Puertos | Nmap: el stack solo puede agregar el 8080 | Paso `Nmap` del job `dast` |
+
+La auditoria inicial y la posterior a las correcciones, con sus evidencias,
+estan en `docs/seguridad/evidencias/2026-11-21/`.
+
 `sqlmap`, Nikto y herramientas equivalentes solamente se utilizaran sobre
 ambientes y endpoints expresamente autorizados. No reemplazan las pruebas
 funcionales de autorizacion ni la revision de reglas de negocio.
@@ -356,7 +374,6 @@ Resolver una pregunta no significa que el control ya este implementado.
 - Validacion del contrato documentado de la API institucional con datos reales y ambientes disponibles; HTTP Basic ya esta documentado.
 - Clasificacion, retencion y eliminacion de datos.
 - Almacenamiento y proteccion de auditoria.
-- Herramientas definitivas de CI/CD, SAST, SCA y DAST.
 - Estrategia de secretos, cifrado, backup y recuperacion.
 - Alcance del gateway de SMS y demas canales.
 - Proveedor, plantillas, consentimiento y limites de WhatsApp.

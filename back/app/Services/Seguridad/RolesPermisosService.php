@@ -62,11 +62,8 @@ class RolesPermisosService
     {
         $roles = Rol::with('permisos')->whereIn('nombre', ['ADMINISTRADOR', 'ANALISTA', 'NOTIFICADOR', 'APROBADOR'])
             ->orderBy('id')->get()->map(function (Rol $rol) {
-                $permisos = $rol->permisos->pluck('nombre')->all();
+                $permisos = $rol->permisosEfectivos();
                 $protegido = $rol->nombre === CatalogoPermisos::ADMINISTRADOR;
-                if ($protegido) {
-                    $permisos = array_values(array_unique([...$permisos, ...array_keys(CatalogoPermisos::PROTEGIDOS)]));
-                }
                 sort($permisos);
 
                 return ['id' => $rol->id, 'nombre' => $rol->nombre, 'protegido' => $protegido, 'permisos' => $permisos];

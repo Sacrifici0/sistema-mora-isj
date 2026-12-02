@@ -34,13 +34,14 @@ export function Paginacion({ meta, sustantivo, onCambiar, cargando = false, clas
         <BotonExtremo etiqueta="Primera página" disabled={enPrimera} onClick={() => onCambiar(1)}>
           <CaretDoubleLeft aria-hidden />
         </BotonExtremo>
-        <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={enPrimera} onClick={() => onCambiar(actual - 1)}>
+        <Button type="button" size="sm" variant="ghost" className="h-8 rounded-sm" disabled={enPrimera} onClick={() => onCambiar(actual - 1)}>
           <CaretLeft aria-hidden />
           Anterior
         </Button>
         <span className="px-2 text-xs tabular-nums sm:sr-only sm:px-0" role="status">Página {actual} de {ultima}</span>
         {paginas.map((pagina) => (
           <Button
+            type="button"
             key={pagina}
             size="sm"
             variant={pagina === actual ? 'secondary' : 'ghost'}
@@ -53,7 +54,7 @@ export function Paginacion({ meta, sustantivo, onCambiar, cargando = false, clas
             {pagina}
           </Button>
         ))}
-        <Button size="sm" variant="ghost" className="h-8 rounded-sm" disabled={enUltima} onClick={() => onCambiar(actual + 1)}>
+        <Button type="button" size="sm" variant="ghost" className="h-8 rounded-sm" disabled={enUltima} onClick={() => onCambiar(actual + 1)}>
           Siguiente
           <CaretRight aria-hidden />
         </Button>
@@ -71,7 +72,7 @@ function BotonExtremo({ etiqueta, disabled, onClick, children }: { etiqueta: str
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="hidden sm:inline-flex" tabIndex={disabled ? 0 : undefined}>
-          <Button size="sm" variant="ghost" className="h-8 rounded-sm" aria-label={etiqueta} disabled={disabled} onClick={onClick}>
+          <Button type="button" size="sm" variant="ghost" className="h-8 rounded-sm" aria-label={etiqueta} disabled={disabled} onClick={onClick}>
             {children}
           </Button>
         </span>

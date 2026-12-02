@@ -8,6 +8,7 @@ import { SIN_DATO, formatearDiasMora, formatearFecha } from '@/shared/lib/format
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera, FiltrosCartera } from '../types/cartera'
+import { EnlaceContribuyente } from './EnlaceContribuyente'
 
 export type OrdenCartera = NonNullable<FiltrosCartera['orden']>
 type Direccion = NonNullable<FiltrosCartera['direccion']>
@@ -16,6 +17,7 @@ type Direccion = NonNullable<FiltrosCartera['direccion']>
 const COLUMNAS: { titulo: string; orden?: OrdenCartera; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Padrón' },
   { titulo: 'Contribuyente', orden: 'contribuyente' },
+  { titulo: 'Origen' },
   { titulo: 'Segmento y antigüedad', orden: 'mora' },
   { titulo: 'Deuda vencida', orden: 'importe', derecha: true },
   { titulo: 'Última gestión' },
@@ -93,12 +95,11 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
                 </td>
 
                 <td className="px-3 py-3">
-                  {fila.contribuyente.id !== null ? <Link
-                    to={`/contribuyentes/${fila.contribuyente.id}`}
-                    className="block max-w-[18rem] truncate font-medium underline-offset-2 hover:text-marca-texto hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {fila.contribuyente.nombre ?? 'Nombre no informado'}
-                  </Link> : <span className="text-muted-foreground">Persona pendiente de vinculación</span>}
+                  <div className="max-w-[18rem] truncate font-medium"><EnlaceContribuyente id={fila.contribuyente.id} nombre={fila.institucional ? fila.persona_informada : fila.contribuyente.nombre} /></div>
+                </td>
+
+                <td className="px-3 py-3">
+                  {fila.fuente?.nombre ?? <span className="text-muted-foreground">Sin origen informado</span>}
                 </td>
 
                 <td className="whitespace-nowrap px-3 py-3">
