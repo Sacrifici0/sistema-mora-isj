@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Integrations\Institucional;
 
+use App\Models\Deuda;
+use App\Models\RevisionPendiente;
 use App\Services\Auditoria\Auditor;
 use Illuminate\Support\Facades\DB;
 
@@ -34,9 +36,9 @@ final class AusenciasPendientes
         // Una presencia identificable es evidencia aun cuando sus demás campos se rechazaron.
         (clone $presentes)->whereNotNull('ausencia_detectada_en')->orderBy('id')->chunkById(500, function ($deudas) use ($importacion) {
             foreach ($deudas as $deuda) {
-                $ultima = DB::table('revisiones_pendientes')->where('deuda_id', $deuda->id)->orderByDesc('id')->first();
+                $ultima = $this->ultimaRevision($deuda->id);
                 if ($ultima && $ultima->estado === 'abierta' && $ultima->motivo === 'ausencia') {
-                    DB::table('revisiones_pendientes')->where('id', $ultima->id)->update([
+                    $ultima->update([
                         'estado' => 'finalizada_reaparicion', 'reaparecida_en' => $importacion->fecha_inicio,
                         'importacion_reaparicion_id' => $importacion->id,
                     ]);
@@ -46,7 +48,9 @@ final class AusenciasPendientes
                         DB::table('confirmaciones_pago')->where('id', $deuda->confirmacion_pago_id)->update([
                             'reaparecida_en' => $importacion->fecha_inicio, 'importacion_reaparicion_id' => $importacion->id,
                         ]);
-                        DB::table('deudas')->where('id', $deuda->id)->update(['estado' => 'en_revision', 'confirmacion_pago_id' => null]);
+                        Deuda::withoutTimestamps(fn () => Deuda::query()->whereKey($deuda->id)->update([
+                            'estado' => 'en_revision', 'confirmacion_pago_id' => null,
+                        ]));
                         app(Auditor::class)->registrar(Auditor::ACTUALIZAR, 'deuda', $deuda->id,
                             ['estado' => $deuda->estado, 'confirmacion_pago_id' => $deuda->confirmacion_pago_id],
                             ['estado' => 'en_revision', 'importacion_id' => $importacion->id], Auditor::EXITOSA, 'reaparicion_tras_pago');
@@ -64,20 +68,27 @@ final class AusenciasPendientes
             ->where('ultima_presencia_importacion_id', '<', $importacion->id)->whereNull('ausencia_detectada_en')
             ->orderBy('id')->chunkById(500, function ($deudas) use ($importacion) {
                 foreach ($deudas as $deuda) {
-                    $ultima = DB::table('revisiones_pendientes')->where('deuda_id', $deuda->id)->orderByDesc('id')->first();
+                    $ultima = $this->ultimaRevision($deuda->id);
                     if (! $ultima || $ultima->estado !== 'abierta') {
                         $this->abrir($deuda, $importacion, $ultima?->id);
                     }
-                    DB::table('deudas')->where('id', $deuda->id)->update(['ausencia_detectada_en' => $importacion->fecha_inicio, 'ausencia_importacion_id' => $importacion->id]);
+                    Deuda::withoutTimestamps(fn () => Deuda::query()->whereKey($deuda->id)->update([
+                        'ausencia_detectada_en' => $importacion->fecha_inicio, 'ausencia_importacion_id' => $importacion->id,
+                    ]));
                 }
             });
 
         return 'aplicada';
     }
 
-    private function abrir(object $deuda, object $importacion, ?int $anterior, string $motivo = 'ausencia'): int
+    private function ultimaRevision(int $deudaId): ?RevisionPendiente
     {
-        return DB::table('revisiones_pendientes')->insertGetId([
+        return RevisionPendiente::query()->where('deuda_id', $deudaId)->orderByDesc('id')->first();
+    }
+
+    private function abrir(object $deuda, object $importacion, ?int $anterior, string $motivo = 'ausencia'): void
+    {
+        RevisionPendiente::query()->create([
             'deuda_id' => $deuda->id, 'anterior_id' => $anterior, 'importacion_apertura_id' => $importacion->id,
             'detectada_en' => $importacion->fecha_inicio, 'ultima_presencia_en' => $deuda->ultima_presencia_en,
             'importe_institucional' => $deuda->importe_vencido, 'motivo' => $motivo, 'estado' => 'abierta',

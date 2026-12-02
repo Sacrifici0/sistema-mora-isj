@@ -175,9 +175,9 @@ return DB::transaction(function () use (
     {
         $importaciones = $this->ultimasImportacionesCompletas();
 
-        $fuentes = DB::table('fuentes')
-    ->whereIn('nombre', Fuente::INSTITUCIONALES)
-    ->pluck('id');
+        $fuentes = Fuente::query()
+            ->whereIn('nombre', Fuente::INSTITUCIONALES)
+            ->pluck('id');
 
         if (
             $fuentes->count() !== count(Fuente::INSTITUCIONALES)||

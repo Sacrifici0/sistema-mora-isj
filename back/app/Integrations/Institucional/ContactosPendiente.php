@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Integrations\Institucional;
 
+use App\Models\Accion;
 use App\Models\Contacto;
 use App\Models\ContactoInstitucional;
 use App\Models\Padron;
-use Illuminate\Support\Facades\DB;
 
 final class ContactosPendiente
 {
@@ -71,7 +71,8 @@ final class ContactosPendiente
                 $cambio = true;
             }
             if ($anterior && $anterior->id !== $contacto->id && $unicoOrigen) {
-                DB::table('acciones')->where('contacto_id', $anterior->id)->update(['contacto_id' => $contacto->id]);
+                Accion::withoutTimestamps(fn () => Accion::query()->where('contacto_id', $anterior->id)
+                    ->update(['contacto_id' => $contacto->id]));
                 $anterior->delete();
             }
         }
