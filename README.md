@@ -163,6 +163,8 @@ Para la prueba de rendimiento (k6) se siembra un volumen mayor y se corre el
 script en un contenedor, antes de cada entrega (no corre en cada PR):
 
 ```sh
+# migrate:fresh primero: el seeder no hace nada si ya existe el padrón E2E-0001
+docker compose -p mora-e2e exec -T api php artisan migrate:fresh --force
 docker compose -p mora-e2e exec -T -e SEED_DEUDAS=20000 api php -d memory_limit=1G artisan db:seed --class=DatosPruebaSeeder --force
 docker run --rm --network host -v "$PWD/infra/k6:/scripts" -e BASE_URL=http://localhost:8090 \
   grafana/k6:1.3.0 run --summary-export=/scripts/resultado.json /scripts/cartera.js

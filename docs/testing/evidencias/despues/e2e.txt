@@ -1,9 +1,9 @@
 
 Running 4 tests using 1 worker
 
-  ok 1 [chromium] › e2e\cartera.spec.ts:4:1 › E2E-01: iniciar sesión, consultar cartera y cerrar sesión (3.6s)
-  ok 2 [chromium] › e2e\cartera.spec.ts:19:1 › E2E-02: buscar contribuyente, filtrar y abrir la ficha de deuda (5.4s)
-  ok 3 [chromium] › e2e\gestiones.spec.ts:4:1 › E2E-03: registrar una acción y verla primera en el historial (5.9s)
-  ok 4 [chromium] › e2e\permisos.spec.ts:4:1 › E2E-04: una URL sin permiso muestra acceso denegado y no entrega datos (2.2s)
+  ok 1 [chromium] › e2e\cartera.spec.ts:4:1 › E2E-01: iniciar sesión, consultar cartera y cerrar sesión (3.7s)
+  ok 2 [chromium] › e2e\cartera.spec.ts:19:1 › E2E-02: buscar contribuyente, filtrar y abrir la ficha de deuda (7.7s)
+  ok 3 [chromium] › e2e\gestiones.spec.ts:4:1 › E2E-03: registrar una acción y verla primera en el historial (6.2s)
+  ok 4 [chromium] › e2e\permisos.spec.ts:4:1 › E2E-04: una URL sin permiso muestra acceso denegado y no entrega datos (2.7s)
 
-  4 passed (17.9s)
+  4 passed (20.9s)

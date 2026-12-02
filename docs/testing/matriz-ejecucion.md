@@ -31,7 +31,7 @@ registran en [registro-defectos.md](registro-defectos.md).
 | SIN-03 | API externa indisponible | Crítica | Integración (`Http::fake`) | 6 tests: error 500, fallo en segunda página, HTML, redirecciones y respuesta 200 sin `data` | Aprobado | `matriz-por-id.txt` |
 | SIN-04 | Actualización de deuda | Crítica | Integración | `ImportadorPendientesTest::test_actualizar_la_deuda_conserva_sus_gestiones_locales` y 2 más | Aprobado | `matriz-por-id.txt` |
 | PAG-01 | Consulta de convenios y pagos | Alta | Integración | 5 tests en `CarteraTest`, `ReporteCarteraTest`, `ContribuyentesPadronesTest`, `CobrosSeguimientoTest` | Aprobado | `matriz-por-id.txt` |
-| UI-01 | Estados de carga, vacío y error | Alta | Componente | `TablaCartera.test.tsx` (carga y vacío con `SinResultados`), `LoginPage.test.tsx` (error de conexión) | Aprobado | `front-componentes.txt` |
+| UI-01 | Estados de carga, vacío y error | Alta | Componente, E2E | `TablaCartera.test.tsx` (carga y `SinResultados`), `LoginPage.test.tsx` (error de conexión), E2E-02 (búsqueda sin coincidencias en la página de cartera: mensaje de estado vacío y sin tabla) | Aprobado | `front-componentes.txt`, `e2e.txt`; mutación sin la rama de estado vacío de `CarteraPage`: E2E-02 falla |
 | AUD-01 | Auditoría de cambios relevantes | Crítica | Integración | 6 tests en `AuditoriaRegistroTest` y `AuditoriaTest` | Aprobado | `matriz-por-id.txt` |
 
 ## Escenarios de extremo a extremo (§6)

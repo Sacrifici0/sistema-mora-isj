@@ -27,6 +27,13 @@ test('E2E-02: buscar contribuyente, filtrar y abrir la ficha de deuda', async ({
   await page.getByRole('option', { name: /Tardía/ }).click()
   await expect(deudas.getByRole('row', { name: /Contribuyente E2E/ })).toHaveCount(1)
 
+  // Filtros sin coincidencias: estado vacío en lugar de una tabla en blanco (UI-01).
+  await page.getByRole('searchbox', { name: 'Buscar por CM, documento, padrón o nombre' }).fill('sin-coincidencias-e2e')
+  await expect(page.getByText('No hay deudas que coincidan con los filtros.')).toBeVisible()
+  await expect(deudas.getByRole('table')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Buscar por CM, documento, padrón o nombre' }).fill('Contribuyente E2E')
+  await expect(deudas.getByRole('row', { name: /Contribuyente E2E/ })).toHaveCount(1)
+
   await deudas.getByRole('row', { name: /E2E-0001/ }).getByRole('link', { name: 'Ver detalle' }).click()
   await expect(page.getByRole('heading', { name: /CM E2E-0001/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Contribuyente E2E' })).toBeVisible()

@@ -75,24 +75,27 @@ jobs:
       COMPOSE: docker compose -p mora-e2e -f compose.yaml -f compose.e2e.yaml
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      # Antes de compose: si Docker crea front/node_modules (punto de montaje), queda de root y npm ci falla.
+      - name: Dependencias del front y navegador
+        working-directory: front
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Entorno aislado con datos sintéticos
         run: |
           export UID; export GID=$(id -g)
           $COMPOSE up -d --wait db api front proxy
           $COMPOSE exec -T api php artisan migrate:fresh --force
           $COMPOSE exec -T api php artisan db:seed --class=DatosPruebaSeeder --force
-          timeout 180 sh -c 'until curl -sf http://localhost:8090/ >/dev/null; do sleep 3; done'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: front/package-lock.json
+          timeout 300 sh -c 'until curl -sf http://localhost:8090/ >/dev/null; do sleep 3; done'
       - name: Playwright
         working-directory: front
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npm run e2e
+        run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:

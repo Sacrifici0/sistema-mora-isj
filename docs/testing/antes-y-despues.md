@@ -12,7 +12,7 @@ pcov.
 
 | Indicador | Antes | Después | Diferencia |
 |---|---|---|---|
-| Commit | `3e75f28` | `026009f` | 11 commits en `testing/plan-de-testing` |
+| Commit | `3e75f28` | `026009f` | 10 commits en `testing/plan-de-testing` |
 | Tests PHPUnit (total) | 483 | 496 | +13 |
 | Aprobados / fallidos / omitidos | 482 / 1 / 0 | 496 / 0 / 0 | DEF-001 corregido |
 | Tests unitarios (suite Unit) | 28 (2 archivos, uno de ejemplo) | 30 (3 archivos) | +2 (`CatalogoPermisosTest`) |
