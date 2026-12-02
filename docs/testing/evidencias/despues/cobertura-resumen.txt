@@ -1,0 +1,7 @@
+archivos 159
+TOTAL: 5243/5979 = 87.7%
+Integrations/Institucional: 589/633 = 93.0%
+Services/Auditoria: 107/107 = 100.0%
+Services/Cartera: 314/317 = 99.1%
+Services/Gestiones: 93/327 = 28.4%
+Services/Sincronizacion: 430/459 = 93.7%

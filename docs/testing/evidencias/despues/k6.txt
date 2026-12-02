@@ -1,0 +1,48 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{name:cartera}
+    ✓ 'p(95)<1000' p(95)=786.59ms
+
+    http_req_duration{name:gestiones}
+    ✓ 'p(95)<1000' p(95)=590ms
+
+    http_req_duration{name:resumen}
+    ✓ 'p(95)<1500' p(95)=1.12s
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1122    18.221639/s
+    checks_succeeded...: 100.00% 1122 out of 1122
+    checks_failed......: 0.00%   0 out of 1122
+
+    ✓ cartera 200
+    ✓ resumen 200
+    ✓ gestiones 200
+
+    HTTP
+    http_req_duration..............: avg=539.17ms min=44.97ms  med=496.24ms max=1.62s p(90)=906.96ms p(95)=1.01s   
+      { expected_response:true }...: avg=539.17ms min=44.97ms  med=496.24ms max=1.62s p(90)=906.96ms p(95)=1.01s   
+      { name:cartera }.............: avg=438.31ms min=157.07ms med=388.58ms max=1.13s p(90)=691.53ms p(95)=786.59ms
+      { name:gestiones }...........: avg=339.81ms min=44.97ms  med=307.46ms max=813ms p(90)=547.07ms p(95)=590ms   
+      { name:resumen }.............: avg=840.9ms  min=576.26ms med=801.19ms max=1.62s p(90)=1.05s    p(95)=1.12s   
+    http_req_failed................: 0.00%  0 out of 1124
+    http_reqs......................: 1124   18.25412/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.61s    min=1.06s    med=1.55s    max=2.71s p(90)=2s       p(95)=2.13s   
+    iterations.....................: 374    6.07388/s
+    vus............................: 7      min=7         max=10
+    vus_max........................: 10     min=10        max=10
+
+    NETWORK
+    data_received..................: 18 MB  292 kB/s
+    data_sent......................: 1.1 MB 17 kB/s
+
+
+
