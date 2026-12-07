@@ -22,6 +22,9 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Definí DB_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Solo loopback: el acceso remoto va por un túnel SSH.
+    ports:
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mora}"]
       interval: 5s
