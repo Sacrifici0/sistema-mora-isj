@@ -117,12 +117,18 @@ jobs:
           nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-antes.txt
           docker compose -f compose.prod.yaml up -d --build --wait db api reverb proxy
           docker compose -f compose.prod.yaml exec -T api php artisan migrate --force
-      - name: Nmap (solo deben aparecer el 80 y el 443)
+      - name: Nmap (80 y 443 públicos; 5432 solo por loopback)
         run: |
           nmap -p- --open -oG - 127.0.0.1 | grep -oE '[0-9]+/open' | sort > puertos-despues.txt
           NUEVOS=$(comm -13 puertos-antes.txt puertos-despues.txt | tr '\n' ' ')
           echo "Puertos nuevos: $NUEVOS"
-          test "$NUEVOS" = "443/open 80/open "
+          test "$NUEVOS" = "443/open 5432/open 80/open "
+          # 5432 se publica solo en 127.0.0.1 para el túnel SSH: si alguna vez
+          # queda en 0.0.0.0 o [::], PostgreSQL quedaría expuesto a la red.
+          PUBLICADO=$(docker compose -f compose.prod.yaml port db 5432)
+          echo "Publicación de 5432: $PUBLICADO"
+          test "$PUBLICADO" = "127.0.0.1:5432"
+          ! echo "$PUBLICADO" | grep -qE '^(0\.0\.0\.0|\[::\]):5432$'
           curl -sI http://localhost/ | grep -q "^HTTP/1.1 301"
           curl -skI https://localhost/ | grep -qi "^location: /sistema-mora-imsj/"
       - name: ZAP baseline

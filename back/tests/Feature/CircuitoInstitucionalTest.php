@@ -86,7 +86,11 @@ class CircuitoInstitucionalTest extends TestCase
         foreach (array_slice($ids, 1) as $id) {
             $this->getJson('/api/cartera/'.$id)->assertOk()->assertJsonPath('importe_vencido', '20.10')->assertJsonPath('estado', 'pendiente');
         }
-        $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('padrones', 3)->assertJsonPath('deuda_vencida', '70.45');
+        // La sección «activas» excluye las deudas ausentes que quedaron en revisión.
+        $this->getJson('/api/cartera/resumen')->assertOk()
+            ->assertJsonPath('padrones', 1)->assertJsonPath('deuda_vencida', '30.25');
+        $this->getJson('/api/cartera/resumen?seccion=en_revision')->assertOk()
+            ->assertJsonPath('padrones', 2)->assertJsonPath('deuda_vencida', '40.20');
 
         $tercera = $this->ejecutar();
         $this->getJson('/api/sincronizacion/importaciones')->assertOk()

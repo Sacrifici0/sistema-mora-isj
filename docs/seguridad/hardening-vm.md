@@ -150,7 +150,7 @@ Verificaciones en la VM:
 curl -sI http://127.0.0.1/sistema-mora-imsj/ | head -3     # 301 a https://
 curl -skI https://127.0.0.1/sistema-mora-imsj/ | head -3   # 200
 openssl s_client -connect 127.0.0.1:443 </dev/null 2>/dev/null | grep -E '^ *(Protocol|Cipher) *:'   # TLSv1.2 o TLSv1.3
-sudo ss -tlnp | grep -E ':(22|80|443|5432|9000|8080)\b'    # solo 22, 80 y 443
+sudo ss -tlnp | grep -E ':(22|80|443|5432|9000|8080)\b'    # 22, 80 y 443 abiertos; 5432 solo en 127.0.0.1 (túnel SSH)
 ```
 
 Desde un navegador de la red: entrar a `https://192.168.0.115/sistema-mora-imsj/`, iniciar
