@@ -88,7 +88,13 @@ class CarteraService
 
     public function resumen(array $filtros): array
     {
-        $base = $this->filtrar(Deuda::query(), $filtros);
+        $todas = $this->aplicarFiltrosComunes(Deuda::query(), $filtros);
+        $base = $this->filtrarSeccion(clone $todas, $filtros['seccion'] ?? 'activas');
+        $porSeccion = $todas->selectRaw("CASE
+            WHEN deudas.estado = 'pagada' THEN 'pagadas'
+            WHEN EXISTS (SELECT 1 FROM revisiones_pendientes r WHERE r.deuda_id = deudas.id AND r.estado = 'abierta') THEN 'en_revision'
+            ELSE 'activas' END AS seccion, COUNT(*) AS cantidad")
+            ->groupBy('seccion')->pluck('cantidad', 'seccion');
 
         $clase = $filtros['clasificacion_deudor'] ?? null;
         // Una sola pasada: cada deuda evalúa sus reglas una vez y da sus niveles
@@ -129,6 +135,11 @@ class CarteraService
         }
 
         return [
+            'totales_por_seccion' => [
+                'activas' => (int) $porSeccion->get('activas', 0),
+                'en_revision' => (int) $porSeccion->get('en_revision', 0),
+                'pagadas' => (int) $porSeccion->get('pagadas', 0),
+            ],
             'padrones' => (int) $totales->padrones,
             'deuda_vencida' => $totales->deuda_vencida === null ? null : (string) $totales->deuda_vencida,
             'sin_importe' => (int) $totales->sin_importe,
@@ -208,12 +219,22 @@ class CarteraService
 
     private function filtrar(Builder $query, array $filtros): Builder
     {
-        $seccion = $filtros['seccion'] ?? 'activas';
+        return $this->filtrarSeccion($this->aplicarFiltrosComunes($query, $filtros), $filtros['seccion'] ?? 'activas');
+    }
+
+    private function filtrarSeccion(Builder $query, string $seccion): Builder
+    {
         $query->where('deudas.estado', $seccion === 'pagadas' ? '=' : '!=', 'pagada');
         if ($seccion !== 'pagadas') {
             $query->whereHas('revisionesPendientes', fn ($q) => $q->where('estado', 'abierta'),
                 $seccion === 'en_revision' ? '>=' : '<', 1);
         }
+
+        return $query;
+    }
+
+    private function aplicarFiltrosComunes(Builder $query, array $filtros): Builder
+    {
         if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }

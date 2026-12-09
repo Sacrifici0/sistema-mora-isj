@@ -91,6 +91,7 @@ export type SegmentoResumen = {
 };
 
 export type ResumenCartera = {
+  totales_por_seccion: Record<NonNullable<FiltrosCartera['seccion']>, number>;
   clasificaciones_deudor: ClasificacionCatalogo[];
   segmentos_no_sumables: boolean;
   padrones: number;

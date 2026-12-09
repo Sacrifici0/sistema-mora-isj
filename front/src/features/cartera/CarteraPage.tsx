@@ -96,7 +96,7 @@ export function CarteraPage() {
   const [deudaAGestionar, setDeudaAGestionar] = useState<number | null>(null)
 
   const [revision, setRevision] = useState(0)
-  const { filas, meta, resumen, cargando, error } = useCartera(filtros, revision)
+  const { filas, meta, resumen, totalesPorSeccion, cargando, error } = useCartera(filtros, revision)
 
   // Con un segmento elegido el resumen trae solo ese: se conservan las opciones de la vista completa.
   const [segmentos, setSegmentos] = useState<SegmentoFiltro[]>([])
@@ -179,7 +179,9 @@ export function CarteraPage() {
               {([['activas', 'Activas'], ['en_revision', 'En revisión'], ['pagadas', 'Pagadas']] as const).map(([valor, etiqueta]) => (
                 <TabsTrigger key={valor} value={valor} className="h-11 gap-2 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3.5 text-sm font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">
                   {etiqueta}
-                  {meta && valor === filtros.seccion && <span className="ml-1.5 rounded-full bg-primary px-2 text-xs tabular-nums text-primary-foreground">{formatearEntero(meta.total)}</span>}
+                  <span className={`rounded-full px-2 text-xs tabular-nums ${valor === filtros.seccion ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                    {totalesPorSeccion ? formatearEntero(totalesPorSeccion[valor]) : '—'}
+                  </span>
                 </TabsTrigger>
               ))}
             </TabsList>
