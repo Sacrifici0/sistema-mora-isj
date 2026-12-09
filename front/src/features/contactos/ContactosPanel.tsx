@@ -13,6 +13,8 @@ import { HistorialContactos } from './HistorialContactos'
 type Contacto = {
   id: number
   padron_id: number | null
+  contribuyente_id: number | null
+  padron?: { cm: string } | null
   tipo: string
   valor: string
   principal: boolean
@@ -39,7 +41,7 @@ function validarContacto(tipo: string, valor: string): string {
   return ''
 }
 
-export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultarVacio = false, compacto = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean; ocultarVacio?: boolean; compacto?: boolean }) {
+export function ContactosPanel({ ambito, entidadId, soloLectura = false, incluirPadrones = false, compacto = false }: { ambito: 'padrones' | 'contribuyentes'; entidadId: number; soloLectura?: boolean; incluirPadrones?: boolean; compacto?: boolean }) {
   const { puede } = useAuth()
   const id = useId()
   const [contactos, setContactos] = useState<Contacto[]>([])
@@ -58,6 +60,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
   const disparador = useRef<HTMLButtonElement | null>(null)
   const editable = !soloLectura && puede('editar_contactos')
   const ruta = `/${ambito}/${entidadId}/contactos`
+  const rutaConsulta = incluirPadrones ? `${ruta}?incluir_padrones=1` : ruta
 
   useEffect(() => {
     let vigente = true
@@ -65,7 +68,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
     const cargar = async () => {
       const actual = ++version
       try {
-        const datos = await api.get<Contacto[]>(ruta)
+        const datos = await api.get<Contacto[]>(rutaConsulta)
         if (vigente && actual === version) { setContactos(datos); setError('') }
       } catch {
         if (vigente && actual === version) setError('No se pudieron cargar los contactos.')
@@ -76,7 +79,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
     void cargar()
     window.addEventListener('contactos-actualizados', cargar)
     return () => { vigente = false; window.removeEventListener('contactos-actualizados', cargar) }
-  }, [ruta])
+  }, [rutaConsulta])
 
   async function ejecutar(operacion: () => Promise<unknown>) {
     setGuardando(true)
@@ -105,12 +108,7 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
     void ejecutar(() => editor === 'nuevo' ? api.post(ruta, datos) : api.put(`/contactos/${editor}`, datos))
   }
 
-  const visibles = compacto || ocultarVacio ? contactos.filter(c => c.estado === 'activo') : contactos
-  if (ocultarVacio && !error && !visibles.length && !editable) return null
-  if (soloLectura && ocultarVacio && ambito === 'padrones') return <>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {visibles.map(c => <div key={c.id} className="min-w-0 text-sm"><dt className="text-xs text-muted-foreground">{etiquetas[c.tipo] ?? c.tipo}</dt><dd className="break-words font-medium">{c.valor}</dd></div>)}
-  </>
+  const visibles = compacto ? contactos.filter(c => c.estado === 'activo') : contactos
   return <section className={compacto ? 'space-y-1' : 'space-y-3'}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="flex items-center gap-2 font-heading text-base font-semibold"><AddressBook className="size-4 text-primary" aria-hidden />{compacto ? 'Contactos' : ambito === 'padrones' ? 'Contactos del padrón' : 'Contactos del contribuyente'}</h3>
@@ -121,7 +119,9 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
     {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando contactos…</p> : <>
       {!error && !visibles.length && <p className={compacto ? 'text-sm text-muted-foreground' : 'border-y bg-muted/30 px-4 py-4 text-sm text-muted-foreground'}>{compacto ? 'Sin contactos activos.' : 'Sin contactos registrados.'}{editable && !compacto && ' Podés agregar un teléfono, un correo o una dirección.'}</p>}
       <ul className={compacto ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-x-5 gap-y-2' : 'divide-y divide-border'}>
-        {visibles.map(contacto => {
+         {visibles.map(contacto => {
+           const cantidadPadrones = new Set(contacto.origenes.map(origen => origen.padron_id)).size
+           const puedeEditar = editable && (!incluirPadrones || contacto.contribuyente_id === entidadId)
           const Icono = contacto.tipo === 'Celular' ? DeviceMobile : contacto.tipo === 'Email' ? Envelope : contacto.tipo === 'Carta' ? MapPin : Phone
           return <li key={contacto.id} className={compacto ? 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t pt-2 text-sm' : 'space-y-1 py-3 text-sm'}>
            <p className="flex flex-wrap items-center gap-2 font-semibold"><Icono className="size-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{contacto.valor}{contacto.estado === 'baja' && ' · Dado de baja'}</span>{contacto.principal && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Principal</span>}</p>
@@ -137,12 +137,13 @@ export function ContactosPanel({ ambito, entidadId, soloLectura = false, ocultar
             {origen.persona_informada && ` · Persona informada: ${origen.persona_informada}`}
           </p>)}</>}
            {contacto.titular_descripcion && <p className="text-xs text-muted-foreground">Persona o referencia: {contacto.titular_descripcion}</p>}
-           {compacto && contacto.origenes?.length > 0 && <details className="basis-full text-xs text-muted-foreground">
-             <summary className="cursor-pointer">Informado en {contacto.origenes.length === 1 ? '1 padrón' : `${contacto.origenes.length} padrones`}</summary>
+           {incluirPadrones && contacto.padron && <p className="text-xs text-muted-foreground">Contacto del padrón · CM {contacto.padron.cm}</p>}
+           {compacto && cantidadPadrones > 0 && <details className="basis-full text-xs text-muted-foreground">
+             <summary className="cursor-pointer">Informado por {cantidadPadrones === 1 ? '1 padrón' : `${cantidadPadrones} padrones`}</summary>
              <ul>{contacto.origenes.map(origen => <li key={origen.id}>{origen.fuente.nombre} · CM {origen.padron.cm}</li>)}</ul>
            </details>}
            </div>
-           {editable && contacto.estado === 'activo' && <div className={compacto ? 'ms-auto flex flex-wrap gap-1' : 'flex gap-2'}>
+           {puedeEditar && contacto.estado === 'activo' && <div className={compacto ? 'ms-auto flex flex-wrap gap-1' : 'flex gap-2'}>
             <Button size="sm" variant="outline" disabled={guardando} onClick={e => {
               disparador.current = e.currentTarget
               setError('')

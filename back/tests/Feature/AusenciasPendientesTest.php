@@ -144,7 +144,7 @@ class AusenciasPendientesTest extends TestCase
         $this->assertDatabaseCount('revisiones_pendientes', 2);
     }
 
-    public function test_ficha_y_listado_exponen_casos_sin_cambiar_totales_y_exigen_permiso(): void
+    public function test_confirmacion_externa_separa_las_secciones_y_conserva_la_evidencia_si_reaparece(): void
     {
         $this->importar([$this->fila(), $this->fila(456)]);
         $this->importar([$this->fila(456)]);
@@ -152,12 +152,28 @@ class AusenciasPendientesTest extends TestCase
         $this->actingAs($this->usuarioCon());
         $this->getJson('/api/cartera')->assertForbidden();
         $this->actingAs($this->usuarioCon('ver_cartera'));
-        $this->getJson('/api/cartera')->assertOk()->assertJsonCount(2, 'data')
+        $this->getJson('/api/cartera')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/cartera?seccion=en_revision')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonFragment(['id' => $deuda->id, 'revision_pendientes_abierta' => true]);
         $this->getJson('/api/cartera/'.$deuda->id)->assertOk()->assertJsonCount(1, 'revisiones_pendientes');
-        $this->getJson('/api/cartera/resumen')->assertOk()->assertJsonPath('padrones', 2)->assertJsonPath('deuda_vencida', '24.68');
+        $this->getJson('/api/cartera/resumen?seccion=en_revision')->assertOk()->assertJsonPath('padrones', 1)->assertJsonPath('deuda_vencida', '12.34');
+        $revision = $deuda->revisionesPendientes()->firstOrFail();
+        $ruta = "/api/cartera/{$deuda->id}/revisiones/{$revision->id}/confirmar-pago";
+        $this->postJson($ruta)->assertForbidden();
+        $usuario = $this->usuarioCon('ver_cartera', 'confirmar_pagos');
+        $this->actingAs($usuario);
+        $this->postJson($ruta)->assertNoContent();
+        $this->postJson($ruta)->assertConflict();
+        $this->assertDatabaseCount('confirmaciones_pago', 1);
+        $this->assertDatabaseHas('confirmaciones_pago', ['usuario_id' => $usuario->id, 'revision_id' => $revision->id,
+            'confirmada_en' => now(), 'observacion_cobro_id' => null]);
+        $this->getJson('/api/cartera?seccion=pagadas')->assertOk()->assertJsonPath('data.0.id', $deuda->id);
+        $this->getJson('/api/cartera?seccion=en_revision')->assertOk()->assertJsonCount(0, 'data');
         $this->importar([$this->fila(), $this->fila(456)]);
-        $this->getJson('/api/cartera/'.$deuda->id)->assertOk()->assertJsonPath('revision_pendientes_abierta', false);
+        $this->getJson('/api/cartera/'.$deuda->id)->assertOk()->assertJsonPath('revision_pendientes_abierta', true);
+        $this->getJson('/api/cartera?seccion=pagadas')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/cartera?seccion=en_revision')->assertOk()->assertJsonPath('data.0.id', $deuda->id);
+        $this->postJson($ruta)->assertConflict();
     }
 
     public function test_migracion_recupera_presencias_previas_sin_abrir_casos_retroactivos(): void

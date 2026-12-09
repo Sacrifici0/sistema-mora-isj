@@ -4,7 +4,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { SIN_DATO, formatearDiasMora, formatearFecha } from '@/shared/lib/formato'
+import { SIN_DATO, formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
 import { formatearImporteInformado as formatearImporte } from '@/shared/lib/decimal'
 import { etiquetaTipoPadron } from '@/shared/lib/etiquetas'
 import type { FilaCartera, FiltrosCartera } from '../types/cartera'
@@ -14,13 +14,13 @@ export type OrdenCartera = NonNullable<FiltrosCartera['orden']>
 type Direccion = NonNullable<FiltrosCartera['direccion']>
 
 /** Solo lo esencial para decidir a quién gestionar; el resto está en el detalle de la deuda. */
-const COLUMNAS: { titulo: string; orden?: OrdenCartera; derecha?: boolean; oculto?: boolean }[] = [
+const COLUMNAS: { titulo: string; tituloPagadas?: string; orden?: OrdenCartera; derecha?: boolean; oculto?: boolean }[] = [
   { titulo: 'Padrón' },
   { titulo: 'Contribuyente', orden: 'contribuyente' },
   { titulo: 'Origen' },
   { titulo: 'Segmento y antigüedad', orden: 'mora' },
-  { titulo: 'Deuda vencida', orden: 'importe', derecha: true },
-  { titulo: 'Última gestión' },
+  { titulo: 'Deuda vencida', tituloPagadas: 'Último importe informado', orden: 'importe', derecha: true },
+  { titulo: 'Última gestión', tituloPagadas: 'Confirmación de pago' },
   { titulo: 'Acciones', oculto: true },
 ]
 
@@ -49,8 +49,8 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
       <table className="w-full min-w-[48rem] border-collapse text-sm">
         <thead className="tabla-encabezado">
           <tr>
-            {COLUMNAS.map(({ titulo, orden: columna, derecha, oculto }) => {
-              const texto = pagadas && columna === 'importe' ? 'Último importe informado' : titulo
+            {COLUMNAS.map(({ titulo, tituloPagadas, orden: columna, derecha, oculto }) => {
+              const texto = pagadas ? tituloPagadas ?? titulo : titulo
               const activa = columna === orden
               const Flecha = !activa ? ArrowsDownUp : direccion === 'asc' ? ArrowUp : ArrowDown
               return (
@@ -119,7 +119,8 @@ export function TablaCartera({ filas, cargando, pagadas = false, orden, direccio
 
                 <td className="whitespace-nowrap px-3 py-3 tabular-nums">
                   {fila.estado === 'pagada'
-                    ? <span className="font-medium text-emerald-700">Pagada {fila.pago_confirmado_en ? formatearFecha(fila.pago_confirmado_en) : ''}</span>
+                    ? <><span className="font-medium">Pagada {fila.pago_confirmado_en ? formatearFechaHora(fila.pago_confirmado_en) : ''}</span>
+                      {fila.pago_confirmado_por && <span className="block text-xs text-muted-foreground">{fila.pago_confirmado_por}</span>}</>
                     : fila.ultima_gestion ? formatearFecha(fila.ultima_gestion) : <span className="text-muted-foreground">{fila.cantidad_gestiones === 0 ? 'Sin gestiones' : SIN_DATO}</span>}
                 </td>
 

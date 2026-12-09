@@ -79,6 +79,27 @@ class IteracionUnoPendientesTest extends TestCase
             ->assertJsonPath('data.deudas.0.credito_descontado', '-0.01');
     }
 
+    public function test_ficha_agrupa_padrones_y_contactos_del_contribuyente(): void
+    {
+        $this->importar();
+        $this->importar(['CM' => '124']);
+        $persona = Contribuyente::firstOrFail();
+        $padron = $persona->padrones()->firstOrFail();
+        $otro = Padron::factory()->create();
+        foreach ([$padron, $otro] as $propietario) {
+            Contacto::create(['padron_id' => $propietario->id, 'tipo' => 'Celular', 'valor' => '099000000']);
+        }
+        $this->actingAs($this->usuarioCon('ver_cartera'));
+        $ruta = "/api/contribuyentes/{$persona->id}";
+        $this->getJson($ruta)->assertOk()->assertJsonCount(2, 'data.padrones')
+            ->assertJsonPath('data.padrones.0.deudas.0.credito_descontado', '-0.01')
+            ->assertJsonCount(1, 'data.padrones.1.deudas');
+        $this->getJson($ruta.'/contactos?incluir_padrones=1')->assertOk()
+            ->assertJsonCount(3)->assertJsonCount(2, '0.origenes')->assertJsonCount(2, '1.origenes')
+            ->assertJsonPath('2.padron.id', $padron->id);
+        $this->getJson($ruta.'/contactos')->assertOk()->assertJsonCount(2);
+    }
+
     public function test_vacios_invalidos_y_cero_no_destruyen_el_ultimo_valor(): void
     {
         $this->importar();

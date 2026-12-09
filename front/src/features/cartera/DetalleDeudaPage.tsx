@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { BotonVolver } from '@/shared/ui/BotonVolver'
-import { ArrowClockwise, Eye, ChartBar, NotePencil, Receipt, MapPin, ClockCounterClockwise } from '@phosphor-icons/react'
+import { ArrowClockwise, Check, CircleNotch, Eye, ChartBar, NotePencil, Receipt, MapPin, ClockCounterClockwise } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { etiquetaEstado } from '@/shared/lib/etiquetas'
 import { formatearImporteInformado } from '@/shared/lib/decimal'
 import { formatearDiasMora, formatearFecha, formatearFechaHora } from '@/shared/lib/formato'
-import { obtenerDetalleDeuda } from './api/cartera'
+import { confirmarPago, obtenerDetalleDeuda } from './api/cartera'
+import { useAuth } from '@/shared/auth/useAuth'
+import { Checkbox } from '@/components/ui/checkbox'
+import { toast } from 'sonner'
 import { GestionesDeuda, PadronDeuda, ResumenDeuda, SeguimientoDeuda } from './components/SeccionesDeuda'
 import type { DetalleDeuda } from './types/cartera'
 import { Facturas } from './components/Facturas'
@@ -34,6 +37,7 @@ const pestanas = [
 const columnas = 'grid min-w-0 items-start gap-6 hidden:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 [&>*]:min-w-0 [&>:nth-child(2)]:border-t [&>:nth-child(2)]:pt-5 lg:[&>:nth-child(2)]:border-t-0 lg:[&>:nth-child(2)]:border-l lg:[&>:nth-child(2)]:pl-8 lg:[&>:nth-child(2)]:pt-0 [&>:nth-child(n+3)]:border-t [&>:nth-child(n+3)]:pt-5'
 
 function Ficha({ id }: { id: number }) {
+  const { puede } = useAuth()
   const { pathname, search, hash } = useLocation()
   const navegar = useNavigate()
   const [revision, setRevision] = useState(0)
@@ -60,6 +64,7 @@ function Ficha({ id }: { id: number }) {
     <Button variant="outline" onClick={() => setRevision(r => r + 1)}><ArrowClockwise aria-hidden />Reintentar</Button>
   </div>
 
+  const caso = detalle.revisiones_pendientes.find(caso => caso.estado === 'abierta')
   return <>
     <header className="space-y-2">
       <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-heading">
@@ -88,6 +93,8 @@ function Ficha({ id }: { id: number }) {
     {detalle.revision_pendientes_abierta && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-600/50 bg-amber-500/10 p-4 text-sm">
       <p><strong>Requiere revisión.</strong> {detalle.ausencia_detectada_en ? 'La deuda no figura en la última carga válida. La ausencia no confirma un pago.' : 'La deuda reapareció después de una resolución anterior.'}</p>
       {tab !== 'seguimiento' && <Button variant="outline" size="sm" onClick={() => seleccionar('seguimiento')}><Eye aria-hidden />Ver revisión</Button>}
+      {caso && detalle.ausencia_detectada_en && puede('confirmar_pagos') &&
+        <ConfirmacionPago key={caso.id} deudaId={id} casoId={caso.id} actualizar={() => setRevision(r => r + 1)} />}
     </aside>}
     <Tabs value={tab} onValueChange={seleccionar} className="ficha-cuenta">
       <TabsList aria-label="Detalle de la deuda" className="flex w-full justify-start rounded-none border-0 border-b bg-transparent p-0">
@@ -110,5 +117,32 @@ function Indicador({ etiqueta, valor }: { etiqueta: string; valor: ReactNode }) 
   return <div className="min-w-0">
     <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
     <dd className="mt-1 break-words text-lg font-semibold tabular-nums">{valor}</dd>
+  </div>
+}
+
+function ConfirmacionPago({ deudaId, casoId, actualizar }: { deudaId: number; casoId: number; actualizar: () => void }) {
+  const [verificado, setVerificado] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+
+  async function confirmar() {
+    setGuardando(true)
+    try {
+      await confirmarPago(deudaId, casoId)
+      toast.success('La deuda pasó a Pagadas.')
+      actualizar()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo confirmar el pago.')
+      actualizar()
+    }
+  }
+
+  return <div className="flex w-full flex-wrap items-center justify-between gap-3">
+    <label className="flex items-center gap-2">
+      <Checkbox checked={verificado} disabled={guardando} onCheckedChange={valor => setVerificado(valor === true)} />
+      Verifiqué en la aplicación externa que la deuda está saldada en su totalidad.
+    </label>
+    <Button size="sm" disabled={!verificado || guardando} onClick={confirmar}>
+      {guardando ? <CircleNotch aria-hidden className="animate-spin" /> : <Check aria-hidden />}Marcar como pagada
+    </Button>
   </div>
 }

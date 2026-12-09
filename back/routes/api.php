@@ -104,6 +104,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\VerificarCuenta::class])
         Route::get('/facturas', \App\Http\Controllers\Api\FacturasController::class);
         Route::get('/cartera/resumen', [CarteraController::class, 'resumen']);
         Route::get('/cartera/{deuda}', [CarteraController::class, 'show']);
+        Route::post('/cartera/{deuda}/revisiones/{revision}/confirmar-pago', [CarteraController::class, 'confirmarPago'])
+            ->whereNumber('revision')->middleware('can:confirmar_pagos');
         Route::get('/cartera', [CarteraController::class, 'index']);
         Route::get('/contribuyentes', [ContribuyenteController::class, 'index']);
         Route::get('/contribuyentes/{contribuyente}', [ContribuyenteController::class, 'show']);

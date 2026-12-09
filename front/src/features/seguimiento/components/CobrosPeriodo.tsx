@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CircleNotch, FileXls } from '@phosphor-icons/react'
+import { CircleNotch, DownloadSimple } from '@phosphor-icons/react'
 import { api } from '@/shared/api/http'
 import { guardarDescarga } from '@/features/reportes/api/reportes'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatearEntero } from '@/shared/lib/formato'
@@ -55,14 +56,37 @@ type Props = {
   hasta: number
 }
 
+function BotonExportar({ ayuda, disabled, procesando, onClick }: {
+  ayuda: string
+  disabled: boolean
+  procesando?: boolean
+  onClick?: () => void
+}) {
+  const boton = (
+    <Button type="button" variant="outline" className="h-10" disabled={disabled} onClick={onClick}>
+      {procesando ? <CircleNotch aria-hidden className="motion-safe:animate-spin" /> : <DownloadSimple aria-hidden />}
+      Exportar
+    </Button>
+  )
+
+  if (!ayuda) return boton
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {disabled
+          ? <span className="inline-flex rounded-md" tabIndex={0} role="group" aria-label="Exportar">{boton}</span>
+          : boton}
+      </TooltipTrigger>
+      <TooltipContent>{ayuda}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function CobrosPeriodo({ muestra, desde, hasta, accionesReporte, visible }: Omit<Props, 'desde' | 'hasta'> & { desde?: number; hasta?: number; visible: boolean }) {
   const { puede } = useAuth()
   if (!desde || !hasta) {
     return accionesReporte && puede('exportar') && createPortal(
-      <div>
-        <Button type="button" variant="outline" className="h-10" disabled><FileXls aria-hidden />Exportar</Button>
-        <p className="text-xs text-muted-foreground">Se necesitan dos cortes en orden cronológico.</p>
-      </div>, accionesReporte)
+      <BotonExportar disabled ayuda="Se necesitan dos cortes en orden cronológico." />, accionesReporte)
   }
   if (!visible && !puede('exportar')) return null
   return (
@@ -220,6 +244,9 @@ function ContenidoCobros({
   const motivo = consulta === undefined ? 'Comprobando el período…'
     : lista || enCurso || !hayPeriodoDisponible ? ''
     : !gestionar ? 'Una persona con permiso de gestión debe iniciar la consulta de cobros.' : ''
+  const estadoExportacion = motivo || (enCurso ? 'La consulta de cobros está en curso.'
+    : consulta?.estado === 'fallida' ? 'La consulta de cobros falló.' : '')
+  const ayudaExportacion = [...new Set([estadoExportacion, error, errorExportacion].filter(Boolean))].join(' ')
 
   return (
     <section
@@ -257,21 +284,13 @@ function ContenidoCobros({
             </Button>
           )}
         {accionesReporte && puede('exportar') && createPortal(
-          <div className="max-w-xs space-y-1">
-          <Button type="button" variant="outline" className="h-10" disabled={!!motivo || ocupado || exportando || descargarAlCompletar} onClick={() => {
+          <BotonExportar ayuda={ayudaExportacion} procesando={exportando || ocupado || enCurso} disabled={!!motivo || ocupado || exportando || descargarAlCompletar} onClick={() => {
             if (lista || (!enCurso && !hayPeriodoDisponible)) void exportar()
             else if (enCurso) {
               setDescargarAlCompletar(true)
               setRevision(v => v + 1)
             } else void solicitar(true)
-          }}>
-            {exportando || ocupado || enCurso ? <CircleNotch aria-hidden className="motion-safe:animate-spin" /> : <FileXls aria-hidden />}
-            Exportar
-          </Button>
-          {(motivo || enCurso || consulta?.estado === 'fallida') && <p role="status" className="text-xs text-muted-foreground">{motivo || (enCurso ? 'La consulta de cobros está en curso.' : 'La consulta de cobros falló.')}</p>}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {errorExportacion && <p role="alert" className="text-sm text-destructive">{errorExportacion}</p>}
-          </div>, accionesReporte
+          }} />, accionesReporte
         )}
       </header>
 

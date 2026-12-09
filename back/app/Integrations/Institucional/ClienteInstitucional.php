@@ -37,7 +37,7 @@ class ClienteInstitucional
      * Con $alCambiarTotal, un `meta.total` distinto entre páginas se informa y se
      * sigue hasta `has_more=false`; sin él, se aborta.
      */
-    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, ?\Closure $alCambiarTotal = null, bool $conEvidencia = false, bool $reintentarHttp = true): \Generator
+    private function paginasParaImportar(string $endpoint, array $query, int $cantidad, ?\Closure $alConocerTotal = null, ?\Closure $alCambiarTotal = null, bool $conEvidencia = false, bool $reintentarHttp = true, ?\Closure $alMedirPagina = null): \Generator
     {
         if ($cantidad < 1 || $cantidad > 1000) {
             throw new \InvalidArgumentException('La cantidad por página debe estar entre 1 y 1000.');
@@ -48,10 +48,15 @@ class ClienteInstitucional
             if (! $reintentarHttp) {
                 $peticion->retry(1, 0);
             }
-            $respuesta = $peticion->get($endpoint, [
-                ...$query,
-                'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
-            ])->throw();
+            $inicio = hrtime(true);
+            try {
+                $respuesta = $peticion->get($endpoint, [
+                    ...$query,
+                    'page' => $pagina, 'per_page' => $cantidad, 'include_total' => 'true',
+                ])->throw();
+            } finally {
+                $alMedirPagina?->__invoke($pagina, round((hrtime(true) - $inicio) / 1e6, 1));
+            }
             $json = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?/s',
                 fn ($token) => str_starts_with($token[0], '"') ? $token[0] : '"'.$token[0].'"', $respuesta->body());
             try {
@@ -116,7 +121,7 @@ class ClienteInstitucional
         };
     }
 
-    public function pendientesPorDocumento(string $tipo, string $documento, string $origen): array
+    public function pendientesPorDocumento(string $tipo, string $documento, string $origen, ?\Closure $alMedirPagina = null): array
     {
         $endpoint = $this->prefijoOrigen($origen).match ($tipo) {
             'facturas' => 'facturas/pendientes',
@@ -125,7 +130,7 @@ class ClienteInstitucional
         $campos = $tipo === 'facturas' ? ['CM', 'NUMERO_PADRON', 'CANT_FACT_VENC', 'DEUDA_DESDE', 'MATRICULA', 'PADTIPO'] : ['NUMERO_CONVENIO', 'CANT_CUOTAS_VENC', 'CANT_CUOTAS_CONVENIOS'];
         $permitidos = array_flip([...$campos, 'ULTIMO_VENCIMIENTO', 'IMPORTE_DEUDA']);
         $resultado = [];
-        foreach ($this->paginasParaImportar($endpoint, ['documento' => $documento], 100, reintentarHttp: false) as $filas) {
+        foreach ($this->paginasParaImportar($endpoint, ['documento' => $documento], 100, reintentarHttp: false, alMedirPagina: $alMedirPagina) as $filas) {
             foreach ($filas as $fila) {
                 if (($fila['DOCUMENTO'] ?? null) !== $documento) {
                     throw new RuntimeException('La respuesta no corresponde al documento consultado.');

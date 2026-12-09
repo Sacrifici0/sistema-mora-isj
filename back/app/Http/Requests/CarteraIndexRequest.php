@@ -16,7 +16,7 @@ class CarteraIndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'seccion' => 'nullable|in:activas,pagadas',
+            'seccion' => 'nullable|in:activas,en_revision,pagadas',
             'q' => 'nullable|string|max:120',
             'clasificacion_deudor' => ['nullable', Rule::in(array_column(ClasificacionDeudor::catalogo(), 'codigo'))],
             'tributo_id' => 'nullable|integer|exists:tributos,id',

@@ -8,6 +8,7 @@ use App\Models\Fuente;
 use App\Models\Padron;
 use App\Models\RangoMora;
 use App\Services\Acciones\AccionesDisponiblesService;
+use App\Services\Auditoria\Auditor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -180,9 +181,39 @@ class CarteraService
         return $deuda;
     }
 
+    public function confirmarPago(int $deudaId, int $revisionId, int $usuarioId): void
+    {
+        DB::transaction(function () use ($deudaId, $revisionId, $usuarioId) {
+            // La importación evalúa ausencias y reapariciones bajo este mismo bloqueo.
+            DB::select('SELECT pg_advisory_xact_lock(271026, 2)');
+            $deuda = Deuda::query()->lockForUpdate()->findOrFail($deudaId);
+            $revision = $deuda->revisionesPendientes()->whereKey($revisionId)->lockForUpdate()->firstOrFail();
+            abort_if($revision->estado !== 'abierta' || ! $deuda->ausencia_detectada_en || $deuda->estado === 'pagada',
+                409, 'La deuda ya no tiene esta ausencia pendiente de revisión. Actualizá la ficha.');
+
+            $anterior = $deuda->estado;
+            $confirmacion = DB::table('confirmaciones_pago')->insertGetId([
+                'deuda_id' => $deudaId, 'revision_id' => $revisionId, 'usuario_id' => $usuarioId,
+                'confirmada_en' => now(), 'estado_anterior' => $anterior,
+                'observaciones' => 'El funcionario verificó el pago total en la aplicación externa.',
+            ]);
+            $revision->update(['estado' => 'resuelta']);
+            $deuda->estado = 'pagada';
+            $deuda->confirmacion_pago_id = $confirmacion;
+            $deuda->save();
+            app(Auditor::class)->registrar(Auditor::ACTUALIZAR, 'deuda', $deudaId, ['estado' => $anterior],
+                ['estado' => 'pagada', 'confirmacion_pago_id' => $confirmacion], Auditor::EXITOSA, 'confirmar_pago_externo');
+        });
+    }
+
     private function filtrar(Builder $query, array $filtros): Builder
     {
-        $query->where('deudas.estado', ($filtros['seccion'] ?? 'activas') === 'pagadas' ? '=' : '!=', 'pagada');
+        $seccion = $filtros['seccion'] ?? 'activas';
+        $query->where('deudas.estado', $seccion === 'pagadas' ? '=' : '!=', 'pagada');
+        if ($seccion !== 'pagadas') {
+            $query->whereHas('revisionesPendientes', fn ($q) => $q->where('estado', 'abierta'),
+                $seccion === 'en_revision' ? '>=' : '<', 1);
+        }
         if (! empty($filtros['clasificacion_deudor'])) {
             ClasificacionDeudor::filtrar($query, $filtros['clasificacion_deudor']);
         }

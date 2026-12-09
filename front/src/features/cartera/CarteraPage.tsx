@@ -50,7 +50,7 @@ function aFiltros(url: EstadoCartera): FiltrosCartera {
     con_gestion: booleano(url.con_gestion),
     convenio_informado: (url.convenio_informado || undefined) as FiltrosCartera['convenio_informado'],
     importe_min: numero(url.importe_min),
-    seccion: url.seccion === 'pagadas' ? 'pagadas' : 'activas',
+    seccion: url.seccion === 'pagadas' || url.seccion === 'en_revision' ? url.seccion : 'activas',
     orden,
     direccion: url.direccion === 'asc' || url.direccion === 'desc' ? url.direccion : direccionInicial(orden),
     page: url.page,
@@ -174,12 +174,12 @@ export function CarteraPage() {
       <CajaResultados
         etiqueta="Deudas"
         izquierda={
-          <Tabs value={pagadas ? 'pagadas' : 'activas'} onValueChange={valor => { aplicar({ seccion: valor as 'activas' | 'pagadas' }); setDeudaAGestionar(null) }}>
+          <Tabs value={filtros.seccion} onValueChange={valor => { aplicar({ seccion: valor as FiltrosCartera['seccion'] }); setDeudaAGestionar(null) }}>
             <TabsList aria-label="Secciones de cartera" className="h-auto gap-1 rounded-none border-0 bg-transparent p-0">
-              {(['activas', 'pagadas'] as const).map(valor => (
+              {([['activas', 'Activas'], ['en_revision', 'En revisión'], ['pagadas', 'Pagadas']] as const).map(([valor, etiqueta]) => (
                 <TabsTrigger key={valor} value={valor} className="h-11 gap-2 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3.5 text-sm font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">
-                  {valor === 'activas' ? 'Activas' : 'Pagadas'}
-                  {meta && (valor === 'pagadas') === pagadas && <span className="ml-1.5 rounded-full bg-primary px-2 text-xs tabular-nums text-primary-foreground">{formatearEntero(meta.total)}</span>}
+                  {etiqueta}
+                  {meta && valor === filtros.seccion && <span className="ml-1.5 rounded-full bg-primary px-2 text-xs tabular-nums text-primary-foreground">{formatearEntero(meta.total)}</span>}
                 </TabsTrigger>
               ))}
             </TabsList>

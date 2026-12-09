@@ -59,12 +59,16 @@ class PadronService
 
     public function obtener(Padron $padron): Padron
     {
-        return $padron->load([
-            'contribuyente',
+        return $padron->load(['contribuyente', ...$this->relacionesDeDetalle()]);
+    }
+
+    public function relacionesDeDetalle(): array
+    {
+        return [
             'deudas' => fn ($query) => $this->mora->proyectar($query->getQuery()),
             'deudas.tributo',
             'deudas.fuente',
             'deudas.rangoMora',
-        ]);
+        ];
     }
 }

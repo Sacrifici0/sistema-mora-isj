@@ -24,13 +24,18 @@ class ContactoController extends Controller
         return ['contribuyente_id', Contribuyente::findOrFail($entidad)];
     }
 
-    public function index(string $ambito, int $entidad)
+    public function index(Request $request, string $ambito, int $entidad)
     {
         [$campo, $modelo] = $this->contexto($ambito, $entidad);
 
         $consulta = Contacto::where($campo, $modelo->id);
         if ($campo === 'padron_id') {
             $consulta->orWhereHas('origenes', fn ($q) => $q->where('padron_id', $modelo->id));
+        } elseif ($request->boolean('incluir_padrones')) {
+            $padrones = $modelo->padrones()->select('id');
+            $consulta->orWhereIn('padron_id', $padrones->getQuery())
+                ->orWhereHas('origenes', fn ($q) => $q->whereIn('padron_id', $padrones->getQuery()))
+                ->with('padron:id,cm');
         }
 
         return response()->json($consulta->with(['fuente:id,nombre', 'origenes.fuente:id,nombre', 'origenes.padron:id,cm'])->orderBy('id')->get());

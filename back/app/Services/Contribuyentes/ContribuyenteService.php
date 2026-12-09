@@ -3,10 +3,13 @@
 namespace App\Services\Contribuyentes;
 
 use App\Models\Contribuyente;
+use App\Services\Padrones\PadronService;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ContribuyenteService
 {
+    public function __construct(private readonly PadronService $padrones) {}
+
     public function listar(array $filtros): LengthAwarePaginator
     {
         $query = Contribuyente::query()
@@ -34,6 +37,8 @@ class ContribuyenteService
 
     public function obtener(Contribuyente $contribuyente): Contribuyente
     {
-        return $contribuyente->load('padrones');
+        return $contribuyente->load([
+            'padrones' => fn ($query) => $query->with($this->padrones->relacionesDeDetalle()),
+        ]);
     }
 }

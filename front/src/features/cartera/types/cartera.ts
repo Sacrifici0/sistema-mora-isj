@@ -104,7 +104,7 @@ export type ResumenCartera = {
 };
 
 export type FiltrosCartera = {
-  seccion?: 'activas' | 'pagadas';
+  seccion?: 'activas' | 'en_revision' | 'pagadas';
   clasificacion_deudor?: string;
   fuente_id?: number;
   sin_clasificar?: boolean;

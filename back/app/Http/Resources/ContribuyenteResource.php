@@ -19,15 +19,7 @@ class ContribuyenteResource extends JsonResource
 
             'cantidad_padrones' => $this->whenCounted('padrones'),
 
-            'padrones' => $this->whenLoaded(
-                'padrones',
-                fn () => $this->padrones->map(fn ($padron) => [
-                    'id' => $padron->id,
-                    'cm' => $padron->cm,
-                    'pad_tipo' => $padron->pad_tipo,
-                    'estado' => $padron->estado,
-                ])->all()
-            ),
+            'padrones' => PadronResource::collection($this->whenLoaded('padrones')),
         ];
     }
 }

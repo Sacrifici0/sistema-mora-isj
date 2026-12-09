@@ -49,3 +49,7 @@ export async function obtenerDetalleDeuda(
 ): Promise<DetalleDeuda> {
   return api.get<DetalleDeuda>(`/cartera/${id}`)
 }
+
+export function confirmarPago(deudaId: number, revisionId: number) {
+  return api.post<void>(`/cartera/${deudaId}/revisiones/${revisionId}/confirmar-pago`, {})
+}

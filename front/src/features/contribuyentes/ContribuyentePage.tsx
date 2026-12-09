@@ -19,7 +19,7 @@ import { ContactosPanel } from '@/features/contactos/ContactosPanel'
 import { DetalleGestionPanel } from '@/features/gestiones/components/DetalleGestionPanel'
 import { formatearImporteInformado as formatearImporte, sumarImportes } from '@/shared/lib/decimal'
 import { etiquetaEstado, etiquetaTipoPadron, etiquetaTipoPersona } from '@/shared/lib/etiquetas'
-import { obtenerContribuyente, obtenerPadronDetalle } from './api/contribuyentes'
+import { obtenerContribuyente } from './api/contribuyentes'
 import type { ContribuyenteDetalle, PadronDetalle } from './types/contribuyente'
 
 const pestanas = [
@@ -28,6 +28,7 @@ const pestanas = [
 ] as const
 
 const fechaValidaMora = (fecha?: string | null): fecha is string => !!fecha && fecha !== '1000-01-01'
+const sinPadrones: PadronDetalle[] = []
 const clavePadron = (fuente: string | null, cm?: string) => `${fuente}:${String(cm ?? '').replace(/^0+(?=\d)/, '')}`
 
 export function ContribuyentePage() {
@@ -39,7 +40,7 @@ function Perfil({ id }: { id?: string }) {
   const [tab, setTab] = useState('padrones')
   const [pendientesVisitados, setPendientesVisitados] = useState({ facturas: false, convenios: false })
   const [contribuyente, setContribuyente] = useState<ContribuyenteDetalle | null>(null)
-  const [padrones, setPadrones] = useState<PadronDetalle[]>([])
+  const padrones = contribuyente?.padrones ?? sinPadrones
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const pendientes = usePendientesPerfil(contribuyente?.documento?.trim() ? contribuyente.id : undefined, 'facturas')
@@ -52,7 +53,6 @@ function Perfil({ id }: { id?: string }) {
       setCargando(true)
       setError(null)
       setContribuyente(null)
-      setPadrones([])
 
       const contribuyenteId = Number(id)
       if (!Number.isSafeInteger(contribuyenteId) || contribuyenteId <= 0) {
@@ -63,12 +63,8 @@ function Perfil({ id }: { id?: string }) {
 
       try {
         const datos = await obtenerContribuyente(contribuyenteId, signal)
-        const detalles = await Promise.all(
-          (datos.padrones ?? []).map((padron) => obtenerPadronDetalle(padron.id, signal)),
-        )
         if (signal.aborted) return
         setContribuyente(datos)
-        setPadrones(detalles)
       } catch {
         if (!signal.aborted) setError('No se pudo cargar la ficha del contribuyente.')
       } finally {
@@ -84,6 +80,7 @@ function Perfil({ id }: { id?: string }) {
     const deudas = padrones.flatMap((padron) => padron.deudas ?? [])
     return {
       vencida: sumarImportes(deudas.map(deuda => deuda.importe_vencido)),
+      origenes: [...new Set(deudas.map(d => d.fuente).filter(f => f === 'SUCIVE' || f === 'Geo Tributo'))].join(' y '),
     }
   }, [padrones])
 
@@ -130,19 +127,27 @@ function Perfil({ id }: { id?: string }) {
             aria-label="Deuda y contactos del contribuyente"
             className="grid items-start gap-4 rounded-sm border border-border bg-card px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)]"
           >
-             {consultandoPendientes ? <div role="status" className="space-y-2">
-               <span className="sr-only">Consultando el total de deuda y la cantidad de padrones…</span>
-               <Skeleton className="h-4 w-44" />
-               <Skeleton className="h-9 w-36" />
-               <Skeleton className="h-4 w-40" />
-             </div> : <div>
+              <div aria-live="polite">
+                {consultandoPendientes && (
+                  <p className="mb-2 flex items-center gap-2 rounded-sm bg-primary/5 px-2 py-1.5 text-sm font-medium">
+                    <CircleNotch aria-hidden className="size-4 shrink-0 text-primary motion-safe:animate-spin" />
+                    Consultando la deuda actualizada{resumen.origenes && ` en ${resumen.origenes}`}…
+                  </p>
+                )}
+                {respuesta && total === null && (
+                  <div className="mb-2 space-y-1 text-sm">
+                    <p>No se pudo actualizar la deuda. Se muestran los datos de cartera.</p>
+                    <Button size="sm" variant="outline" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button>
+                  </div>
+                )}
                 <p className="text-sm text-muted-foreground">{total !== null ? `Deuda informada por ${respuesta?.origenes?.join(' y ')}` : 'Deuda registrada en cartera'}</p>
                <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">{formatearImporte(total ?? resumen.vencida)}</p>
-               {total !== null && <p className="text-sm text-muted-foreground">{informados.size} {informados.size === 1 ? 'padrón' : 'padrones'} con pendientes</p>}
-               {respuesta && total === null && <p className="text-sm">Total institucional no disponible. <Button size="sm" variant="ghost" onClick={pendientes.reintentar}><ArrowClockwise aria-hidden />Reintentar</Button></p>}
-             </div>}
+                <p className="text-sm text-muted-foreground">{total !== null
+                  ? `${informados.size} ${informados.size === 1 ? 'padrón' : 'padrones'} con pendientes`
+                  : `${padrones.length} ${padrones.length === 1 ? 'padrón registrado' : 'padrones registrados'}`}</p>
+              </div>
              <div className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
-              <ContactosPanel ambito="contribuyentes" entidadId={contribuyente.id} compacto />
+               <ContactosPanel ambito="contribuyentes" entidadId={contribuyente.id} compacto incluirPadrones />
             </div>
           </section>
           </header>
@@ -291,7 +296,6 @@ function FichaPadron({ padron, informados }: { padron: PadronDetalle; informados
        <p className="text-sm text-muted-foreground">{[padron.numero_padron && `CM ${padron.cm}`, padron.pad_tipo && `Tipo de padrón: ${institucional ? padron.pad_tipo : etiquetaTipoPadron(padron.pad_tipo)}`, padron.matricula && `Matrícula ${padron.matricula}`].filter(Boolean).join(' · ')}</p>
       <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-2 empty:hidden">
         {(padron.direccion || padron.numero_puerta) && <Dato etiqueta="Dirección" valor={[padron.direccion, padron.numero_puerta].filter(Boolean).join(' ')} />}
-        <ContactosPanel ambito="padrones" entidadId={padron.id} soloLectura ocultarVacio />
       </dl>
     </header>
     {padron.deudas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Sin deudas registradas en este padrón.</p>}
