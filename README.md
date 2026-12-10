@@ -68,7 +68,7 @@ Los workers se detienen mientras corren las migraciones:
 
 ```sh
 docker login ghcr.io          # token con read:packages si el paquete es privado
-export TAG=v1.1.1             # o el SHA de un commit; sin TAG se usa latest
+export TAG=v1.1.2             # o el SHA de un commit; sin TAG se usa latest
 docker compose -f compose.prod.yaml pull
 docker compose -f compose.prod.yaml stop worker worker-institucional scheduler
 docker compose -f compose.prod.yaml up -d db api
